@@ -8,6 +8,8 @@ describe('paramètres du flou', () => {
     [5, 50, 5.6],
     [20, 85, 1.8],
     [Infinity, 24, 8],
+    // mise au point plus proche que f + 1 mm : la garde s ≥ f + 1 mm doit suivre celle de blurMm
+    [0.01, 50, 2],
   ])('accord avec optics.blurMm (s=%s)', (s, f, N) => {
     const p = sceneParams(FF, f, N, s);
     for (const d of [0.5, 2, 20, Infinity]) {
@@ -31,6 +33,12 @@ describe('paramètres du flou', () => {
   test('capped quand le flou du fond dépasse MAX_BLUR', () => {
     expect(MAX_BLUR).toBe(0.08);
     expect(sceneParams(FF, 200, 2.8, 2).capped).toBe(true);
+    expect(sceneParams(FF, 24, 8, 2).capped).toBe(false);
+  });
+
+  test('capped tient compte du lampadaire le plus proche (3 m), pas seulement du fond', () => {
+    // MAP à l'infini : fond net, mais le premier lampadaire est très flou au 200 mm f/2,8
+    expect(sceneParams(FF, 200, 2.8, Infinity).capped).toBe(true);
     expect(sceneParams(FF, 24, 8, 2).capped).toBe(false);
   });
 });

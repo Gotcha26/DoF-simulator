@@ -38,8 +38,12 @@ export const EQ_FOCALS: number[] = [14, 16, 18, 20, 24, 28, 35, 40, 50, 60, 70, 
 
 export const ratio = (s: Sensor): '3:2' | '4:3' => (s.w / s.h >= 1.45 ? '3:2' : '4:3');
 
-// Dimension bornée dans [1, 100] mm ; NaN ou valeur non finie → 1
-const clampDim = (v: number): number => (!Number.isFinite(v) ? 1 : Math.min(100, Math.max(1, v)));
+// Dimension bornée dans [1, 100] mm ; +∞ → 100 (au-delà du maximum), −∞, NaN ou non-nombre → 1
+const clampDim = (v: number): number => {
+  if (v === Infinity) return 100;
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 1;
+  return Math.min(100, Math.max(1, v));
+};
 
 // Capteur saisi à la main : dimensions bornées, cercle de confusion = diagonale / 1500 arrondi à 3 décimales
 export function customSensor(w: number, h: number): SensorDef {

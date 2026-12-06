@@ -9,6 +9,8 @@ import { strings } from './strings';
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function sentences(f: Format): Sentences {
+  // Transtypage inévitable : les ids de SENSORS sont des `string` (Record<string, SensorDef>).
+  // Garde : core/sensors.test.ts vérifie que chaque id de SENSORS et `custom` a sa clé `phrase`.
   const phrase = (col: Column): string => strings[`sensor.${col.sensor.id}.phrase` as StringKey];
 
   function zone(col: Column): string {

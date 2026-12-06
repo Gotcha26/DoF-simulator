@@ -27,8 +27,10 @@ export interface ColumnSel {
   minApertureAt?: (f: number) => number;
 }
 
+// Capteur de la colonne ; un id inconnu (état corrompu, base modifiée) retombe sur le plein format
 export function sensorOf(col: ColState): SensorDef {
-  return col.sensorId === 'custom' ? customSensor(col.custom.w, col.custom.h) : SENSORS[col.sensorId];
+  if (col.sensorId === 'custom') return customSensor(col.custom.w, col.custom.h);
+  return SENSORS[col.sensorId] ?? SENSORS.ff;
 }
 
 // Objectif sélectionné parmi ceux du boîtier ; undefined si absent ou inconnu
@@ -54,7 +56,7 @@ export function clampToGear(col: ColState): ColState {
   const cam = CAMERAS.find(c => c.id === col.cameraId);
   if (!cam) return col;
 
-  const lens = lensesForCamera(cam).find(l => l.id === col.lensId);
+  const lens = lensOf(col);
   const sensorId = GEAR_SENSOR[lens?.sensor ?? cam.sensor] ?? col.sensorId;
   const next: ColState = { ...col, lensId: lens ? lens.id : null, sensorId };
   if (!lens) return next;

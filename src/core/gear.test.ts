@@ -14,13 +14,30 @@ describe('matériel : limites d\'objectif', () => {
     let n = 0;
     for (const cam of CAMERAS) for (const lens of lensesForCamera(cam)) {
       n++;
+      // Focale bien au-delà de toute plage : la focale réelle vaut exactement maxFocal
       const col = clampToGear({ ...base, cameraId: cam.id, lensId: lens.id, fEq: 5000, N: 0.5 });
       const f = col.fEq / cropFactor(sensorOf(col));
-      expect(f).toBeLessThanOrEqual(lens.maxFocal + 1e-6);
-      expect(f).toBeGreaterThanOrEqual(lens.minFocal - 1e-6);
+      expect(f, lens.id).toBeCloseTo(lens.maxFocal, 9);
       expect(col.N).toBeGreaterThanOrEqual(maxApertureAt(lens, f) - 1e-6);
+      // Borne basse : une focale minuscule remonte exactement à minFocal
+      const bas = clampToGear({ ...base, cameraId: cam.id, lensId: lens.id, fEq: 0.01, N: 0.5 });
+      expect(bas.fEq / cropFactor(sensorOf(bas)), lens.id).toBeCloseTo(lens.minFocal, 9);
     }
     expect(n).toBeGreaterThan(50);
+  });
+
+  test('une ouverture déjà permise reste strictement identique', () => {
+    for (const cam of CAMERAS) for (const lens of lensesForCamera(cam)) {
+      if (lens.fixedAperture) continue;
+      const fEq = lens.minFocal * cropFactor(sensorOf(clampToGear({ ...base, cameraId: cam.id, lensId: lens.id })));
+      const N = maxApertureAt(lens, lens.minFocal) + 1.3;
+      const col = clampToGear({ ...base, cameraId: cam.id, lensId: lens.id, fEq, N });
+      expect(col.N, lens.id).toBe(N);
+    }
+  });
+
+  test('id de capteur inconnu : repli sur le plein format', () => {
+    expect(sensorOf({ ...base, sensorId: 'inexistant' })).toBe(SENSORS.ff);
   });
 
   test('sans boîtier, rien ne bouge', () => {

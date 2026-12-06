@@ -16,11 +16,13 @@ import { CameraRig, EYE, World } from './world';
 export interface SceneViewProps {
   subject: SubjectId;
   decor: DecorId;
-  aspect: number; // largeur / hauteur ; le cadre parent l'impose, le canevas le suit
+  // Pas de ratio ici : le cadre parent (SceneFrame) l'impose, le canevas suit sa taille
   params: SceneParams;
   subjectDist: number;
   onPickFocus?(distM: number): void;
   onCanvas?(c: HTMLCanvasElement | null): void;
+  /** Le navigateur a retiré le contexte WebGL (mémoire GPU, pilote, trop de contextes). */
+  onContextLost?(): void;
 }
 
 const EXPOSURE = 1.2; // exposition fixe, valeur retenue au prototype
@@ -55,6 +57,19 @@ function CanvasReporter({ onCanvas }: { onCanvas?(c: HTMLCanvasElement | null): 
   return null;
 }
 
+/** Écoute la perte du contexte WebGL sur le canevas et la signale au parent. */
+function ContextLossReporter({ onContextLost }: { onContextLost?(): void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const ref = useRef(onContextLost);
+  ref.current = onContextLost;
+  useEffect(() => {
+    const surPerte = () => ref.current?.();
+    canvas.addEventListener('webglcontextlost', surPerte);
+    return () => canvas.removeEventListener('webglcontextlost', surPerte);
+  }, [canvas]);
+  return null;
+}
+
 export default function SceneView(p: SceneViewProps): JSX.Element {
   const { params } = p;
   return (
@@ -65,6 +80,7 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
     >
       <CanvasReporter onCanvas={p.onCanvas} />
+      <ContextLossReporter onContextLost={p.onContextLost} />
       <CameraRig fovDeg={params.fovDeg} />
       <World
         subject={p.subject}

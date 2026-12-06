@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { sensorOf } from '../core/gear';
 import { derive } from '../core/nettete';
+import { cropFactor } from '../core/optics';
+import { SENSORS } from '../core/sensors';
 import { CAMERAS, lensesForCamera } from '../data/gear';
 import { QUICK_PRESETS } from '../core/quick-presets';
 import { initialState, reducer, selectInput, type AppState } from './store';
@@ -37,8 +40,8 @@ describe('store', () => {
     const lens = lensesForCamera(cam!).find(l => l.minFocal !== l.maxFocal)!;
     const s1 = reducer(initialState, { type: 'col', col: 'a', patch: { cameraId: cam!.id, lensId: lens.id } });
     const s2 = reducer(s1, { type: 'col', col: 'a', patch: { fEq: 100000 } });
-    expect(s2.a.fEq).toBeLessThan(100000);
-    expect(s2.a.fEq).toBeGreaterThan(0);
+    // Focale ramenée à la plus longue de l'objectif, en équivalent plein format
+    expect(s2.a.fEq).toBeCloseTo(lens.maxFocal * cropFactor(sensorOf(s2.a)), 9);
     expect(s2.b).toBe(initialState.b);
   });
 
@@ -70,6 +73,13 @@ describe('store', () => {
     expect(reducer(initialState, { type: 'preset', id: 'phone' }).a.fEq).toBe(24);
     const paysage = reducer(initialState, { type: 'preset', id: 'paysage' });
     expect(paysage.dist).toBeCloseTo(derive(selectInput(paysage)).a.hyper, 9);
+  });
+
+  test('préréglages exprimés en équivalent plein format, recopiés tels quels', () => {
+    expect(QUICK_PRESETS.map(p => p.fEq)).toEqual([24, 35 * cropFactor(SENSORS.apsc), 50, 85, 24, 200]);
+    for (const p of QUICK_PRESETS) {
+      expect(reducer(initialState, { type: 'preset', id: p.id }).a.fEq, p.id).toBe(p.fEq);
+    }
   });
 
   test('un préréglage inconnu laisse l\'état inchangé', () => {

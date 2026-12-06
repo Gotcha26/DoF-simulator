@@ -26,6 +26,14 @@ test("hash #vitesse ouvre l'onglet Vitesse", () => {
   expect(result.current[0]).toBe('vitesse');
 });
 
+test("useHashTab : un tableau d'onglets recréé à chaque rendu ne réinscrit pas l'écouteur", () => {
+  const ajout = vi.spyOn(window, 'addEventListener');
+  const { rerender } = renderHook(() => useHashTab(['nettete', 'vitesse']));
+  rerender();
+  rerender();
+  expect(ajout.mock.calls.filter(([type]) => type === 'hashchange')).toHaveLength(1);
+});
+
 test('hash inconnu ou vide : premier onglet, hash corrigé par replaceState', () => {
   window.history.replaceState(null, '', '#inconnu');
   const { result, unmount } = renderHook(() => useHashTab(TABS));

@@ -84,6 +84,14 @@ function Tete() {
     );
     return normalize(mesh, 0.46, 0.3);
   }, [gltf, map, normalMap]);
+  // Matériau créé ici : libéré au démontage (géométrie et textures appartiennent aux caches des chargeurs)
+  useEffect(
+    () => () =>
+      object.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.Material).dispose();
+      }),
+    [object],
+  );
   const top = EYE - size.y * 0.7;
   return (
     <group>
@@ -146,6 +154,17 @@ function Lamps({ light }: { light: number }) {
     });
     return { lamp, bulb };
   }, [scene]);
+  // R3F ne libère pas les objets passés en <primitive> : les matériaux clonés ci-dessus (partagés par
+  // toutes les copies `lamp.clone(true)`) sont libérés au démontage. Les géométries, elles, restent
+  // celles du cache de useGLTF : les libérer forcerait un nouvel envoi au GPU à chaque remontage.
+  useEffect(
+    () => () =>
+      lamp.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) (mesh.material as THREE.Material).dispose();
+      }),
+    [lamp],
+  );
 
   return (
     <group>
@@ -188,6 +207,15 @@ function Garlands() {
     instanced.computeBoundingSphere();
     return instanced;
   }, []);
+  // <primitive> n'est pas libéré par R3F : géométrie, matériau et tampons d'instances le sont ici
+  useEffect(
+    () => () => {
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      mesh.dispose();
+    },
+    [mesh],
+  );
   return <primitive object={mesh} />;
 }
 
@@ -203,6 +231,17 @@ function Backdrop({ decor }: { decor: Decor }) {
     mesh.material.depthWrite = true; // le flou a besoin de la vraie distance du sol et du décor
     return mesh;
   }, [texture, decor]);
+  // <primitive> n'est pas libéré par R3F : le dôme (géométrie + matériau) l'est à chaque remplacement
+  useEffect(
+    () => () => {
+      sky.geometry.dispose();
+      sky.material.dispose();
+    },
+    [sky],
+  );
+  // Texture HDR : libérée au changement de décor ou au démontage. Elle vient du cache de useLoader,
+  // éventuellement partagé par l'autre canevas : three.js la renverra au GPU s'il la réutilise.
+  useEffect(() => () => texture.dispose(), [texture]);
   useEffect(() => {
     scene.environment = texture;
     scene.environmentRotation.set(0, decor.rotation * Math.PI, 0);

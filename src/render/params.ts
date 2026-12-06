@@ -12,6 +12,10 @@ export const MAX_BLUR = 0.08;
 // Distance de rendu la plus proche considérée pour le rayon de recherche (m)
 const NEAR_M = 0.3;
 
+// Premier lampadaire de l'allée (m) : doit suivre le premier élément de LAMP_Z dans world.tsx.
+// Défini ici pour garder ce module autonome (nombres purs).
+const NEAR_LAMP_M = 3;
+
 export interface SceneParams {
   fovDeg: number;
   invFocus: number; // 1/m ; 0 = mise au point à l'infini
@@ -41,11 +45,16 @@ export function sceneParams(sensor: Sensor, f: number, N: number, focusM: number
     invFocus,
     blurK,
     searchRadius: Math.min(MAX_BLUR, reach),
-    capped: blurK * invFocus > MAX_BLUR,
+    // Plafond atteint par le fond (∞) ou par le lampadaire le plus proche
+    capped: blurK * invFocus > MAX_BLUR || blurK * Math.abs(invFocus - 1 / NEAR_LAMP_M) > MAX_BLUR,
   };
 }
 
-// Rayon de flou (fraction de la hauteur d'image), non plafonné ; dM = Infinity admis
+/**
+ * Rayon de flou (fraction de la hauteur d'image) d'un point à dM mètres ; dM = Infinity admis.
+ * Résultat NON plafonné : il croît sans borne quand dM → 0 (Infinity pour dM = 0). C'est au
+ * consommateur (le shader, via searchRadius) de le plafonner à MAX_BLUR.
+ */
 export function radiusFrac(p: SceneParams, dM: number): number {
   const inv = Number.isFinite(dM) ? 1 / dM : 0;
   return p.blurK * Math.abs(p.invFocus - inv);

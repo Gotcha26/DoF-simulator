@@ -3,9 +3,7 @@
    ===================================================================== */
 import { clampToGear, resolveSel, type ColState } from '../core/gear';
 import { derive, type Mode, type NetteteInput } from '../core/nettete';
-import { cropFactor } from '../core/optics';
 import { QUICK_PRESETS } from '../core/quick-presets';
-import { SENSORS } from '../core/sensors';
 
 export type SubjectId = 'buste' | 'tete' | 'echiquier';
 export type DecorId = 'place' | 'jour';
@@ -69,10 +67,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'preset': {
       const p = QUICK_PRESETS.find(q => q.id === action.id);
       if (!p) return state;
-      const crop = cropFactor(SENSORS[p.sensorId]);
-      // Arrondi à 1e-9 : f = 24 / crop redonne exactement 24 (évite la dérive de (e / c) * c)
-      const fEq = Math.round(p.f * crop * 1e9) / 1e9;
-      const a: ColState = { ...state.a, cameraId: null, lensId: null, sensorId: p.sensorId, fEq, N: p.N };
+      const a: ColState = { ...state.a, cameraId: null, lensId: null, sensorId: p.sensorId, fEq: p.fEq, N: p.N };
       const next: AppState = { ...state, a, subjectDist: null };
       const dist = p.dist === 'hyper' ? derive(selectInput(next)).a.hyper : p.dist;
       return { ...next, dist: clampDist(dist) };

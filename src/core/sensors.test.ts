@@ -4,7 +4,9 @@ import { EQ_FOCALS, GEAR_SENSOR, SENSOR_ORDER, SENSORS, customSensor, ratio } fr
 import { CAMERAS, LENSES_BY_MOUNT } from '../data/gear';
 import { strings } from '../i18n/fr/strings';
 
-const str = (k: string): string => (strings as Record<string, string>)[k];
+// Accès typé, sans transtypage du dictionnaire : une clé absente renvoie undefined
+const str = (k: string): string | undefined =>
+  k in strings ? strings[k as keyof typeof strings] : undefined;
 
 describe('capteurs', () => {
   test('onze capteurs, du plus petit au plus grand', () => {
@@ -45,13 +47,24 @@ describe('capteurs', () => {
     for (const id of [...SENSOR_ORDER, 'custom']) {
       const phrase = str(`sensor.${id}.phrase`);
       expect(typeof phrase, id).toBe('string');
-      expect(phrase.length, id).toBeGreaterThan(0);
+      expect(phrase!.length, id).toBeGreaterThan(0);
       expect(phrase, id).toMatch(/^(le |l')/);
     }
     expect(str('sensor.apsc.phrase')).toBe('l\'APS-C Sony / Nikon / Fuji');
     expect(str('sensor.m43.phrase')).toBe('le Micro 4/3');
     expect(str('sensor.custom.label')).toBe('Capteur personnalisé');
     expect(str('sensor.custom.phrase')).toBe('le capteur personnalisé');
+  });
+
+  test('chaque capteur (et le personnalisé) a ses clés `label` et `phrase` dans les chaînes', () => {
+    // Garde de sentences.ts, qui compose `sensor.<id>.phrase` dynamiquement
+    for (const id of [...Object.keys(SENSORS), 'custom']) {
+      for (const suffix of ['label', 'phrase']) {
+        const key = `sensor.${id}.${suffix}`;
+        expect(key in strings, key).toBe(true);
+        expect(str(key), key).not.toBe('');
+      }
+    }
   });
 
   test('ratio 3:2 ou 4:3', () => {
@@ -71,7 +84,7 @@ describe('capteurs', () => {
   test('libellés de capteur sans marque', () => {
     const marques = /canon|sony|nikon|fuji|lumix|olympus|om system|hasselblad|iphone|pixel|samsung/i;
     for (const id of SENSOR_ORDER) {
-      const label = str(`sensor.${id}.label`).replace(/APS-C Canon|Sony \/ Nikon \/ Fuji/, '');
+      const label = (str(`sensor.${id}.label`) ?? '').replace(/APS-C Canon|Sony \/ Nikon \/ Fuji/, '');
       expect(marques.test(label), label).toBe(false);
     }
   });
@@ -81,9 +94,12 @@ describe('capteurs', () => {
     expect([a.w, a.h]).toEqual([1, 1]);
     const b = customSensor(NaN, 5);
     expect([b.w, b.h]).toEqual([1, 5]);
+    // +∞ est « au-delà du maximum » : borné à 100 ; −∞ et NaN ne disent rien : 1
     const c = customSensor(500, Infinity);
     expect(c.w).toBe(100);
-    expect(c.h).toBe(1);
+    expect(c.h).toBe(100);
+    const d = customSensor(-Infinity, 24);
+    expect([d.w, d.h]).toEqual([1, 24]);
     expect(customSensor(36, 24).id).toBe('custom');
     expect(customSensor(36, 24).cocDisplay).toBe(0.029);
   });

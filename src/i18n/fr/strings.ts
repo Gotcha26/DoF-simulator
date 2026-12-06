@@ -50,6 +50,7 @@ export const strings = {
   'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',
   'render.assetsError': 'La scène n\'a pas pu être chargée.',
   'render.loading': 'Chargement de la scène…',
+  'render.contextLost': 'Le rendu 3D a été interrompu par le navigateur. Rechargez la page pour le relancer.',
 
   // Schéma de profil
   'diagram.title': 'Schéma de profil : zone nette de chaque colonne selon la distance',

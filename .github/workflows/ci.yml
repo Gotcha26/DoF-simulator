@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# Lecture seule : la CI ne fait que vérifier, elle n'écrit rien dans le dépôt
+permissions:
+  contents: read
+
 jobs:
   verifier:
     runs-on: ubuntu-latest

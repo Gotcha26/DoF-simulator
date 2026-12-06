@@ -1,18 +1,8 @@
 import type { Column, Mode } from '../core/nettete';
-import type { Verdict, VitesseDerived, VitesseMoto } from '../core/vitesse';
+import type { Verdict, VitesseDerived } from '../core/vitesse';
 import type { Format } from './format';
 
 export type StringKey = keyof typeof import('./fr/strings').strings;
-
-/** Cellules formatées d'une ligne du tableau Vitesse (et étiquette de la vue de dessus) */
-export interface VitesseCells {
-  dist: string;
-  travel: string;
-  angle: string;
-  blur: string;
-  cross: string;
-  top: string;
-}
 
 // Phrases composées (avec nombres formatés) : netteté (tâche 5), vitesse (tâche 12)
 export interface Sentences {
@@ -20,16 +10,18 @@ export interface Sentences {
   compare(a: Column, b: Column, mode: Mode): string;
   belowF1(N: number): string;
 
-  // Volet Vitesse
+  // Volet Vitesse (les cellules du tableau sont composées par le composant à partir de ces formats)
   vitesseRead(der: VitesseDerived): string;
-  verdict(v: Verdict): string;
+  vitesseVerdict(v: Verdict): string;
   shutterLabel(t: number): string;
   vitesseTravel(m: number): string;
   vitesseBlurPct(x: number): string;
-  vitesseCells(m: VitesseMoto): VitesseCells;
+  vitesseAngle(deg: number): string;
+  vitesseBlurMm(mm: number): string;
+  vitesseCross(sec: number): string;
   vitesseFocusNote(focus: number): string;
   vitesseFrameNote(over: number[]): string;
-  shootIn(sec: number): string;
+  vitesseShootIn(sec: number): string;
 }
 
 export interface Locale {

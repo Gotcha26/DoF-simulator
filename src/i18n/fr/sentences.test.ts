@@ -134,9 +134,9 @@ describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
   const read = (st: { f: number; t: number; vKmh: number }): string => s.vitesseRead(deriveVitesse(st));
 
   test('verdicts en toutes lettres', () => {
-    expect(s.verdict('sharp')).toBe('nette');
-    expect(s.verdict('slight')).toBe('légèrement filée');
-    expect(s.verdict('streak')).toBe('filée');
+    expect(s.vitesseVerdict('sharp')).toBe('nette');
+    expect(s.vitesseVerdict('slight')).toBe('légèrement filée');
+    expect(s.vitesseVerdict('streak')).toBe('filée');
   });
 
   test('freezeShutter hors plage : « moins de 1/4000 s »', () => {
@@ -158,11 +158,11 @@ describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
     expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/la moto à 5\u00a0m file légèrement sur 0,77\u00a0%/);
     const nette = deriveVitesse({ f: 24, t: 1 / 4000, vKmh: 10 });
     expect(nette.motos[0].verdict).toBe('sharp');
-    expect(s.verdict(nette.motos[0].verdict)).toBe('nette');
+    expect(s.vitesseVerdict(nette.motos[0].verdict)).toBe('nette');
     expect(s.vitesseRead(nette)).toMatch(/la moto à 5\u00a0m est nette \(/);
     const filee = deriveVitesse({ f: 200, t: 1 / 60, vKmh: 50 });
     expect(filee.motos[0].verdict).toBe('streak');
-    expect(s.verdict(filee.motos[0].verdict)).toBe('filée');
+    expect(s.vitesseVerdict(filee.motos[0].verdict)).toBe('filée');
     expect(s.vitesseRead(filee)).toMatch(/la moto à 5\u00a0m file sur /);
   });
 
@@ -203,6 +203,30 @@ describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
 
   test('« dix fois plus loin, dix fois moins de flou »', () => {
     expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/dix fois plus loin, dix fois moins de flou\./);
+  });
+
+  // Cellules du tableau (composées par le composant) : chaînes identiques à l'ex-vitesseCells
+  // et à js/vitesse.js de l'original (« 0,28 mm · 0,77 % », espaces insécables avant les unités)
+  test('cellules du tableau : angle, flou en mm, traversée', () => {
+    const NB = ' ';
+    const m = deriveVitesse({ f: 50, t: 1 / 500, vKmh: 50 }).motos;
+    expect(m.map((x) => s.vitesseAngle(x.angleDeg))).toEqual(['0,32°', '0,11°', '0,032°']);
+    expect(m.map((x) => s.vitesseBlurMm(x.blurMm))).toEqual([`0,28${NB}mm`, `0,093${NB}mm`, `0,028${NB}mm`]);
+    expect(m.map((x) => s.vitesseBlurPct(x.blurPct))).toEqual([`0,77${NB}%`, `0,26${NB}%`, `0,077${NB}%`]);
+    expect(m.map((x) => s.vitesseCross(x.crossSec))).toEqual([`0,26${NB}s`, `0,78${NB}s`, `2,6${NB}s`]);
+    expect(m.map((x) => s.vitesseTravel(x.travelM))).toEqual([`2,8${NB}cm`, `2,8${NB}cm`, `2,8${NB}cm`]);
+    const big = deriveVitesse({ f: 400, t: 1, vKmh: 130 }).motos[0];
+    expect(s.vitesseAngle(big.angleDeg)).toBe('82°');
+    expect(s.vitesseBlurMm(big.blurMm)).toBe(`2900${NB}mm`);
+    expect(s.vitesseCross(big.crossSec)).toBe(`0,012${NB}s`);
+    const tiny = deriveVitesse({ f: 24, t: 1 / 4000, vKmh: 10 }).motos[2];
+    expect(s.vitesseAngle(tiny.angleDeg)).toBe('0,0008°');
+    expect(s.vitesseBlurMm(tiny.blurMm)).toBe(`0,00033${NB}mm`);
+    expect(s.vitesseCross(tiny.crossSec)).toBe(`27${NB}s`);
+  });
+
+  test('compte à rebours du déclencheur', () => {
+    expect(s.vitesseShootIn(3)).toBe('Déclenche dans 3 s');
   });
 
   test('étiquettes nominales des temps de pose (shutterLabel)', () => {

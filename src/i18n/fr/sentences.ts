@@ -1,9 +1,9 @@
 // Phrases de lecture des volets Netteté et Vitesse, en français.
 // Port de simulateur-nettete/js/nettete-calc.js (lignes 81 et 91 à 148) et js/vitesse-calc.js ; le formatage passe par `f`.
 import { EQ_TOL, FRAMING_TOL, focalGap, framingGap, type Column, type Mode } from '../../core/nettete';
-import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerived, type VitesseMoto } from '../../core/vitesse';
+import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerived } from '../../core/vitesse';
 import { NBSP as NB, type Format } from '../format';
-import type { Sentences, StringKey, VitesseCells } from '../types';
+import type { Sentences, StringKey } from '../types';
 import { strings } from './strings';
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -122,15 +122,10 @@ export function sentences(f: Format): Sentences {
     return parts.join(' ');
   }
 
-  // Ligne du tableau et étiquette de droite de la vue de dessus
-  const vitesseCells = (m: VitesseMoto): VitesseCells => ({
-    dist: f.fmtDist(m.d),
-    travel: fmtTravel(m.travelM),
-    angle: `${f.fmt(m.angleDeg, 2)}°`,
-    blur: `${f.fmt(m.blurMm, 2)}${NB}mm · ${fmtBlurPct(m.blurPct)}`,
-    cross: `${f.fmt(m.crossSec, 2)}${NB}s`,
-    top: `${f.fmt(m.angleDeg, 2)}° · ${fmtTravel(m.travelM)}`,
-  });
+  // Formats des cellules du tableau et des étiquettes de la vue de dessus (la ligne est composée par le composant)
+  const vitesseAngle = (deg: number): string => `${f.fmt(deg, 2)}°`;
+  const vitesseBlurMm = (mm: number): string => `${f.fmt(mm, 2)}${NB}mm`;
+  const vitesseCross = (sec: number): string => `${f.fmt(sec, 2)}${NB}s`;
 
   const vitesseFocusNote = (focus: number): string =>
     `Mise au point à l'hyperfocale à ${f.fmtAperture(FOCUS_N)} (${f.fmtDist(focus)}). Le flou de mise au point est ignoré ici${NB}: seul le mouvement floute.`;
@@ -144,12 +139,12 @@ export function sentences(f: Format): Sentences {
   }
 
   // Compte à rebours du déclencheur (attente du prochain alignement)
-  const shootIn = (sec: number): string => `Déclenche dans ${sec}${NB}s`;
+  const vitesseShootIn = (sec: number): string => `Déclenche dans ${sec}${NB}s`;
 
   return {
     read, compare, belowF1,
-    vitesseRead, verdict, shutterLabel,
-    vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseCells,
-    vitesseFocusNote, vitesseFrameNote, shootIn,
+    vitesseRead, vitesseVerdict: verdict, shutterLabel,
+    vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseAngle, vitesseBlurMm, vitesseCross,
+    vitesseFocusNote, vitesseFrameNote, vitesseShootIn,
   };
 }

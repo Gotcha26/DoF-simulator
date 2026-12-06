@@ -1,4 +1,4 @@
-/* Volet Vitesse : mise en page de l'original (réglages, viseur, vue de dessus + tableau), couleurs de la coque */
+/* Volet Vitesse : réglages, puis viseur + vue de dessus côte à côte (≥ 1000 px), tableau dessous ; couleurs de la coque */
 .vitesse {
   --vitesse-flou: #dc2626;
   display: flex;
@@ -18,15 +18,31 @@
   min-width: 0;
 }
 
-.vitesse-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
-.vitesse-line label { font-weight: 700; min-width: 9rem; }
-.vitesse-line input[type='range'] { flex: 1; min-width: 10rem; accent-color: var(--accent-a, #2563eb); }
+/* Ligne de réglage : intitulé, curseur, valeur sur une ligne ; sous 600 px, intitulé et valeur au-dessus du curseur */
+.vitesse-line {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 6rem;
+  grid-template-areas: 'label slider value';
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  margin-bottom: 0.5rem;
+}
+.vitesse-line label { grid-area: label; font-weight: 700; min-width: 0; }
+.vitesse-line input[type='range'] { grid-area: slider; width: 100%; min-width: 0; margin: 0; accent-color: var(--accent-a, #2563eb); }
 .vitesse-value {
+  grid-area: value;
   font-weight: 700;
   color: var(--accent-a, #2563eb);
-  min-width: 6rem;
   text-align: right;
+  white-space: nowrap; /* « 1/500 s » ne se coupe jamais */
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+  .vitesse-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label value' 'slider slider';
+  }
 }
 
 .vitesse-note { color: var(--muted, #6b7280); font-size: 13px; margin: 0.4rem 0 0; }
@@ -43,18 +59,34 @@
 }
 .vitesse-shoot:disabled { cursor: default; opacity: 0.7; }
 
-/* Canevas : taille interne fixe (960 × 640, 480 × 300), mis à l'échelle par le CSS */
-.vitesse canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--bg, #fff); }
+/* Canevas : taille interne fixe (960 × 640, 480 × 300), mis à l'échelle par le CSS dans leur cellule.
+   Fond blanc comme l'original ; liseré fin pour qu'ils se lisent comme des images, surtout sur fond sombre. */
+.vitesse canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--border, #d1d5db);
+  box-sizing: border-box;
+}
+/* Thème sombre : le viseur garde ses couleurs (c'est une « photo »), la vue de dessus suit le thème
+   (ses traits prennent les couleurs claires de la coque, illisibles sur du blanc) */
+[data-theme='dark'] .vitesse-topview canvas { background: var(--bg, #12151c); }
 
-/* Noir d'obturateur : recouvre le viseur pendant 120 ms */
-.vitesse-frame { position: relative; }
-.vitesse-blackout { position: absolute; inset: 0; background: #000; border-radius: 6px; }
+/* Noir d'obturateur : recouvre tout le cadre du viseur pendant 120 ms (cf. #panel-vitesse .panneau de l'original) */
+.vitesse-viewfinder { position: relative; }
+.vitesse-blackout { position: absolute; inset: 0; background: #000; border-radius: 8px; }
+.vitesse-blackout[hidden] { display: none; }
 
 .vitesse-unavailable { margin: 0; color: var(--muted, #6b7280); }
 
-.vitesse-bottom { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) {
-  .vitesse-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Une colonne sous 1000 px ; au-delà, viseur (3/5, ≤ 720 px de canevas) et vue de dessus côte à côte, tableau en dessous */
+.vitesse-stage { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) {
+  .vitesse-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .vitesse-viewfinder canvas { max-width: 720px; }
+  .vitesse-unavailable, .vitesse-figures { grid-column: 1 / -1; }
 }
 
 .vitesse-table-wrap { overflow-x: auto; max-width: 100%; }
@@ -72,6 +104,4 @@
   .vitesse-table td, .vitesse-table th { padding: 3px 3px; }
   /* Coupure aux seules espaces normales (les insécables tiennent nombre et unité) ; césure des intitulés */
   .vitesse-table thead th { hyphens: auto; }
-  .vitesse-line label { min-width: 0; }
-  .vitesse-line input[type='range'] { min-width: 8rem; }
 }

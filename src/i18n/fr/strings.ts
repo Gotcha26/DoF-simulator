@@ -135,5 +135,7 @@ export const strings = {
   'vitesse.col.blur': 'Flou',
   'vitesse.col.cross': 'Traversée',
   'vitesse.col.verdict': 'Verdict',
+  // Séparateur des valeurs jointes (cellule Flou « 0,28 mm · 0,77 % », étiquettes de la vue de dessus)
+  'vitesse.sep': ' · ',
   'unit.kmh': 'km/h',
 } as const;

@@ -30,6 +30,16 @@ function lensFocals(min: number, max: number): number[] {
   return out;
 }
 
+// Tolérance du premier cran d'ouverture : les crans exacts (2^(k/6)) diffèrent jusqu'à 1 % des valeurs
+// de convention (f/1,8 = 1,78) ; un objectif f/1,8 doit commencer à ce cran, un f/4,2 à f/4,5 et non f/4
+const STOP_TOLERANCE = 0.98;
+
+/** Premier cran d'ouverture qui n'ouvre pas plus que l'objectif (arrondi vers le haut, aux conventions près). */
+export function firstStopIndex(minAp: number): number {
+  const i = AP_STOPS.findIndex((v) => v >= minAp * STOP_TOLERANCE);
+  return i < 0 ? AP_STOPS.length - 1 : i;
+}
+
 // Cran le plus proche (en rapport) d'une valeur
 const nearest = (values: number[], x: number): number =>
   values.reduce((best, v, i) => (Math.abs(Math.log(v / x)) < Math.abs(Math.log(values[best] / x)) ? i : best), 0);
@@ -42,11 +52,11 @@ export function ColumnControls(p: {
   onPatch(patch: Partial<ColState>): void;
   onHyperfocal(): void;
 }): JSX.Element {
-  const { t, fmt } = useI18n();
+  const { t, format, fmt } = useI18n();
   const { state, col } = p;
   const mm = (v: number): string => `${fmt.fmt(v)}${NBSP}${t('unit.mm')}`;
   const isFF = Math.abs(col.crop - 1) < 1e-6;
-  const eq = (v: number): string => `${t('nettete.eq')}${NBSP}${mm(v)}`;
+  const eq = (v: number): string => format('nettete.eq', { mm: mm(v) });
 
   // --- Focale ---
   const range = focalRange(state);
@@ -63,10 +73,10 @@ export function ColumnControls(p: {
     focalIndex = nearest(focals, col.f);
     onFocal = (i) => p.onPatch({ fEq: focals[i] * col.crop });
   }
-  const focalText = isFF ? mm(col.f) : `${mm(col.f)} (${eq(col.fEq)})`;
+  const focalText = isFF ? mm(col.f) : format('nettete.focalWithEq', { mm: mm(col.f), eq: mm(col.fEq) });
 
   // --- Ouverture : crans au tiers de stop, à partir de la plus grande ouverture permise ---
-  const start = nearestStopIndex(minAperture(state, col.f));
+  const start = firstStopIndex(minAperture(state, col.f));
   const apSteps: GradStep[] = AP_STOPS.slice(start).map((v, j) => ({
     value: v,
     label: fmt.fmtAperture(v),
@@ -77,12 +87,12 @@ export function ColumnControls(p: {
 
   return (
     <section
-      className={`column-controls controls-${p.id}`}
+      className={`nt-controls nt-controls-${p.id}`}
       role="group"
       aria-label={t(p.id === 'a' ? 'nettete.controls.a' : 'nettete.controls.b')}
     >
-      <h2 className="controls-title">
-        <span className="col-tag">{t(p.id === 'a' ? 'nettete.colA' : 'nettete.colB')}</span>
+      <h2 className="nt-controls-title">
+        <span className="nt-tag">{t(p.id === 'a' ? 'nettete.colA' : 'nettete.colB')}</span>
       </h2>
       <GearPicker col={state} onPatch={p.onPatch} />
       <GradSlider
@@ -101,7 +111,7 @@ export function ColumnControls(p: {
         disabled={p.follows || fixedAperture}
         current={fmt.fmtAperture(col.N)}
       />
-      <button type="button" className="btn" onClick={p.onHyperfocal}>
+      <button type="button" className="nt-btn" onClick={p.onHyperfocal}>
         {t('nettete.hyperfocal')}
       </button>
     </section>
@@ -113,8 +123,8 @@ export function ModeBar({ mode, onMode, onSwap }: { mode: Mode; onMode(m: Mode):
   const { t } = useI18n();
   const id = useId();
   return (
-    <div className="mode-bar">
-      <span className="field">
+    <div className="nt-mode-bar">
+      <span className="nt-field">
         <label htmlFor={id}>{t('nettete.mode.label')}</label>
         <select id={id} value={mode} onChange={(e) => onMode(e.currentTarget.value as Mode)}>
           {MODES.map((m) => (
@@ -124,7 +134,7 @@ export function ModeBar({ mode, onMode, onSwap }: { mode: Mode; onMode(m: Mode):
           ))}
         </select>
       </span>
-      <button type="button" className="btn" onClick={onSwap}>
+      <button type="button" className="nt-btn" onClick={onSwap}>
         {t('nettete.swap')}
       </button>
     </div>

@@ -1,130 +1,137 @@
-/* Écran Netteté : grille fluide (360 px → bureau). Couleurs : variables de la coque, avec replis neutres. */
+/* Écran Netteté : grille fluide (360 px → bureau). Toutes les classes portent le préfixe nt- ;
+   toutes les couleurs viennent des variables de thème de la coque (shell.css). */
 .nettete {
   --nt-gap: 1rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'left'
-    'right'
-    'compare'
-    'controls'
-    'presets';
   gap: var(--nt-gap);
-  color: var(--fg, #1d1d1f);
+  color: var(--fg);
   font: 14px/1.45 system-ui, sans-serif;
 }
 
+/* Bureau : schéma, cartes et réglages à gauche ; les deux scènes 3:2 à droite ; comparaison dessous */
 @media (min-width: 800px) {
   .nettete {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     grid-template-areas:
       'left right'
-      'compare compare'
-      'controls controls'
-      'presets presets';
+      'compare compare';
+    align-items: start;
   }
+  .nt-left { grid-area: left; }
+  /* Les scènes restent à l'écran pendant qu'on fait défiler les réglages de la colonne gauche */
+  .nt-right { grid-area: right; position: sticky; top: 0.5rem; }
+  .nettete .nt-compare { grid-area: compare; }
 }
 
-.nettete-left { grid-area: left; display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
-.nettete-right { grid-area: right; display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
-.nettete .compare { grid-area: compare; margin: 0; padding: 0.75rem 1rem; border-left: 4px solid var(--muted, #6b7280); background: var(--card-bg, #f4f4f5); border-radius: 6px; }
-.nettete .controls-row { grid-area: controls; }
-.nettete .quick-presets { grid-area: presets; }
+.nt-left,
+.nt-right,
+.nt-scenes,
+.nt-profile,
+.nt-settings { display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
+.nt-profile { gap: 0.25rem; }
+.nettete .nt-compare { margin: 0; padding: 0.75rem 1rem; border-left: 4px solid var(--muted); background: var(--card-bg); border-radius: 6px; }
 
 .nettete h2 { font-size: 1rem; margin: 0 0 0.5rem; }
-.nettete .col-tag {
+.nt-tag {
   display: inline-block;
   min-width: 1.6em;
   padding: 0 0.35em;
   border-radius: 4px;
-  color: var(--tag-fg, #fff);
+  color: var(--tag-fg);
   font-weight: 700;
   text-align: center;
 }
-.cards-a .col-tag, .controls-a .col-tag, .scene-a .col-tag { background: var(--tag-a-bg, #1f6feb); }
-.cards-b .col-tag, .controls-b .col-tag, .scene-b .col-tag { background: var(--tag-b-bg, #c2410c); }
+.nt-cards-a .nt-tag, .nt-controls-a .nt-tag, .nt-scene-a .nt-tag { background: var(--tag-a-bg); }
+.nt-cards-b .nt-tag, .nt-controls-b .nt-tag, .nt-scene-b .nt-tag { background: var(--tag-b-bg); }
 
 /* --- Champs et boutons --- */
-.nettete .field { display: inline-flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.nettete .field label { font-size: 0.85em; color: var(--muted, #6b7280); }
+.nt-field { display: inline-flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.nt-field label { font-size: 0.85em; color: var(--muted); }
 .nettete select,
 .nettete input[type='number'] {
   font: inherit;
   max-width: 100%;
   padding: 0.3rem 0.4rem;
   color: inherit;
-  background: var(--bg, #fff);
-  border: 1px solid var(--muted, #6b7280);
+  background: var(--bg);
+  border: 1px solid var(--muted);
   border-radius: 4px;
 }
 .nettete input[type='number'] { width: 6em; }
-.nettete .btn {
+.nt-btn {
   font: inherit;
   padding: 0.4rem 0.8rem;
   color: inherit;
-  background: var(--card-bg, #f4f4f5);
-  border: 1px solid var(--muted, #6b7280);
+  background: var(--card-bg);
+  border: 1px solid var(--muted);
   border-radius: 6px;
   cursor: pointer;
 }
-.nettete .btn:hover { border-color: var(--fg, #1d1d1f); }
-.nettete .btn[aria-pressed='true'] { background: var(--fg, #1d1d1f); color: var(--bg, #fff); }
-.nettete :focus-visible { outline: 2px solid var(--accent-a, #2563eb); outline-offset: 2px; }
+.nt-btn:hover { border-color: var(--fg); }
+.nt-btn[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
+.nettete :focus-visible { outline: 2px solid var(--accent-a); outline-offset: 2px; }
 
 /* --- Curseur gradué --- */
-.grad-slider { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.grad-slider.is-disabled { opacity: 0.55; }
-.grad-head { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-.grad-head label { font-weight: 600; }
-.grad-head output { font-variant-numeric: tabular-nums; }
-.grad-slider input[type='range'] { width: 100%; margin: 0; accent-color: var(--fg, #1d1d1f); }
-.controls-a .grad-slider input[type='range'] { accent-color: var(--accent-a, #2563eb); }
-.controls-b .grad-slider input[type='range'] { accent-color: var(--accent-b, #d97706); }
+.nt-grad { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.nt-grad-head { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.nt-grad-head label { font-weight: 600; }
+.nt-grad-head output { font-variant-numeric: tabular-nums; }
+.nt-grad input[type='range'] { width: 100%; margin: 0; accent-color: var(--fg); }
+.nt-controls-a .nt-grad input[type='range'] { accent-color: var(--accent-a); }
+.nt-controls-b .nt-grad input[type='range'] { accent-color: var(--accent-b); }
+/* Désactivé (B asservi) : libellé et valeur restent lisibles, seuls la piste et les graduations s'estompent */
+.nt-grad.is-disabled label { color: var(--muted); }
+.nt-grad.is-disabled input[type='range'] { opacity: 0.6; accent-color: var(--disabled-track); cursor: not-allowed; }
+.nt-grad.is-disabled .nt-grad-ticks { opacity: 0.75; }
 /* Graduations : alignées sur le centre du pouce (≈ 8 px de chaque bord) */
-.grad-ticks { position: relative; height: 1.3em; margin: 0 8px; font-size: 0.75em; color: var(--muted, #6b7280); }
-.grad-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.grad-tick::before { content: ''; position: absolute; top: -3px; left: 50%; width: 1px; height: 4px; background: currentColor; }
+.nt-grad-ticks { position: relative; height: 1.3em; margin: 0 8px; font-size: 0.75em; color: var(--muted); }
+.nt-grad-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.nt-grad-tick::before { content: ''; position: absolute; top: -3px; left: 50%; width: 1px; height: 4px; background: currentColor; }
+/* Extrémités : l'étiquette part du bord (premier cran) ou s'y arrête (dernier), sans déborder */
+.nt-grad-tick.is-first { transform: translateX(-8px); }
+.nt-grad-tick.is-first::before { left: 8px; }
+.nt-grad-tick.is-last { transform: translateX(calc(-100% + 8px)); }
+.nt-grad-tick.is-last::before { left: calc(100% - 8px); }
 
 /* --- Cartes --- */
-.cards-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--nt-gap); }
-.cards-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
-.card { padding: 0.5rem 0.6rem; background: var(--card-bg, #f4f4f5); border-radius: 6px; border-top: 3px solid var(--accent, var(--muted, #6b7280)); }
-.cards-a .card { --accent: var(--accent-a, #2563eb); }
-.cards-b .card { --accent: var(--accent-b, #d97706); }
-.card dt { font-size: 0.8em; color: var(--muted, #6b7280); }
-.card dd { margin: 0; font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
-.badges { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0; }
-.badge { padding: 0.1rem 0.5rem; font-size: 0.8em; border-radius: 999px; border: 1px solid var(--muted, #6b7280); }
-.badge-warn { border-color: var(--badge-warn, #b45309); color: var(--badge-warn, #b45309); }
-.badge-alert { border-color: var(--badge-alert, #b91c1c); color: var(--badge-alert, #b91c1c); }
+.nt-cards-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--nt-gap); }
+.nt-cards-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.nt-card { padding: 0.5rem 0.6rem; background: var(--card-bg); border-radius: 6px; border-top: 3px solid var(--nt-accent, var(--muted)); }
+.nt-cards-a .nt-card { --nt-accent: var(--accent-a); }
+.nt-cards-b .nt-card { --nt-accent: var(--accent-b); }
+.nt-card dt { font-size: 0.8em; color: var(--muted); }
+.nt-card dd { margin: 0; font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nt-badges { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0; }
+.nt-badge { padding: 0.1rem 0.5rem; font-size: 0.8em; border-radius: 999px; border: 1px solid var(--muted); }
+.nt-badge-warn { border-color: var(--badge-warn); color: var(--badge-warn); }
+.nt-badge-alert { border-color: var(--badge-alert); color: var(--badge-alert); }
 
 /* --- Scènes --- */
-.scene-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
-.scene-toggle { display: flex; gap: 0.35rem; margin-left: auto; }
-.nettete .scene { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.nettete .scene .scene-frame { width: 100%; background: #111; border-radius: 6px; overflow: hidden; }
-.nettete .scene .scene-message { margin: 0; padding: 1rem; color: #ddd; }
-.nettete .reading { font-size: 0.95em; }
+.nt-scene-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.nt-scene-toggle { display: flex; gap: 0.35rem; margin-left: auto; }
+.nt-scene { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.nt-scene .scene-frame { width: 100%; background: var(--scene-bg); border-radius: 6px; overflow: hidden; }
+.nt-scene .scene-message { margin: 0; padding: 1rem; color: var(--scene-fg); }
+.nt-reading { font-size: 0.95em; }
 
 /* --- Loupe --- */
-.loupe-host { position: relative; }
-.loupe { position: absolute; z-index: 2; margin: 0; pointer-events: none; }
-.loupe[hidden] { display: none; }
-.loupe-canvas { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); }
-.loupe figcaption { position: absolute; left: 50%; bottom: -1.6em; transform: translateX(-50%); padding: 0 0.4em; font-size: 0.75em; white-space: nowrap; color: #fff; background: rgb(0 0 0 / 0.6); border-radius: 4px; }
+.nt-loupe-host { position: relative; }
+.nt-loupe { position: absolute; z-index: 2; margin: 0; pointer-events: none; }
+.nt-loupe[hidden] { display: none; }
+.nt-loupe-canvas { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--overlay-fg); box-shadow: 0 2px 10px var(--shadow); }
+.nt-loupe figcaption { position: absolute; left: 50%; bottom: -1.6em; transform: translateX(-50%); padding: 0 0.4em; font-size: 0.75em; white-space: nowrap; color: var(--overlay-fg); background: var(--overlay-bg); border-radius: 4px; }
 
-/* --- Réglages A | modes | B --- */
-.controls-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nt-gap); align-items: start; }
-@media (min-width: 800px) {
-  .controls-row { grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) minmax(0, 1fr); }
-}
-.column-controls { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; background: var(--card-bg, #f4f4f5); border-radius: 8px; min-width: 0; }
-.column-controls .btn { align-self: flex-start; }
-.gear-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.gear-picker select { max-width: 16rem; }
-.custom-dims { display: flex; gap: 0.5rem; }
-.mode-bar { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.75rem; }
-.mode-bar select { width: 100%; }
+/* --- Réglages : A, barre des modes, B, empilés --- */
+.nt-controls { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; background: var(--card-bg); border-radius: 8px; min-width: 0; }
+.nt-controls .nt-btn { align-self: flex-start; }
+.nt-controls-title { margin: 0; }
+.nt-gear-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.nt-gear-picker select { max-width: 16rem; }
+.nt-custom-dims { display: flex; gap: 0.5rem; }
+.nt-mode-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.nt-mode-bar .nt-field { flex: 1 1 12rem; }
+.nt-mode-bar select { width: 100%; }
 
 /* --- Préréglages --- */
-.preset-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.nt-preset-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }

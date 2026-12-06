@@ -8,6 +8,8 @@ export interface GradStep {
   value: number;
   label: string;
   major?: boolean;
+  /** Libellé de graduation, s'il diffère de `label` (ex. impérial abrégé à deux chiffres) */
+  tick?: string;
 }
 
 export interface GradSliderProps {
@@ -27,10 +29,12 @@ export function GradSlider({ label, steps, index, onIndex, disabled, current }: 
   const text = current ?? steps[i]?.label ?? '';
   // Position en % d'un cran le long de la piste
   const pos = (k: number): string => `${last === 0 ? 0 : (k / last) * 100}%`;
+  // Graduations aux extrémités : alignées sur le bord de la piste au lieu d'être centrées (pas de débordement)
+  const edge = (k: number): string => (k === 0 ? ' is-first' : k === last ? ' is-last' : '');
 
   return (
-    <div className={`grad-slider${disabled ? ' is-disabled' : ''}`}>
-      <div className="grad-head">
+    <div className={`nt-grad${disabled ? ' is-disabled' : ''}`}>
+      <div className="nt-grad-head">
         <label htmlFor={id}>{label}</label>
         <output htmlFor={id}>{text}</output>
       </div>
@@ -45,11 +49,11 @@ export function GradSlider({ label, steps, index, onIndex, disabled, current }: 
         aria-valuetext={text}
         onChange={(e) => onIndex(Number(e.currentTarget.value))}
       />
-      <div className="grad-ticks" aria-hidden="true">
+      <div className="nt-grad-ticks" aria-hidden="true">
         {steps.map((s, k) =>
           s.major ? (
-            <span key={k} className="grad-tick" style={{ left: pos(k) }}>
-              {s.label}
+            <span key={k} className={`nt-grad-tick${edge(k)}`} style={{ left: pos(k) }}>
+              {s.tick ?? s.label}
             </span>
           ) : null,
         )}

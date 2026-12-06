@@ -152,6 +152,76 @@ test('choisir un boîtier restreint la liste des objectifs', async () => {
   expect(options).toEqual(lensesForCamera(cam).map((l) => l.id));
 });
 
+test('choisir un boîtier restreint la liste des objectifs (boîtier Sony à objectifs interchangeables)', async () => {
+  const user = monter();
+  const cam = CAMERAS.find((c) => c.id === 'sony-a7iv')!;
+  const g = within(reglages('a'));
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.brand') }), cam.brand);
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.camera') }), cam.id);
+  const options = within(g.getByRole('combobox', { name: t('gear.lens') }))
+    .getAllByRole('option')
+    .map((o) => (o as HTMLOptionElement).value)
+    .filter((v) => v !== '');
+  const attendus = lensesForCamera(cam).map((l) => l.id);
+  expect(options).toEqual(attendus);
+  // Monture E seulement : ni objectifs d'une autre marque de monture, ni objectifs intégrés de drone
+  expect(attendus.length).toBeGreaterThan(5);
+  expect(options.some((id) => id.startsWith('fx:'))).toBe(false);
+});
+
+test('curseur de distance : sans graduation 30 m ; en impérial, graduations à deux chiffres', async () => {
+  const user = monter();
+  const graduations = () =>
+    [...screen.getByRole('slider', { name: t('nettete.dist') }).parentElement!.querySelectorAll('.nt-grad-tick')].map(
+      (n) => norm(n.textContent ?? ''),
+    );
+  expect(graduations()).toEqual(['0,5 m', '1 m', '2 m', '5 m', '10 m', '∞']);
+  await user.click(screen.getByRole('button', { name: 'impérial' }));
+  expect(graduations()).toEqual(['1,6 ft', '3,3 ft', '6,6 ft', '16 ft', '33 ft', '∞']);
+});
+
+test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, préréglages (ordre du DOM)', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('max-width'),
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  try {
+    const user = monter();
+    const ordre = [
+      screen.getByRole('combobox', { name: t('nettete.subject') }),
+      reglages('a'),
+      screen.getByRole('combobox', { name: t('nettete.mode.label') }),
+      cartes('a'),
+      screen.getByRole('slider', { name: t('diagram.subject') }),
+      screen.getByRole('button', { name: t('preset.tele') }),
+    ];
+    for (let i = 1; i < ordre.length; i++) {
+      expect(ordre[i - 1].compareDocumentPosition(ordre[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // Seuls les réglages de la colonne affichée ; la bascule montre ceux de B, la barre des modes avant eux
+    expect(screen.queryByRole('group', { name: t('nettete.controls.b') })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t('nettete.scene.b') }));
+    expect(screen.queryByRole('group', { name: t('nettete.controls.a') })).not.toBeInTheDocument();
+    const mode = screen.getByRole('combobox', { name: t('nettete.mode.label') });
+    expect(mode.compareDocumentPosition(reglages('b')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les préréglages', () => {
+  monter();
+  const gauche = document.querySelector('.nt-left')!;
+  const droite = document.querySelector('.nt-right')!;
+  expect(gauche).toContainElement(cartes('a'));
+  expect(gauche).toContainElement(reglages('b'));
+  expect(gauche).toContainElement(screen.getByRole('button', { name: t('preset.tele') }));
+  expect(droite).toContainElement(screen.getByRole('combobox', { name: t('nettete.subject') }));
+  expect(document.querySelector('.nt-compare')!.parentElement).toBe(gauche.parentElement);
+});
+
 test('objectif de B dépassé en mode équivalent : badge hors de portée', async () => {
   const user = monter();
   const cam = CAMERAS.find((c) => c.id === 'sony-a6700')!;

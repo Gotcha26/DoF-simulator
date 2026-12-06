@@ -9,6 +9,8 @@ export interface Format {
   readonly units: Units;
   fmt(x: number, sig?: number): string;
   fmtDist(m: number): string;
+  /** Étiquette de graduation : fmtDist en métrique, deux chiffres significatifs au plus en impérial. */
+  fmtTick(m: number): string;
   fmtAperture(N: number): string;
   fmtShutter(t: number): string;
   fmtPct(x: number, sig?: number): string;
@@ -56,6 +58,14 @@ export function makeFormat(tag: string, units: Units): Format {
     return units === 'imperial' ? fmtDistImperial(m) : fmtDistMetric(m);
   }
 
+  // Graduations : en impérial, les conversions de valeurs rondes donnent trois chiffres (1,64 ft) ; deux suffisent
+  function fmtTick(m: number): string {
+    if (!Number.isFinite(m) || units === 'metric') return fmtDist(m);
+    const ft = m / M_PAR_PIED;
+    if (ft < 1) return `${fmt(ft * 12, 2)}${NBSP}in`;
+    return `${fmt(ft, 2)}${NBSP}ft`;
+  }
+
   function fmtAperture(N: number): string {
     // Une ouverture qui tombe sur un cran (à 1 % près) s'affiche sous sa valeur de convention
     const k = Math.round(6 * Math.log2(N));
@@ -73,5 +83,5 @@ export function makeFormat(tag: string, units: Units): Format {
     return `${fmt(x * 100, sig)}${NBSP}%`;
   }
 
-  return { units, fmt, fmtDist, fmtAperture, fmtShutter, fmtPct };
+  return { units, fmt, fmtDist, fmtTick, fmtAperture, fmtShutter, fmtPct };
 }

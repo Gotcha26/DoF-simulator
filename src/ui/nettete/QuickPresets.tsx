@@ -10,11 +10,11 @@ export function QuickPresets({ onPreset }: { onPreset(id: string): void }): JSX.
   const { t } = useI18n();
   const titleId = useId();
   return (
-    <section className="quick-presets" aria-labelledby={titleId}>
+    <section className="nt-presets" aria-labelledby={titleId}>
       <h2 id={titleId}>{t('nettete.presets')}</h2>
-      <div className="preset-list">
+      <div className="nt-preset-list">
         {QUICK_PRESETS.map((p) => (
-          <button key={p.id} type="button" className="btn preset" onClick={() => onPreset(p.id)}>
+          <button key={p.id} type="button" className="nt-btn nt-preset" onClick={() => onPreset(p.id)}>
             {t(`preset.${p.id}` as StringKey)}
           </button>
         ))}

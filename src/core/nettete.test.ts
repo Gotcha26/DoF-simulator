@@ -178,6 +178,15 @@ describe('netteté', () => {
     expect(a.a.outOfLens).toBe(true);
   });
 
+  test('objectif à ouverture fixe : toute ouverture différente est hors de portée, même plus fermée', () => {
+    // Drone fictif : focale fixe 24 mm éq., ouverture fixe f/2,8
+    const fixe = { focalRange: { min: 24, max: 24 }, minApertureAt: () => 2.8, fixedAperture: 2.8 };
+    const ok = derive({ ...base(), mode: 'libre', b: { ...sel('ff', 24, 2.8), ...fixe } });
+    expect(ok.b.outOfLens).toBe(false);
+    const ferme = derive({ ...base(), mode: 'libre', b: { ...sel('ff', 24, 8), ...fixe } });
+    expect(ferme.b.outOfLens).toBe(true);
+  });
+
   test('diffraction : pastille au-delà de la limite du capteur', () => {
     const s = base(); s.mode = 'libre'; s.b.N = 16; // µ4/3 limite ≈ f/4,5
     const r = derive(s);

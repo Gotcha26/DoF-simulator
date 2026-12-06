@@ -14,6 +14,14 @@
   --tag-fg: #ffffff;
   --tag-a-bg: #1f6feb; /* 4,6:1 avec --tag-fg */
   --tag-b-bg: #c2410c; /* 5,2:1 (l'accent B, #d9480f, ne donne que 4,3:1) */
+  /* Scènes 3D, loupe, curseurs désactivés, zone ∞ du schéma */
+  --scene-bg: #111418;
+  --scene-fg: #dde1e7;
+  --overlay-bg: rgb(0 0 0 / 0.6);
+  --overlay-fg: #ffffff;
+  --shadow: rgb(0 0 0 / 0.5);
+  --disabled-track: #8b93a1;
+  --inf-zone: #5d6676;
 }
 
 [data-theme='dark'] {
@@ -30,6 +38,13 @@
   --tag-fg: #12151c; /* texte sombre : le blanc sur les accents clairs tombe à 2,1-2,6:1 */
   --tag-a-bg: var(--accent-a); /* 7,0:1 */
   --tag-b-bg: var(--accent-b); /* 8,7:1 */
+  --scene-bg: #07090c;
+  --scene-fg: #dde1e7;
+  --overlay-bg: rgb(0 0 0 / 0.7);
+  --overlay-fg: #ffffff;
+  --shadow: rgb(0 0 0 / 0.7);
+  --disabled-track: #9aa3b2; /* piste et pouce désactivés encore visibles sur fond sombre */
+  --inf-zone: #9aa3b2;
 }
 
 * {

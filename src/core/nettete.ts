@@ -87,7 +87,9 @@ function outOfLens(sel: ColumnSel, f: number, N: number): boolean {
   const r = sel.focalRange;
   const outF = !!r && (f < r.min - 1e-6 || f > r.max + 1e-6);
   const outN = !!sel.minApertureAt && N < sel.minApertureAt(f) - 1e-6;
-  return outF || outN;
+  // Diaphragme fixe : fermer davantage est tout aussi impossible qu'ouvrir
+  const outFixed = sel.fixedAperture !== undefined && Math.abs(N - sel.fixedAperture) > 1e-6;
+  return outF || outN || outFixed;
 }
 
 function column(sensor: SensorDef, f: number, N: number, dist: number, lensOut = false): Column {

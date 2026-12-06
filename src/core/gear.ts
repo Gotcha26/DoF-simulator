@@ -25,6 +25,8 @@ export interface ColumnSel {
   // un réglage imposé que l'objectif ne sait pas faire (aucun bridage)
   focalRange?: { min: number; max: number } | null;
   minApertureAt?: (f: number) => number;
+  // Ouverture imposée d'un objectif à diaphragme fixe (drones, caméras d'action) : toute autre est hors de portée
+  fixedAperture?: number;
 }
 
 // Capteur de la colonne ; un id inconnu (état corrompu, base modifiée) retombe sur le plein format
@@ -76,6 +78,7 @@ export function resolveSel(col: ColState): ColumnSel {
   if (lens) {
     sel.focalRange = { min: lens.minFocal, max: lens.maxFocal };
     sel.minApertureAt = (f: number) => maxApertureAt(lens, f);
+    if (lens.fixedAperture) sel.fixedAperture = lens.apertureWide;
   }
   return sel;
 }

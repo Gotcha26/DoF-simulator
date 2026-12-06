@@ -1,13 +1,15 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider } from '../../i18n';
-import { Header } from './Header';
+import { useState } from 'react';
+import { Credits } from './Credits';
+import { Header, type Tab } from './Header';
 import { useApgHeight } from './useApgHeight';
 import { useHashTab } from './useHashTab';
 import { useTheme } from './useTheme';
 
-const TABS = ['nettete', 'vitesse'];
+const TABS: Tab[] = ['nettete', 'vitesse'];
 
 beforeEach(() => {
   window.history.replaceState(null, '', '#');
@@ -16,6 +18,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -83,6 +86,78 @@ test('thème : défaut = prefers-color-scheme, bascule persistée (dof-theme)', 
   expect(localStorage.getItem('dof-theme')).toBe('light');
 });
 
+// matchMedia factice dont on peut changer la réponse et prévenir les écouteurs « change »
+function systemeFactice(sombre: boolean) {
+  const ecouteurs = new Set<(e: { matches: boolean }) => void>();
+  const mq = {
+    get matches() {
+      return sombre;
+    },
+    media: '(prefers-color-scheme: dark)',
+    addEventListener: (_: string, f: (e: { matches: boolean }) => void) => ecouteurs.add(f),
+    removeEventListener: (_: string, f: (e: { matches: boolean }) => void) => ecouteurs.delete(f),
+  };
+  vi.stubGlobal('matchMedia', () => mq);
+  return (v: boolean) => {
+    sombre = v;
+    ecouteurs.forEach((f) => f({ matches: v }));
+  };
+}
+
+test('thème : suit le système tant qu’aucun choix n’est mémorisé', () => {
+  const basculer = systemeFactice(false);
+  const { result } = renderHook(() => useTheme());
+  expect(result.current[0]).toBe('light');
+  act(() => basculer(true));
+  expect(result.current[0]).toBe('dark');
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  act(() => basculer(false));
+  expect(result.current[0]).toBe('light');
+});
+
+test('thème : un choix mémorisé l’emporte sur les changements du système', () => {
+  const basculer = systemeFactice(false);
+  const { result } = renderHook(() => useTheme());
+  act(() => result.current[1]()); // choix explicite : sombre
+  expect(localStorage.getItem('dof-theme')).toBe('dark');
+  act(() => basculer(false));
+  act(() => basculer(true));
+  act(() => basculer(false));
+  expect(result.current[0]).toBe('dark');
+});
+
+test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itinérant', async () => {
+  const user = userEvent.setup();
+  function Banc() {
+    const [actif, setActif] = useState<Tab>('nettete');
+    return <Header tabs={TABS} active={actif} onTab={setActif} theme="light" onToggleTheme={() => {}} />;
+  }
+  render(
+    <I18nProvider>
+      <Banc />
+    </I18nProvider>,
+  );
+  const [nettete, vitesse] = screen.getAllByRole('tab');
+  expect(nettete).toHaveAttribute('tabindex', '0');
+  expect(vitesse).toHaveAttribute('tabindex', '-1');
+  nettete.focus();
+  await user.keyboard('{ArrowRight}');
+  expect(vitesse).toHaveAttribute('aria-selected', 'true');
+  expect(vitesse).toHaveFocus();
+  expect(vitesse).toHaveAttribute('tabindex', '0');
+  expect(nettete).toHaveAttribute('tabindex', '-1');
+  await user.keyboard('{ArrowRight}'); // boucle
+  expect(nettete).toHaveAttribute('aria-selected', 'true');
+  expect(nettete).toHaveFocus();
+  await user.keyboard('{ArrowLeft}');
+  expect(vitesse).toHaveFocus();
+  await user.keyboard('{Home}');
+  expect(nettete).toHaveAttribute('aria-selected', 'true');
+  await user.keyboard('{End}');
+  expect(vitesse).toHaveAttribute('aria-selected', 'true');
+  expect(vitesse).toHaveFocus();
+});
+
 test("sélecteur de langue absent tant qu'il n'y a qu'une langue", async () => {
   const user = userEvent.setup();
   render(
@@ -95,4 +170,15 @@ test("sélecteur de langue absent tant qu'il n'y a qu'une langue", async () => {
   // l'en-tête reste fonctionnel : les unités se basculent
   await user.click(screen.getByRole('button', { name: 'Impérial' }));
   expect(screen.getByRole('button', { name: 'Impérial' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('crédits : la licence CC BY 3.0 renvoie à son texte', () => {
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  const lien = screen.getByRole('link', { name: 'CC BY 3.0' });
+  expect(lien).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
+  expect(lien.closest('li')).toHaveTextContent(/Lee Perry-Smith.*\(CC BY 3\.0\)/);
 });

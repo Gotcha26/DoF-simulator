@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { I18nProvider, useI18n } from './index';
+import { I18nProvider, interpolate, useI18n } from './index';
 import { NBSP } from './format';
 
 const wrapper = ({ children }: { children: ReactNode }) => <I18nProvider>{children}</I18nProvider>;
@@ -44,5 +44,13 @@ describe('I18nProvider', () => {
     const { result } = renderHook(() => useI18n(), { wrapper });
     expect(result.current.units).toBe('imperial');
     expect(result.current.locale.id).toBe('fr');
+  });
+
+  test('format : t avec substitutions ; un nom inconnu reste tel quel', () => {
+    const { result } = renderHook(() => useI18n(), { wrapper });
+    expect(result.current.format('nettete.focalWithEq', { mm: `33${NBSP}mm`, eq: `50${NBSP}mm` })).toBe(
+      `33${NBSP}mm (éq.${NBSP}50${NBSP}mm)`,
+    );
+    expect(interpolate('{a} et {b}', { a: '1' })).toBe('1 et {b}');
   });
 });

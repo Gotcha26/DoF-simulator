@@ -48,7 +48,8 @@ export const DECORS: Record<DecorId, Decor> = {
 };
 
 // Crédits des ressources ; la tête de Lee Perry-Smith exige une attribution (CC BY 3.0)
-export const CREDITS: { name: string; author: string; licence: string; url: string }[] = [
+// licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
+export const CREDITS: { name: string; author: string; licence: string; licenceUrl?: string; url: string }[] = [
   {
     name: 'Marble Bust 01',
     author: 'Rico Cilliers (Poly Haven)',
@@ -59,6 +60,7 @@ export const CREDITS: { name: string; author: string; licence: string; url: stri
     name: 'Infinite, 3D Head Scan',
     author: 'Lee Perry-Smith (triplegangers.com), via le dépôt three.js',
     licence: 'CC BY 3.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
     url: 'https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith',
   },
   {

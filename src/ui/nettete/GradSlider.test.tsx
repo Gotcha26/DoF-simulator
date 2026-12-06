@@ -30,7 +30,7 @@ describe('GradSlider', () => {
 
   it('une graduation par cran major', () => {
     const { container } = render(<GradSlider label="Distance" steps={steps} index={0} onIndex={() => {}} />);
-    const ticks = container.querySelectorAll('.grad-tick');
+    const ticks = container.querySelectorAll('.nt-grad-tick');
     expect(ticks).toHaveLength(3);
     expect([...ticks].map((t) => t.textContent)).toEqual(['un', 'trois', 'cinq']);
   });
@@ -45,5 +45,21 @@ describe('GradSlider', () => {
   it('disabled : le curseur est désactivé', () => {
     render(<GradSlider label="Distance" steps={steps} index={0} onIndex={() => {}} disabled />);
     expect(screen.getByRole('slider')).toBeDisabled();
+  });
+
+  it('current : remplace le libellé du cran dans la sortie et dans aria-valuetext', () => {
+    const { container } = render(
+      <GradSlider label="Distance" steps={steps} index={1} onIndex={() => {}} current="deux et demi" />,
+    );
+    expect(container.querySelector('output')).toHaveTextContent('deux et demi');
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'deux et demi');
+  });
+
+  it('graduations : libellé `tick` prioritaire ; premier et dernier crans alignés sur les bords', () => {
+    const avecTick = steps.map((s, k) => (k === 2 ? { ...s, tick: '3' } : s));
+    const { container } = render(<GradSlider label="Distance" steps={avecTick} index={0} onIndex={() => {}} />);
+    const ticks = [...container.querySelectorAll('.nt-grad-tick')];
+    expect(ticks.map((t) => t.textContent)).toEqual(['un', '3', 'cinq']);
+    expect(ticks.map((t) => t.className)).toEqual(['nt-grad-tick is-first', 'nt-grad-tick', 'nt-grad-tick is-last']);
   });
 });

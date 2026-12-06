@@ -29,7 +29,7 @@ function DimInput({ label, value, onValue }: { label: string; value: number; onV
     setDraft(null);
   };
   return (
-    <span className="field">
+    <span className="nt-field">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -69,8 +69,8 @@ export function GearPicker({ col, onPatch }: { col: ColState; onPatch(p: Partial
   }
 
   return (
-    <div className="gear-picker">
-      <span className="field">
+    <div className="nt-gear-picker">
+      <span className="nt-field">
         <label htmlFor={ids.brand}>{t('gear.brand')}</label>
         <select id={ids.brand} value={brand} onChange={(e) => onBrand(e.currentTarget.value)}>
           <option value="">{t('gear.noCamera')}</option>
@@ -84,7 +84,7 @@ export function GearPicker({ col, onPatch }: { col: ColState; onPatch(p: Partial
 
       {cam ? (
         <>
-          <span className="field">
+          <span className="nt-field">
             <label htmlFor={ids.camera}>{t('gear.camera')}</label>
             <select
               id={ids.camera}
@@ -101,7 +101,7 @@ export function GearPicker({ col, onPatch }: { col: ColState; onPatch(p: Partial
               ))}
             </select>
           </span>
-          <span className="field">
+          <span className="nt-field">
             <label htmlFor={ids.lens}>{t('gear.lens')}</label>
             <select
               id={ids.lens}
@@ -119,7 +119,7 @@ export function GearPicker({ col, onPatch }: { col: ColState; onPatch(p: Partial
         </>
       ) : (
         <>
-          <span className="field">
+          <span className="nt-field">
             <label htmlFor={ids.sensor}>{t('gear.sensor')}</label>
             <select
               id={ids.sensor}
@@ -134,7 +134,7 @@ export function GearPicker({ col, onPatch }: { col: ColState; onPatch(p: Partial
             </select>
           </span>
           {col.sensorId === 'custom' && (
-            <span className="custom-dims">
+            <span className="nt-custom-dims">
               <DimInput
                 label={t('gear.customW')}
                 value={col.custom.w}

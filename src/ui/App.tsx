@@ -1,7 +1,7 @@
 import { I18nProvider } from '../i18n';
 import { NettetePanel } from './nettete/NettetePanel';
 import { Credits } from './shell/Credits';
-import { Header } from './shell/Header';
+import { Header, type Tab } from './shell/Header';
 import { useApgHeight } from './shell/useApgHeight';
 import { useHashTab } from './shell/useHashTab';
 import { useTheme } from './shell/useTheme';
@@ -9,7 +9,7 @@ import { VitessePanel } from './vitesse/VitessePanel';
 import './shell/shell.css';
 
 // Identifiants d'onglets : ils forment le hash de l'URL (contrat iframe APG)
-const TABS = ['nettete', 'vitesse'];
+const TABS: Tab[] = ['nettete', 'vitesse'];
 
 function Shell() {
   const [active, setActive] = useHashTab(TABS);

@@ -1,4 +1,4 @@
-/* Schéma de profil : les couleurs viennent des variables de la coque (repli sur des valeurs neutres).
+/* Schéma de profil : toutes les couleurs viennent des variables de thème de la coque (shell.css).
    Le viewBox suit la largeur rendue : les tailles de police sont de vrais pixels CSS. */
 .profile-diagram {
   display: block;
@@ -7,28 +7,32 @@
   touch-action: none; /* le glissement au doigt déplace le sujet au lieu de faire défiler */
   user-select: none;
   font: 12px system-ui, sans-serif;
-  color: var(--fg, #1d1d1f);
+  color: var(--fg);
 }
 
 .profile-diagram text { fill: currentColor; }
 .profile-diagram .col-label { font-size: 14px; font-weight: 700; }
-.profile-diagram .hyper-label { font-size: 12px; fill: var(--muted, #6b7280); }
+.profile-diagram .hyper-label { font-size: 12px; fill: var(--muted); }
 
-.profile-diagram .row-a { --accent: var(--accent-a, #2563eb); }
-.profile-diagram .row-b { --accent: var(--accent-b, #d97706); }
+.profile-diagram .row-a { --accent: var(--accent-a); }
+.profile-diagram .row-b { --accent: var(--accent-b); }
 
-.profile-diagram .cone { fill: var(--accent); opacity: 0.1; }
-.profile-diagram .camera rect { fill: var(--fg, #1d1d1f); }
+.profile-diagram .cone { fill: var(--accent); opacity: 0.14; }
+.profile-diagram .camera rect { fill: var(--fg); }
 .profile-diagram .sharp { fill: var(--accent); opacity: 0.75; }
 .profile-diagram .open-arrow { fill: var(--accent); opacity: 0.75; }
 .profile-diagram .hyper { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
 
-.profile-diagram .axis line { stroke: var(--muted, #6b7280); stroke-width: 1; }
-.profile-diagram .axis text { font-size: 12px; fill: var(--muted, #6b7280); }
+/* Zone ∞ : bande hachurée légère */
+.profile-diagram .inf-hatch { stroke: var(--inf-zone); stroke-width: 1.5; opacity: 0.35; }
+.profile-diagram .inf-label { font-weight: 700; }
+
+.profile-diagram .axis line { stroke: var(--muted); stroke-width: 1; }
+.profile-diagram .axis text { font-size: 12px; fill: var(--muted); }
 
 .profile-diagram .subject-a { cursor: ew-resize; outline: none; }
-.profile-diagram .subject line { stroke: var(--fg, #1d1d1f); stroke-width: 2; }
-.profile-diagram .subject circle { fill: var(--bg, #fff); stroke: var(--fg, #1d1d1f); stroke-width: 3; }
+.profile-diagram .subject line { stroke: var(--fg); stroke-width: 2; }
+.profile-diagram .subject circle { fill: var(--bg); stroke: var(--fg); stroke-width: 3; }
 .profile-diagram .subject-b line { stroke-dasharray: 5 3; }
-.profile-diagram .subject-b circle { stroke: var(--accent-b, #d97706); stroke-width: 2; }
-.profile-diagram .subject-a:focus-visible circle { stroke: var(--accent-a, #2563eb); stroke-width: 5; }
+.profile-diagram .subject-b circle { stroke: var(--accent-b); stroke-width: 2; }
+.profile-diagram .subject-a:focus-visible circle { stroke: var(--accent-a); stroke-width: 5; }

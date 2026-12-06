@@ -40,6 +40,16 @@ test('fmtDist (impérial)', () => {
   expect(imp.fmtDist(Infinity)).toBe('∞');
 });
 
+test('fmtTick : comme fmtDist en métrique, deux chiffres significatifs en impérial', () => {
+  for (const m of [0.3, 0.5, 1, 2, 5, 10, 30, 100, Infinity]) expect(f.fmtTick(m)).toBe(f.fmtDist(m));
+  const imp = makeFormat('fr-FR', 'imperial');
+  expect([0.5, 1, 3, 5, 10].map(imp.fmtTick)).toEqual(
+    ['1,6', '3,3', '9,8', '16', '33'].map((v) => `${v}${NBSP}ft`),
+  );
+  expect(imp.fmtTick(0.2)).toBe(`7,9${NBSP}in`);
+  expect(imp.fmtTick(Infinity)).toBe('∞');
+});
+
 test('fmtAperture', () => {
   expect(f.fmtAperture(5.6)).toBe('f/5,6');
   expect(f.fmtAperture(8)).toBe('f/8');

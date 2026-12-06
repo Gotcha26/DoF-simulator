@@ -45,6 +45,11 @@ function langueInitiale(): Locale {
   return LOCALES.find((l) => l.id === v) ?? FR;
 }
 
+/** Remplace chaque « {nom} » de `modele` par vars.nom ; un nom inconnu reste tel quel. */
+export function interpolate(modele: string, vars: Record<string, string>): string {
+  return modele.replace(/\{(\w+)\}/g, (tout, nom: string) => (nom in vars ? vars[nom] : tout));
+}
+
 export interface I18n {
   locale: Locale;
   locales: Locale[];
@@ -52,6 +57,8 @@ export interface I18n {
   units: Units;
   setUnits(u: Units): void;
   t(key: StringKey): string;
+  /** `t` avec substitutions : chaque « {nom} » du modèle est remplacé par vars.nom. */
+  format(key: StringKey, vars: Record<string, string>): string;
   fmt: Format;
   s: Sentences;
 }
@@ -84,6 +91,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       units,
       setUnits,
       t: (key) => locale.strings[key],
+      format: (key, vars) => interpolate(locale.strings[key], vars),
       fmt,
       s: locale.sentences(fmt),
     }),

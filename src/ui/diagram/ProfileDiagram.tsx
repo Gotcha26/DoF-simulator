@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { DIST_STEPS, distToSlider, sliderToDist, type Column } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import './diagram.css';
@@ -10,11 +10,14 @@ const FALLBACK_W = 1000;
 const NARROW_W = 480; // en dessous : graduations allégées
 const MARGIN = 60; // place du photographe, à gauche de l'échelle
 const RIGHT_PAD = 6;
-const ROW_H = 84;
+const ROW_H = 96;
 const ROW_Y = [ROW_H / 2, ROW_H * 1.5]; // centres des rangées A et B
 const AXIS_Y = ROW_H * 2 + 14;
 const VIEW_H = AXIS_Y + 26;
-const CONE_HALF_MAX = ROW_H / 2 - 6; // le cône ne déborde pas de sa rangée
+const CONE_HALF_MAX = ROW_H / 2 - 4; // le cône ne déborde pas de sa rangée
+// Demi-angle vertical (30°) qui remplit la rangée : en deçà, la demi-hauteur du cône suit tan(v/2),
+// si bien qu'un 24 mm (v/2 ≈ 27°) et un 200 mm (v/2 ≈ 3,4°) donnent des cônes nettement différents
+const CONE_TAN_FULL = Math.tan(Math.PI / 6);
 const BAND_H = 22;
 const CAM_X = -MARGIN / 2; // abscisse du photographe, dans le repère de l'échelle
 const MARKER_Y = (row: number): number => ROW_Y[row] - BAND_H / 2 - 10; // pastille du sujet, au-dessus de la bande
@@ -28,6 +31,8 @@ const LABEL_GAP = 6;
 
 const finiOu = (v: number, repli: number): number => (Number.isFinite(v) ? v : repli);
 const labelW = (s: string): number => s.length * CHAR_W;
+/** Milieu de la zone ∞ (du bord ∞ à la fin de l'échelle) : place de l'étiquette « ∞ ». */
+const infMid = (scaleW: number): number => (infX(scaleW) + scaleW) / 2;
 
 /** Largeur rendue du SVG, suivie par ResizeObserver ; FALLBACK_W en son absence. */
 function useMeasuredWidth(ref: RefObject<SVGSVGElement | null>): number {
@@ -48,7 +53,7 @@ function useMeasuredWidth(ref: RefObject<SVGSVGElement | null>): number {
 /** Graduations qui tiennent sans chevauchement, ∞ compris (toujours gardé). */
 function fitTicks(candidates: number[], label: (d: number) => string, scaleW: number, infLabel: string) {
   const span = (x: number, s: string): [number, number] => [x - labelW(s) / 2, x + labelW(s) / 2];
-  const kept: [number, number][] = [span(infX(scaleW), infLabel)];
+  const kept: [number, number][] = [span(infMid(scaleW), infLabel)];
   const out: number[] = [];
   const order = [...candidates].sort((p, q) => TICK_PRIORITY.indexOf(p) - TICK_PRIORITY.indexOf(q));
   for (const d of order) {
@@ -74,18 +79,23 @@ export function ProfileDiagram(p: {
   const viewW = useMeasuredWidth(svgRef);
   const scaleW = viewW - MARGIN - RIGHT_PAD; // largeur confiée à la géométrie
   const dragging = useRef(false);
+  // Dernière distance transmise pendant un glissement : un déplacement qui ne la change pas n'émet rien
+  const lastDist = useRef<number | null>(null);
+  // Identifiant de motif sans caractères spéciaux (useId peut produire « : » ou « « »), utilisable dans url(#…)
+  const hatchId = `inf-hatch-${useId().replace(/[^\w-]/g, '')}`;
   const cols = [
     { id: 'a' as const, col: p.a, label: t('diagram.colA') },
     { id: 'b' as const, col: p.b, label: t('diagram.colB') },
   ];
 
   const idx = distToSlider(p.subjectDist);
-  // Repère du sujet par rangée : A à la distance du curseur, B à cette distance × distFactor
+  // Repère du sujet par rangée : A à la distance du curseur, B à cette distance × distFactor.
+  // À l'infini (ou au-delà de 100 m), xOf renvoie le bord de la zone ∞.
   const markers = [
     { id: 'a' as const, x: xOf(p.subjectDist, scaleW) },
     { id: 'b' as const, x: xOf(p.subjectDist * (p.distFactor ?? 1), scaleW) },
   ];
-  const ticks = fitTicks(viewW < NARROW_W ? TICKS_NARROW : TICKS, fmt.fmtDist, scaleW, t('diagram.infinity'));
+  const ticks = fitTicks(viewW < NARROW_W ? TICKS_NARROW : TICKS, fmt.fmtTick, scaleW, t('diagram.infinity'));
 
   // Position du pointeur dans le repère de l'échelle (unités du viewBox)
   function pointerX(e: PointerEvent<SVGSVGElement>): number | null {
@@ -97,13 +107,18 @@ export function ProfileDiagram(p: {
   // La valeur transmise est dans le repère d'A (celui du curseur de distance)
   function deplacer(e: PointerEvent<SVGSVGElement>) {
     const x = pointerX(e);
-    if (x !== null) p.onDist(distAt(x, scaleW));
+    if (x === null) return;
+    const d = distAt(x, scaleW);
+    if (d === lastDist.current) return;
+    lastDist.current = d;
+    p.onDist(d);
   }
 
   function onPointerDown(e: PointerEvent<SVGSVGElement>) {
     // Bouton principal seulement (pas de clic droit ni de second doigt)
     if (e.button !== 0 || !e.isPrimary) return;
     dragging.current = true;
+    lastDist.current = null;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     deplacer(e);
   }
@@ -124,6 +139,8 @@ export function ProfileDiagram(p: {
     p.onDist(next);
   }
 
+  const xInf = infX(scaleW);
+
   return (
     <svg
       ref={svgRef}
@@ -136,14 +153,29 @@ export function ProfileDiagram(p: {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
+      <defs>
+        <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line className="inf-hatch" x1="0" y1="0" x2="0" y2="6" />
+        </pattern>
+      </defs>
       <g transform={`translate(${MARGIN} 0)`}>
+        {/* Zone ∞ : du bord ∞ à la fin de l'échelle, hachurée, sous les rangées */}
+        <rect
+          className="inf-zone"
+          x={xInf}
+          y={0}
+          width={Math.max(scaleW - xInf, 1)}
+          height={AXIS_Y}
+          fill={`url(#${hatchId})`}
+          aria-hidden="true"
+        />
+
         {cols.map(({ id, col, label }, i) => {
           const y = ROW_Y[i];
           const zone = zoneSpan(col, scaleW);
           const largeur = Math.max(zone.x2 - zone.x1, 1);
-          // Cône de champ vertical : demi-hauteur à la fin de l'échelle, bornée à la rangée
-          const longueur = infX(scaleW) - CAM_X;
-          const demi = Math.min(CONE_HALF_MAX, Math.tan((finiOu(col.fov.v, 0) / 2) * (Math.PI / 180)) * longueur);
+          // Cône de champ vertical : demi-hauteur proportionnelle à tan(v/2), bornée à la rangée
+          const demi = Math.min(CONE_HALF_MAX, (Math.tan((finiOu(col.fov.v, 0) / 2) * (Math.PI / 180)) / CONE_TAN_FULL) * CONE_HALF_MAX);
           const hyperX = xOf(finiOu(col.hyper, Infinity), scaleW);
           const hyperText = `${t('diagram.hyperfocal')} ${fmt.fmtDist(col.hyper)}`;
           // Étiquette d'hyperfocale centrée sur son trait, mais gardée dans le cadre
@@ -152,11 +184,9 @@ export function ProfileDiagram(p: {
           return (
             <g key={id} className={`row row-${id}`}>
               <text className="col-label" x={-MARGIN + 6} y={y - ROW_H / 2 + 16}>{label}</text>
-              <path
-                className="cone"
-                d={`M ${CAM_X} ${y} L ${infX(scaleW)} ${y - demi} L ${infX(scaleW)} ${y + demi} Z`}
-              />
-              <g className="camera" aria-hidden="true">
+              <path className="cone" d={`M ${CAM_X} ${y} L ${xInf} ${y - demi} L ${xInf} ${y + demi} Z`} />
+              <g className="camera" role="img" aria-label={t('diagram.camera')}>
+                <title>{t('diagram.camera')}</title>
                 <rect x={CAM_X - 14} y={y - 9} width="22" height="18" rx="3" />
                 <rect x={CAM_X + 8} y={y - 5} width="8" height="10" />
               </g>
@@ -190,11 +220,11 @@ export function ProfileDiagram(p: {
           {ticks.map((d) => (
             <g key={d}>
               <line x1={xOf(d, scaleW)} x2={xOf(d, scaleW)} y1={AXIS_Y} y2={AXIS_Y + 6} />
-              <text x={xOf(d, scaleW)} y={AXIS_Y + 20} textAnchor="middle">{fmt.fmtDist(d)}</text>
+              <text x={xOf(d, scaleW)} y={AXIS_Y + 20} textAnchor="middle">{fmt.fmtTick(d)}</text>
             </g>
           ))}
-          <line x1={infX(scaleW)} x2={infX(scaleW)} y1={AXIS_Y} y2={AXIS_Y + 6} />
-          <text x={infX(scaleW)} y={AXIS_Y + 20} textAnchor="middle">{t('diagram.infinity')}</text>
+          <line x1={xInf} x2={xInf} y1={AXIS_Y} y2={AXIS_Y + 6} />
+          <text className="inf-label" x={infMid(scaleW)} y={AXIS_Y + 20} textAnchor="middle">{t('diagram.infinity')}</text>
         </g>
 
         {/* Repère de B : informatif, il suit celui d'A (× distFactor en mode cadrage) */}

@@ -1,0 +1,95 @@
+import { describe, expect, test } from 'vitest';
+import { derive } from '../core/nettete';
+import { CAMERAS, lensesForCamera } from '../data/gear';
+import { QUICK_PRESETS } from '../core/quick-presets';
+import { initialState, reducer, selectInput, type AppState } from './store';
+
+describe('store', () => {
+  test('focusAt fige le sujet à l\'ancienne distance', () => {
+    const s = reducer(initialState, { type: 'focusAt', value: 8 });
+    expect(s.dist).toBe(8);
+    expect(s.subjectDist).toBe(3);
+  });
+
+  test('focusAt conserve un sujet déjà figé', () => {
+    const s1 = reducer(initialState, { type: 'focusAt', value: 8 });
+    const s2 = reducer(s1, { type: 'focusAt', value: 12 });
+    expect(s2.dist).toBe(12);
+    expect(s2.subjectDist).toBe(3);
+  });
+
+  test('dist rattache le sujet', () => {
+    const s1 = reducer(initialState, { type: 'focusAt', value: 8 });
+    const s2 = reducer(s1, { type: 'dist', value: 5 });
+    expect(s2.dist).toBe(5);
+    expect(s2.subjectDist).toBeNull();
+  });
+
+  test('swap échange A et B', () => {
+    const s = reducer(initialState, { type: 'swap' });
+    expect(s.a).toEqual(initialState.b);
+    expect(s.b).toEqual(initialState.a);
+  });
+
+  test('col applique clampToGear', () => {
+    const cam = CAMERAS.find(c => lensesForCamera(c).some(l => l.minFocal !== l.maxFocal));
+    expect(cam).toBeDefined();
+    const lens = lensesForCamera(cam!).find(l => l.minFocal !== l.maxFocal)!;
+    const s1 = reducer(initialState, { type: 'col', col: 'a', patch: { cameraId: cam!.id, lensId: lens.id } });
+    const s2 = reducer(s1, { type: 'col', col: 'a', patch: { fEq: 100000 } });
+    expect(s2.a.fEq).toBeLessThan(100000);
+    expect(s2.a.fEq).toBeGreaterThan(0);
+    expect(s2.b).toBe(initialState.b);
+  });
+
+  test('hyperfocal règle dist sur l\'hyperfocale de la colonne', () => {
+    const s = reducer(initialState, { type: 'hyperfocal', col: 'a' });
+    expect(s.dist).toBeCloseTo(derive(selectInput(initialState)).a.hyper, 9);
+    expect(s.subjectDist).toBeNull();
+  });
+
+  test('hyperfocal de B en mode cadrage divise par distFactor', () => {
+    const base: AppState = { ...initialState, mode: 'cadrage' };
+    const d = derive(selectInput(base));
+    expect(d.distFactor).not.toBe(1);
+    const s = reducer(base, { type: 'hyperfocal', col: 'b' });
+    expect(s.dist).toBeCloseTo(d.b.hyper / d.distFactor, 9);
+  });
+
+  test('chaque préréglage donne un état dérivable sans NaN', () => {
+    expect(QUICK_PRESETS.map(p => p.id)).toEqual(['phone', 'apsc35', 'ff50', 'portrait', 'paysage', 'tele']);
+    for (const p of QUICK_PRESETS) {
+      const s = reducer(initialState, { type: 'preset', id: p.id });
+      expect(s.a.cameraId).toBeNull();
+      expect(s.a.lensId).toBeNull();
+      expect(s.subjectDist).toBeNull();
+      const d = derive(selectInput(s));
+      for (const v of [s.dist, d.a.hyper, d.a.near, d.b.hyper, d.a.bgBlurMm, d.a.f]) expect(Number.isNaN(v)).toBe(false);
+      expect(s.dist).toBeGreaterThanOrEqual(0.3);
+    }
+    expect(reducer(initialState, { type: 'preset', id: 'phone' }).a.fEq).toBe(24);
+    const paysage = reducer(initialState, { type: 'preset', id: 'paysage' });
+    expect(paysage.dist).toBeCloseTo(derive(selectInput(paysage)).a.hyper, 9);
+  });
+
+  test('un préréglage inconnu laisse l\'état inchangé', () => {
+    expect(reducer(initialState, { type: 'preset', id: 'nimporte' })).toBe(initialState);
+  });
+
+  test('focusAt et dist bornent la valeur à [0,3 m ; ∞]', () => {
+    expect(reducer(initialState, { type: 'dist', value: 0.1 }).dist).toBe(0.3);
+    expect(reducer(initialState, { type: 'dist', value: -5 }).dist).toBe(0.3);
+    expect(reducer(initialState, { type: 'dist', value: NaN }).dist).toBe(0.3);
+    expect(reducer(initialState, { type: 'dist', value: Infinity }).dist).toBe(Infinity);
+    expect(reducer(initialState, { type: 'focusAt', value: 0.1 }).dist).toBe(0.3);
+    expect(reducer(initialState, { type: 'focusAt', value: 0.4 }).dist).toBe(0.4);
+    expect(reducer(initialState, { type: 'focusAt', value: Infinity }).dist).toBe(Infinity);
+  });
+
+  test('mode et scene', () => {
+    expect(reducer(initialState, { type: 'mode', value: 'libre' }).mode).toBe('libre');
+    const s = reducer(initialState, { type: 'scene', decor: 'jour' });
+    expect(s.decor).toBe('jour');
+    expect(s.subject).toBe('buste');
+  });
+});

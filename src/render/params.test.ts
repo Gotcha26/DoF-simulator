@@ -1,0 +1,36 @@
+import { describe, expect, test } from 'vitest';
+import { FF, blurMm, fieldOfView } from '../core/optics';
+import { MAX_BLUR, radiusFrac, sceneParams } from './params';
+
+describe('paramètres du flou', () => {
+  test.each([
+    [1.2, 35, 1.4],
+    [5, 50, 5.6],
+    [20, 85, 1.8],
+    [Infinity, 24, 8],
+  ])('accord avec optics.blurMm (s=%s)', (s, f, N) => {
+    const p = sceneParams(FF, f, N, s);
+    for (const d of [0.5, 2, 20, Infinity]) {
+      expect(radiusFrac(p, d)).toBeCloseTo(blurMm(d, s, f, N) / FF.h / 2, 9);
+    }
+  });
+
+  test("aucun NaN à l'infini", () => {
+    const p = sceneParams(FF, 50, 2, Infinity);
+    for (const v of Object.values(p)) {
+      if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true);
+    }
+    expect(p.invFocus).toBe(0);
+    expect(Number.isFinite(radiusFrac(p, Infinity))).toBe(true);
+  });
+
+  test('fovDeg = angle vertical de fieldOfView', () => {
+    expect(sceneParams(FF, 50, 2, 3).fovDeg).toBe(fieldOfView(50, FF).v);
+  });
+
+  test('capped quand le flou du fond dépasse MAX_BLUR', () => {
+    expect(MAX_BLUR).toBe(0.08);
+    expect(sceneParams(FF, 200, 2.8, 2).capped).toBe(true);
+    expect(sceneParams(FF, 24, 8, 2).capped).toBe(false);
+  });
+});

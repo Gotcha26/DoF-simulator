@@ -12,6 +12,16 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'echiquier', labelKey: 'subject.echiquier', minDist: 0.5 },
 ];
 
+// Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
+export const MAX_SUBJECT_DIST = 40;
+
+/** Distance de rendu du sujet : bornée entre sa distance minimale et 40 m (∞ → 40 m, NaN → minimum). */
+export function renderDistance(subject: SubjectId, subjectDist: number): number {
+  const minDist = SUBJECTS.find((s) => s.id === subject)!.minDist;
+  if (Number.isNaN(subjectDist)) return minDist;
+  return Math.min(Math.max(subjectDist, minDist), MAX_SUBJECT_DIST);
+}
+
 export interface Decor {
   url: string;
   height: number; // hauteur de prise de vue du panorama, en mètres

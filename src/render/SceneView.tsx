@@ -10,6 +10,7 @@ import { ToneMappingMode } from 'postprocessing';
 import type { SceneParams } from './params';
 import type { DecorId, SubjectId } from '../state/store';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
+import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
 
 export interface SceneViewProps {
@@ -23,7 +24,6 @@ export interface SceneViewProps {
 }
 
 const EXPOSURE = 1.2; // exposition fixe, valeur retenue au prototype
-const MAX_SUBJECT_DIST = 40; // au-delà, le sujet reste rendu à 40 m
 
 function Dof(props: DofParams) {
   const effect = useMemo(() => new PhysicalDofEffect(192), []);
@@ -69,7 +69,7 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       <World
         subject={p.subject}
         decor={p.decor}
-        subjectDistance={Math.min(p.subjectDist, MAX_SUBJECT_DIST)}
+        subjectDistance={renderDistance(p.subject, p.subjectDist)}
         onPickFocus={p.onPickFocus}
       />
       <EffectComposer multisampling={4} enableNormalPass={false}>

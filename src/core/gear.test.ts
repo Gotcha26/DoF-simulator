@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { cropFactor } from './optics';
-import { SENSORS } from './sensors';
+import { EQ_FOCALS, SENSORS } from './sensors';
 import { clampToGear, focalRange, minAperture, resolveSel, sensorOf, type ColState } from './gear';
 import { CAMERAS, lensesForCamera, maxApertureAt } from '../data/gear';
 
@@ -58,6 +58,19 @@ describe('matériel : limites d\'objectif', () => {
     const col = { ...base, cameraId: cam.id, lensId: lens.id };
     expect(focalRange(col)).toEqual({ min: lens.minFocal, max: lens.maxFocal });
     expect(minAperture(col, lens.minFocal)).toBe(maxApertureAt(lens, lens.minFocal));
+  });
+
+  test('fEq et N déjà dans les limites restent strictement identiques (capteur recadré)', () => {
+    const cam = CAMERAS.find(c => c.id === 'sony-a6700')!;
+    const lens = lensesForCamera(cam).find(l => !l.fixedAperture && l.maxFocal > l.minFocal * 2)!;
+    const crop = cropFactor(SENSORS.apsc);
+    const dansLaPlage = EQ_FOCALS.filter(e => e / crop >= lens.minFocal && e / crop <= lens.maxFocal);
+    expect(dansLaPlage.length).toBeGreaterThan(2);
+    for (const fEq of dansLaPlage) {
+      const col = clampToGear({ ...base, cameraId: cam.id, lensId: lens.id, fEq, N: 22 });
+      expect(col.fEq).toBe(fEq);
+      expect(col.N).toBe(22);
+    }
   });
 
   test('sensorOf et resolveSel', () => {

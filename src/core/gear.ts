@@ -56,8 +56,10 @@ export function clampToGear(col: ColState): ColState {
   if (!lens) return next;
 
   const crop = cropFactor(sensorOf(next));
-  const f = Math.min(lens.maxFocal, Math.max(lens.minFocal, col.fEq / crop));
-  next.fEq = f * crop;
+  const f0 = col.fEq / crop;
+  const f = Math.min(lens.maxFocal, Math.max(lens.minFocal, f0));
+  // On ne réécrit fEq que si la focale réelle sort de la plage (évite la dérive de (e / c) * c)
+  if (f !== f0) next.fEq = f * crop;
   next.N = lens.fixedAperture ? lens.apertureWide : Math.max(col.N, maxApertureAt(lens, f));
   return next;
 }

@@ -1,5 +1,18 @@
 // Chaînes de l'interface en français ; complétées au fil des tâches.
 export const strings = {
+  // Coque : onglets, unités, thème, crédits
+  'tab.list': 'Sections du simulateur',
+  'tab.nettete': 'Netteté',
+  'tab.vitesse': 'Vitesse',
+  'units.group': 'Unités',
+  'units.metric': 'Métrique',
+  'units.imperial': 'Impérial',
+  'theme.toggle': 'Basculer entre thème clair et thème sombre',
+  'lang.label': 'Langue',
+  'credits.title': 'Crédits',
+  'credits.intro': 'Modèles 3D, textures et données utilisés dans ce simulateur :',
+  'credits.by': 'par',
+
   'app.title': 'Simulateur : netteté et vitesse',
 
   // Capteurs : `label` = libellé de liste, `phrase` = désignation avec article pour les phrases de lecture

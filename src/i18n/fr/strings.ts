@@ -1,4 +1,30 @@
 // Chaînes de l'interface en français ; complétées au fil des tâches.
 export const strings = {
   'app.title': 'Simulateur : netteté et vitesse',
+
+  // Capteurs : `label` = libellé de liste, `phrase` = désignation avec article pour les phrases de lecture
+  'sensor.phone.label': 'Smartphone (capteur 1/1,7″)',
+  'sensor.phone.phrase': 'le smartphone (capteur 1/1,7″)',
+  'sensor.oneInch.label': 'Compact expert 1″',
+  'sensor.oneInch.phrase': 'le compact expert 1″',
+  'sensor.m43.label': 'Micro 4/3',
+  'sensor.m43.phrase': 'le Micro 4/3',
+  'sensor.apscCanon.label': 'APS-C Canon',
+  'sensor.apscCanon.phrase': 'l\'APS-C Canon',
+  'sensor.apsc.label': 'APS-C Sony / Nikon / Fuji',
+  'sensor.apsc.phrase': 'l\'APS-C Sony / Nikon / Fuji',
+  'sensor.ff.label': 'Plein format 24 × 36',
+  'sensor.ff.phrase': 'le plein format 24 × 36',
+  'sensor.mf.label': 'Moyen format 44 × 33',
+  'sensor.mf.phrase': 'le moyen format 44 × 33',
+  'sensor.s1_1.label': 'Capteur 1/1,1″',
+  'sensor.s1_1.phrase': 'le capteur 1/1,1″',
+  'sensor.s1_3.label': 'Capteur 1/1,3″',
+  'sensor.s1_3.phrase': 'le capteur 1/1,3″',
+  'sensor.s1_5.label': 'Capteur 1/1,5″',
+  'sensor.s1_5.phrase': 'le capteur 1/1,5″',
+  'sensor.s1_2.label': 'Capteur 1/2″',
+  'sensor.s1_2.phrase': 'le capteur 1/2″',
+  'sensor.custom.label': 'Capteur personnalisé',
+  'sensor.custom.phrase': 'le capteur personnalisé',
 } as const;

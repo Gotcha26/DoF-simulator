@@ -113,4 +113,22 @@ export const strings = {
   'gear.sensor': 'Capteur',
   'gear.customW': 'Largeur (mm)',
   'gear.customH': 'Hauteur (mm)',
+
+  // Volet Vitesse
+  'vitesse.camera': 'Appareil plein format 24 × 36',
+  'vitesse.focal': 'Focale',
+  'vitesse.shutter': 'Temps de pose',
+  'vitesse.speed': 'Vitesse des motos',
+  'vitesse.shoot': 'Déclencher',
+  'vitesse.view': 'Viseur : trois motos',
+  'vitesse.top.title': 'Vue de dessus',
+  'vitesse.top.label': 'Vue de dessus : angle balayé pendant la pose',
+  'vitesse.table.title': 'Ce que la photo va montrer',
+  'vitesse.col.moto': 'Moto',
+  'vitesse.col.travel': 'Parcours',
+  'vitesse.col.angle': 'Angle',
+  'vitesse.col.blur': 'Flou',
+  'vitesse.col.cross': 'Traversée',
+  'vitesse.col.verdict': 'Verdict',
+  'unit.kmh': 'km/h',
 } as const;

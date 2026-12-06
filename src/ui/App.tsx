@@ -5,6 +5,7 @@ import { Header } from './shell/Header';
 import { useApgHeight } from './shell/useApgHeight';
 import { useHashTab } from './shell/useHashTab';
 import { useTheme } from './shell/useTheme';
+import { VitessePanel } from './vitesse/VitessePanel';
 import './shell/shell.css';
 
 // Identifiants d'onglets : ils forment le hash de l'URL (contrat iframe APG)
@@ -27,13 +28,14 @@ function Shell() {
         >
           <NettetePanel />
         </section>
-        {/* Panneau Vitesse : rempli à la tâche 12 */}
         <section
           role="tabpanel"
           id="panel-vitesse"
           aria-labelledby="tab-vitesse"
           hidden={active !== 'vitesse'}
-        />
+        >
+          <VitessePanel />
+        </section>
       </main>
       <Credits />
     </>

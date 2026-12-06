@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { SENSORS } from '../../core/sensors';
 import type { ColumnSel } from '../../core/gear';
 import { derive, type NetteteInput } from '../../core/nettete';
+import { SENSOR as V_SENSOR, SHUTTERS, derive as deriveVitesse } from '../../core/vitesse';
 import { makeFormat } from '../format';
 import { sentences } from './sentences';
 
@@ -124,5 +125,86 @@ describe('phrases de lecture et de comparaison (fr)', () => {
   test('smartphone : la phrase précise que le flou des modes portrait est logiciel', () => {
     const b = base(); b.b = sel('phone', 50, 1.8);
     expect(run(b).readB).toMatch(/logiciel/);
+  });
+});
+
+// Port des tests de simulateur-nettete/test/vitesse-calc.test.js qui vérifient des textes
+// (chaînes attendues de l'original, espaces insécables comprises).
+describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
+  const read = (st: { f: number; t: number; vKmh: number }): string => s.vitesseRead(deriveVitesse(st));
+
+  test('verdicts en toutes lettres', () => {
+    expect(s.verdict('sharp')).toBe('nette');
+    expect(s.verdict('slight')).toBe('légèrement filée');
+    expect(s.verdict('streak')).toBe('filée');
+  });
+
+  test('freezeShutter hors plage : « moins de 1/4000 s »', () => {
+    expect(read({ f: 400, t: 1 / 500, vKmh: 130 })).toMatch(/moins de 1\/4000/);
+  });
+
+  test('phrase de lecture', () => {
+    const r = read({ f: 50, t: 1 / 500, vKmh: 50 });
+    expect(r).toMatch(/1\/500 s/);
+    expect(r).toMatch(/50 mm/);
+    expect(r).toMatch(/5 m/);
+    expect(r).toMatch(/0,77 %/);
+    expect(r).toMatch(/dix fois/);
+    expect(r).toMatch(/moins de 1\/4000/); // 0,278 mm / 8 = 0,035 > 0,03 même à 1/4000
+    expect(r).not.toMatch(/NaN/);
+  });
+
+  test('phrase de lecture : verbe selon le verdict de la moto proche', () => {
+    expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/la moto à 5\u00a0m file légèrement sur 0,77\u00a0%/);
+    const nette = deriveVitesse({ f: 24, t: 1 / 4000, vKmh: 10 });
+    expect(nette.motos[0].verdict).toBe('sharp');
+    expect(s.verdict(nette.motos[0].verdict)).toBe('nette');
+    expect(s.vitesseRead(nette)).toMatch(/la moto à 5\u00a0m est nette \(/);
+    const filee = deriveVitesse({ f: 200, t: 1 / 60, vKmh: 50 });
+    expect(filee.motos[0].verdict).toBe('streak');
+    expect(s.verdict(filee.motos[0].verdict)).toBe('filée');
+    expect(s.vitesseRead(filee)).toMatch(/la moto à 5\u00a0m file sur /);
+  });
+
+  test('distances parcourues sous 1 m en cm', () => {
+    expect(s.vitesseTravel(0.02778)).toBe('2,8 cm');
+    expect(s.vitesseTravel(0.027)).toBe('2,7 cm');
+    expect(s.vitesseTravel(3.47)).toBe('3,5 m');
+    expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/Les trois parcourent 2,8\u00a0cm pendant la pose/);
+    expect(read({ f: 50, t: 1, vKmh: 50 })).toMatch(/Les trois parcourent 14\u00a0m pendant la pose/);
+  });
+
+  test('flou au-delà de 100 % de la largeur : « plus de 100 % »', () => {
+    expect(s.vitesseBlurPct(0.0077)).toBe('0,77 %');
+    expect(s.vitesseBlurPct(3.2)).toBe('plus de 100 %');
+    const d = deriveVitesse({ f: 400, t: 1, vKmh: 130 });
+    expect(d.motos[0].blurPct > 1).toBe(true);
+    const r = s.vitesseRead(d);
+    expect(r).toMatch(/plus de 100\u00a0%/);
+    expect(r, r).not.toMatch(/\d{4,}\u00a0%/);
+  });
+
+  test('traînée plus large que le capteur : « plus que la largeur du capteur » au lieu des mm', () => {
+    const d = deriveVitesse({ f: 400, t: 1, vKmh: 130 });
+    expect(d.motos[0].blurMm > V_SENSOR.w).toBe(true);
+    const r = s.vitesseRead(d);
+    expect(r).toMatch(/plus que la largeur du capteur/);
+    expect(r, r).not.toMatch(/mm sur le capteur/);
+    expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/0,28 mm sur le capteur/); // sous la largeur : mm conservés
+  });
+
+  test('« dix fois plus loin, dix fois moins de flou »', () => {
+    expect(read({ f: 50, t: 1 / 500, vKmh: 50 })).toMatch(/dix fois plus loin, dix fois moins de flou\./);
+  });
+
+  test('étiquettes nominales des temps de pose (shutterLabel)', () => {
+    const at = (l: string): number => SHUTTERS.find((x) => x.label === l)!.t;
+    const freeze = deriveVitesse({ f: 24, t: 1 / 125, vKmh: 30 }).freeze;
+    expect(freeze.exact).toBe(true);
+    expect(s.shutterLabel(freeze.t!)).toBe('1/1600 s');
+    expect(s.shutterLabel(at('1/125'))).toBe('1/125 s');
+    expect(s.shutterLabel(1)).toBe('1 s');
+    expect(s.shutterLabel(at('0,5"'))).toBe('0,5 s');
+    expect(read({ f: 50, t: at('1/125'), vKmh: 50 })).toMatch(/1\/125 s/);
   });
 });

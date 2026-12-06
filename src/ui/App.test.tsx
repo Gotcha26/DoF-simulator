@@ -1,11 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { strings } from '../i18n/fr/strings';
 import { App } from './App';
 
 // three.js et WebGL sont absents de jsdom : la vue 3D et sa détection sont remplacées
 vi.mock('../render/SceneView', () => ({ default: () => null }));
 vi.mock('../render/support', () => ({ webglAvailable: () => false }));
+
+// Canevas 2D absent de jsdom (« Not implemented » sur la console) : le volet Vitesse affiche son message
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 test('affiche le titre', () => {
   render(<App />);

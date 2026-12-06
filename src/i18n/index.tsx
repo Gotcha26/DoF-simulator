@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { makeFormat, type Format, type Units } from './format';
+import { sentences } from './fr/sentences';
 import { strings } from './fr/strings';
 import type { Locale, Sentences, StringKey } from './types';
 
@@ -11,7 +12,7 @@ const FR: Locale = {
   label: 'Français',
   tag: 'fr-FR',
   strings,
-  sentences: () => ({}),
+  sentences,
 };
 
 // Une seule langue à l'étape 1

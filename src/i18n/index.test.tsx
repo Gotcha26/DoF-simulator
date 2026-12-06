@@ -18,6 +18,11 @@ describe('I18nProvider', () => {
     expect(result.current.units).toBe('metric');
   });
 
+  test('s.read est une fonction (phrases de lecture branchées)', () => {
+    const { result } = renderHook(() => useI18n(), { wrapper });
+    expect(typeof result.current.s.read).toBe('function');
+  });
+
   test("setUnits('imperial') change fmt.fmtDist", () => {
     const { result } = renderHook(() => useI18n(), { wrapper });
     expect(result.current.fmt.fmtDist(3.048)).toBe(`3,05${NBSP}m`);

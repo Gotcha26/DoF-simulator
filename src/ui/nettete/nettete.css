@@ -1,0 +1,130 @@
+/* Écran Netteté : grille fluide (360 px → bureau). Couleurs : variables de la coque, avec replis neutres. */
+.nettete {
+  --nt-gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'left'
+    'right'
+    'compare'
+    'controls'
+    'presets';
+  gap: var(--nt-gap);
+  color: var(--fg, #1d1d1f);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+@media (min-width: 800px) {
+  .nettete {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'left right'
+      'compare compare'
+      'controls controls'
+      'presets presets';
+  }
+}
+
+.nettete-left { grid-area: left; display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
+.nettete-right { grid-area: right; display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
+.nettete .compare { grid-area: compare; margin: 0; padding: 0.75rem 1rem; border-left: 4px solid var(--muted, #6b7280); background: var(--card-bg, #f4f4f5); border-radius: 6px; }
+.nettete .controls-row { grid-area: controls; }
+.nettete .quick-presets { grid-area: presets; }
+
+.nettete h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+.nettete .col-tag {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border-radius: 4px;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+.cards-a .col-tag, .controls-a .col-tag, .scene-a .col-tag { background: var(--accent-a, #2563eb); }
+.cards-b .col-tag, .controls-b .col-tag, .scene-b .col-tag { background: var(--accent-b, #d97706); }
+
+/* --- Champs et boutons --- */
+.nettete .field { display: inline-flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.nettete .field label { font-size: 0.85em; color: var(--muted, #6b7280); }
+.nettete select,
+.nettete input[type='number'] {
+  font: inherit;
+  max-width: 100%;
+  padding: 0.3rem 0.4rem;
+  color: inherit;
+  background: var(--bg, #fff);
+  border: 1px solid var(--muted, #6b7280);
+  border-radius: 4px;
+}
+.nettete input[type='number'] { width: 6em; }
+.nettete .btn {
+  font: inherit;
+  padding: 0.4rem 0.8rem;
+  color: inherit;
+  background: var(--card-bg, #f4f4f5);
+  border: 1px solid var(--muted, #6b7280);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.nettete .btn:hover { border-color: var(--fg, #1d1d1f); }
+.nettete .btn[aria-pressed='true'] { background: var(--fg, #1d1d1f); color: var(--bg, #fff); }
+.nettete :focus-visible { outline: 2px solid var(--accent-a, #2563eb); outline-offset: 2px; }
+
+/* --- Curseur gradué --- */
+.grad-slider { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.grad-slider.is-disabled { opacity: 0.55; }
+.grad-head { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.grad-head label { font-weight: 600; }
+.grad-head output { font-variant-numeric: tabular-nums; }
+.grad-slider input[type='range'] { width: 100%; margin: 0; accent-color: var(--fg, #1d1d1f); }
+.controls-a .grad-slider input[type='range'] { accent-color: var(--accent-a, #2563eb); }
+.controls-b .grad-slider input[type='range'] { accent-color: var(--accent-b, #d97706); }
+/* Graduations : alignées sur le centre du pouce (≈ 8 px de chaque bord) */
+.grad-ticks { position: relative; height: 1.3em; margin: 0 8px; font-size: 0.75em; color: var(--muted, #6b7280); }
+.grad-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.grad-tick::before { content: ''; position: absolute; top: -3px; left: 50%; width: 1px; height: 4px; background: currentColor; }
+
+/* --- Cartes --- */
+.cards-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--nt-gap); }
+.cards-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.card { padding: 0.5rem 0.6rem; background: var(--card-bg, #f4f4f5); border-radius: 6px; border-top: 3px solid var(--accent, var(--muted, #6b7280)); }
+.cards-a .card { --accent: var(--accent-a, #2563eb); }
+.cards-b .card { --accent: var(--accent-b, #d97706); }
+.card dt { font-size: 0.8em; color: var(--muted, #6b7280); }
+.card dd { margin: 0; font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.badges { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0; }
+.badge { padding: 0.1rem 0.5rem; font-size: 0.8em; border-radius: 999px; border: 1px solid var(--muted, #6b7280); }
+.badge-warn { border-color: #b45309; color: #b45309; }
+.badge-alert { border-color: #b91c1c; color: #b91c1c; }
+
+/* --- Scènes --- */
+.scene-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.scene-toggle { display: flex; gap: 0.35rem; margin-left: auto; }
+.nettete .scene { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.nettete .scene .scene-frame { width: 100%; background: #111; border-radius: 6px; overflow: hidden; }
+.nettete .scene .scene-message { margin: 0; padding: 1rem; color: #ddd; }
+.nettete .reading { font-size: 0.95em; }
+
+/* --- Loupe --- */
+.loupe-host { position: relative; }
+.loupe { position: absolute; z-index: 2; margin: 0; pointer-events: none; }
+.loupe[hidden] { display: none; }
+.loupe-canvas { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); }
+.loupe figcaption { position: absolute; left: 50%; bottom: -1.6em; transform: translateX(-50%); padding: 0 0.4em; font-size: 0.75em; white-space: nowrap; color: #fff; background: rgb(0 0 0 / 0.6); border-radius: 4px; }
+
+/* --- Réglages A | modes | B --- */
+.controls-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nt-gap); align-items: start; }
+@media (min-width: 800px) {
+  .controls-row { grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) minmax(0, 1fr); }
+}
+.column-controls { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; background: var(--card-bg, #f4f4f5); border-radius: 8px; min-width: 0; }
+.column-controls .btn { align-self: flex-start; }
+.gear-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gear-picker select { max-width: 16rem; }
+.custom-dims { display: flex; gap: 0.5rem; }
+.mode-bar { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.75rem; }
+.mode-bar select { width: 100%; }
+
+/* --- Préréglages --- */
+.preset-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }

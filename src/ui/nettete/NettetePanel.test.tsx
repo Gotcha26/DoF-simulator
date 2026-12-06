@@ -1,0 +1,160 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, test, vi } from 'vitest';
+import { derive } from '../../core/nettete';
+import { CAMERAS, lensesForCamera } from '../../data/gear';
+import { I18nProvider, LOCALES, useI18n } from '../../i18n';
+import { NBSP, makeFormat } from '../../i18n/format';
+import { initialState, selectInput } from '../../state/store';
+import { NettetePanel } from './NettetePanel';
+
+// three.js et WebGL sont absents de jsdom : la vue 3D est remplacée
+vi.mock('../../render/SceneView', () => ({ default: () => null }));
+// Détection de WebGL : jsdom n'a pas de getContext (avertissement sur la console) ; le cadre affiche son message
+vi.mock('../../render/support', () => ({ webglAvailable: () => false }));
+
+const fr = LOCALES.find((l) => l.id === 'fr')!;
+const t = (k: keyof typeof fr.strings): string => fr.strings[k];
+const s = fr.sentences(makeFormat(fr.tag, 'metric'));
+// Testing Library compare le texte du DOM normalisé (espaces insécables → espaces) à la chaîne attendue telle quelle
+const norm = (x: string): string => x.replace(/\s+/g, ' ');
+
+// Bouton de test pour passer en impérial (le vrai sélecteur d'unités appartient à l'en-tête)
+function Imperial() {
+  const { setUnits } = useI18n();
+  return <button onClick={() => setUnits('imperial')}>impérial</button>;
+}
+
+function monter() {
+  render(
+    <I18nProvider>
+      <Imperial />
+      <NettetePanel />
+    </I18nProvider>,
+  );
+  return userEvent.setup();
+}
+
+const cartes = (col: 'a' | 'b') => screen.getByRole('group', { name: t(col === 'a' ? 'nettete.cards.a' : 'nettete.cards.b') });
+const reglages = (col: 'a' | 'b') =>
+  screen.getByRole('group', { name: t(col === 'a' ? 'nettete.controls.a' : 'nettete.controls.b') });
+// Valeur d'une carte : le <dd> qui suit son intitulé
+const valeur = (col: 'a' | 'b', key: Parameters<typeof t>[0]) =>
+  within(cartes(col)).getByText(t(key)).nextElementSibling?.textContent ?? '';
+const curseur = (col: 'a' | 'b', key: 'nettete.focal' | 'nettete.aperture') =>
+  within(reglages(col)).getByRole('slider', { name: t(key) });
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+test('quatre cartes par appareil', () => {
+  monter();
+  for (const col of ['a', 'b'] as const) {
+    const g = within(cartes(col));
+    for (const k of ['nettete.card.near', 'nettete.card.far', 'nettete.card.extent', 'nettete.card.hyper'] as const) {
+      expect(g.getByText(t(k))).toBeInTheDocument();
+    }
+  }
+});
+
+test('mode équivalent : les curseurs de B sont désactivés', () => {
+  monter();
+  expect(screen.getByRole('combobox', { name: t('nettete.mode.label') })).toHaveValue('equiv');
+  expect(curseur('b', 'nettete.focal')).toBeDisabled();
+  expect(curseur('b', 'nettete.aperture')).toBeDisabled();
+  expect(curseur('a', 'nettete.focal')).toBeEnabled();
+});
+
+test('mode libre : les curseurs de B sont actifs', async () => {
+  const user = monter();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'libre');
+  expect(curseur('b', 'nettete.focal')).toBeEnabled();
+  expect(curseur('b', 'nettete.aperture')).toBeEnabled();
+});
+
+test('« Régler sur l\'hyperfocale » : la limite lointaine de A devient ∞', async () => {
+  const user = monter();
+  expect(valeur('a', 'nettete.card.far')).not.toBe('∞');
+  await user.click(within(reglages('a')).getByRole('button', { name: t('nettete.hyperfocal') }));
+  expect(valeur('a', 'nettete.card.far')).toBe('∞');
+  expect(valeur('a', 'nettete.card.extent')).toBe('∞');
+});
+
+test('un préréglage change la focale affichée de A', async () => {
+  const user = monter();
+  expect(curseur('a', 'nettete.focal')).toHaveAttribute('aria-valuetext', `50${NBSP}mm`);
+  await user.click(screen.getByRole('button', { name: t('preset.tele') }));
+  expect(curseur('a', 'nettete.focal')).toHaveAttribute('aria-valuetext', `200${NBSP}mm`);
+});
+
+test('passage en impérial : les cartes affichent des ft', async () => {
+  const user = monter();
+  expect(valeur('a', 'nettete.card.near')).toMatch(/m$/);
+  await user.click(screen.getByRole('button', { name: 'impérial' }));
+  expect(valeur('a', 'nettete.card.near')).toMatch(/ft$/);
+  expect(valeur('b', 'nettete.card.hyper')).toMatch(/ft$/);
+});
+
+test('badge de diffraction à f/22 sur plein format', () => {
+  monter();
+  expect(within(cartes('a')).queryByText(t('nettete.badge.diffraction'))).not.toBeInTheDocument();
+  // A sans objectif : les crans partent de f/1 ; f/22 = 2^(27/6)
+  fireEvent.change(curseur('a', 'nettete.aperture'), { target: { value: '27' } });
+  expect(curseur('a', 'nettete.aperture')).toHaveAttribute('aria-valuetext', 'f/22');
+  expect(within(cartes('a')).getByText(t('nettete.badge.diffraction'))).toBeInTheDocument();
+});
+
+test('ouverture équivalente sous f/1 : avertissement belowF1', () => {
+  monter();
+  // A plein format à f/1,4 : B (APS-C, mode équivalent) devrait ouvrir à f/0,92
+  fireEvent.change(curseur('a', 'nettete.aperture'), { target: { value: '3' } });
+  const r = derive(selectInput({ ...initialState, a: { ...initialState.a, N: Math.pow(2, 3 / 6) } }));
+  expect(r.b.belowF1).toBe(true);
+  expect(within(cartes('b')).getByText(norm(s.belowF1(r.b.N)))).toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(norm(s.belowF1(r.a.N)))).not.toBeInTheDocument();
+});
+
+test('capteur personnalisé : deux champs largeur/hauteur, bornés', async () => {
+  const user = monter();
+  const g = within(reglages('a'));
+  expect(g.queryByRole('spinbutton')).not.toBeInTheDocument();
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.sensor') }), 'custom');
+  const w = g.getByRole('spinbutton', { name: t('gear.customW') });
+  const h = g.getByRole('spinbutton', { name: t('gear.customH') });
+  for (const el of [w, h]) {
+    expect(el).toHaveAttribute('min', '1');
+    expect(el).toHaveAttribute('max', '100');
+    expect(el).toHaveAttribute('step', '0.1');
+  }
+  expect(w).toHaveValue(36);
+  fireEvent.change(w, { target: { value: '500' } });
+  fireEvent.blur(w);
+  expect(w).toHaveValue(100);
+  fireEvent.change(h, { target: { value: '0' } });
+  fireEvent.blur(h);
+  expect(h).toHaveValue(1);
+  fireEvent.change(h, { target: { value: '15.6' } });
+  expect(h).toHaveValue(15.6);
+});
+
+test('choisir un boîtier restreint la liste des objectifs', async () => {
+  const user = monter();
+  const cam = CAMERAS.find((c) => c.id === 'dji-air3s')!;
+  const g = within(reglages('a'));
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.brand') }), cam.brand);
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.camera') }), cam.id);
+  const options = within(g.getByRole('combobox', { name: t('gear.lens') }))
+    .getAllByRole('option')
+    .map((o) => (o as HTMLOptionElement).value)
+    .filter((v) => v !== '');
+  expect(options).toEqual(lensesForCamera(cam).map((l) => l.id));
+});
+
+test('la phrase de lecture de A est celle de Sentences.read', () => {
+  monter();
+  const r = derive(selectInput(initialState));
+  expect(screen.getByText(norm(s.read(r.a, r.b, initialState.mode)))).toBeInTheDocument();
+  expect(screen.getByText(norm(s.compare(r.a, r.b, initialState.mode)))).toBeInTheDocument();
+});

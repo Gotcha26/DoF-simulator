@@ -37,4 +37,14 @@ export const strings = {
   'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',
   'render.assetsError': 'La scène n\'a pas pu être chargée.',
   'render.loading': 'Chargement de la scène…',
+
+  // Schéma de profil
+  'diagram.title': 'Schéma de profil : zone nette de chaque colonne selon la distance',
+  'diagram.subject': 'Sujet',
+  'diagram.camera': 'Appareil',
+  'diagram.sharpZone': 'Zone nette',
+  'diagram.hyperfocal': 'Hyperfocale',
+  'diagram.colA': 'A',
+  'diagram.colB': 'B',
+  'diagram.infinity': '∞',
 } as const;

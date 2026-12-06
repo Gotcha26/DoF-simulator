@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import type { Column } from '../../core/nettete';
+import { distAt, xOf, zoneSpan } from './geometry';
+
+const col = (near: number, far: number): Column => ({ near, far }) as Column;
+
+describe('geometry', () => {
+  it('distAt inverse xOf', () => {
+    for (const d of [0.3, 1, 7, 100]) expect(distAt(xOf(d, 1000), 1000)).toBeCloseTo(d, 6);
+  });
+
+  it('xOf est strictement croissante', () => {
+    const ds = [0.3, 0.5, 1, 2, 5, 10, 50, 100];
+    const xs = ds.map((d) => xOf(d, 1000));
+    for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+  });
+
+  it('l\'infini est fini et au-delà de 100 m', () => {
+    expect(Number.isFinite(xOf(Infinity, 1000))).toBe(true);
+    expect(xOf(Infinity, 1000)).toBeGreaterThan(xOf(100, 1000));
+    expect(xOf(Infinity, 1000)).toBeCloseTo(940, 6);
+    expect(xOf(250, 1000)).toBeCloseTo(940, 6);
+  });
+
+  it('distAt dans la zone infinie vaut Infinity', () => {
+    expect(distAt(1000, 1000)).toBe(Infinity);
+    expect(distAt(940, 1000)).toBe(Infinity);
+  });
+
+  it('les distances sous 0,3 m se plaquent au bord gauche', () => {
+    expect(xOf(0.1, 1000)).toBe(0);
+    expect(distAt(-50, 1000)).toBeCloseTo(0.3, 9);
+  });
+
+  it('zoneSpan : zone ouverte sans NaN', () => {
+    const z = zoneSpan(col(2, Infinity), 1000);
+    expect(z.open).toBe(true);
+    expect(Number.isNaN(z.x1) || Number.isNaN(z.x2)).toBe(false);
+    expect(z.x2).toBeCloseTo(940, 6);
+    expect(z.x2).toBeGreaterThan(z.x1);
+  });
+
+  it('zoneSpan : zone fermée et entrées NaN gardées', () => {
+    const z = zoneSpan(col(2, 5), 1000);
+    expect(z.open).toBe(false);
+    expect(z.x2).toBeGreaterThan(z.x1);
+    const n = zoneSpan(col(NaN, NaN), 1000);
+    expect(Number.isNaN(n.x1) || Number.isNaN(n.x2)).toBe(false);
+    expect(n.open).toBe(true);
+  });
+});

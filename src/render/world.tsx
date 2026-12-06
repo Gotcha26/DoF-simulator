@@ -1,0 +1,259 @@
+/* =====================================================================
+   Contenu de la scène 3D, porté du prototype (prototype-rendu/src/Scene.tsx)
+   sans changement de rendu : décor HDR, allée de lampadaires, guirlandes,
+   sujets sur leur socle, caméra.
+   ===================================================================== */
+import { useEffect, useLayoutEffect, useMemo, type JSX } from 'react';
+import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
+import { ContactShadows, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
+import type { DecorId, SubjectId } from '../state/store';
+import { DECORS, type Decor } from './catalog';
+
+export const EYE = 1.5; // hauteur de l'appareil, en mètres
+const A = 'assets/models/';
+
+/** Recentre un objet : base posée en y = 0, centré en x, et point d'ancrage (netteté) en z = 0. */
+function normalize(source: THREE.Object3D, targetHeight: number | null, anchorFromFront: number) {
+  const inner = source.clone(true);
+  const holder = new THREE.Group();
+  holder.add(inner);
+  let box = new THREE.Box3().setFromObject(inner);
+  const size = box.getSize(new THREE.Vector3());
+  const k = targetHeight ? targetHeight / size.y : 1;
+  inner.scale.multiplyScalar(k);
+  box = new THREE.Box3().setFromObject(inner);
+  box.getSize(size);
+  const center = box.getCenter(new THREE.Vector3());
+  const anchorZ = box.max.z - size.z * anchorFromFront;
+  inner.position.x -= center.x;
+  inner.position.y -= box.min.y;
+  inner.position.z -= anchorZ;
+  return { object: holder, size };
+}
+
+const stone = new THREE.MeshStandardMaterial({ color: '#8d8a84', roughness: 0.92 });
+const wood = new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.6 });
+
+function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
+  return (
+    <group>
+      <mesh material={stone} position={[0, top / 2, 0]}>
+        <cylinderGeometry args={[radius, radius * 1.1, top, 48]} />
+      </mesh>
+      <mesh material={stone} position={[0, top - 0.02, 0]}>
+        <cylinderGeometry args={[radius * 1.25, radius * 1.25, 0.04, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
+function Buste() {
+  const { scene } = useGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
+  const { object, size } = useMemo(() => normalize(scene, null, 0.3), [scene]);
+  const top = EYE - size.y * 0.72;
+  return (
+    <group>
+      <group position={[0, 0, -size.z * 0.2]}>
+        <Pedestal top={top} />
+      </group>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
+function Tete() {
+  const gltf = useGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
+  const [map, normalMap] = useLoader(THREE.TextureLoader, [
+    `${A}lee_perry_smith/Map-COL.jpg`,
+    `${A}lee_perry_smith/Infinite-Level_02_Tangent_SmoothUV.jpg`,
+  ]);
+  const { object, size } = useMemo(() => {
+    map.colorSpace = THREE.SRGBColorSpace;
+    const src = gltf.scene.getObjectByName('LeePerrySmith') as THREE.Mesh;
+    const mesh = new THREE.Mesh(
+      src.geometry,
+      new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(0.8, 0.8),
+        roughness: 0.55,
+      }),
+    );
+    return normalize(mesh, 0.46, 0.3);
+  }, [gltf, map, normalMap]);
+  const top = EYE - size.y * 0.7;
+  return (
+    <group>
+      <group position={[0, 0, -size.z * 0.25]}>
+        <Pedestal top={top} radius={0.2} />
+      </group>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
+function Echiquier() {
+  const { scene } = useGLTF(`${A}chess_set/chess_set.gltf`);
+  const { object } = useMemo(() => normalize(scene, null, 0.16), [scene]);
+  const top = EYE - 0.12;
+  return (
+    <group>
+      <Pedestal top={top - 0.04} radius={0.12} />
+      <mesh material={wood} position={[0, top - 0.02, 0]}>
+        <boxGeometry args={[0.8, 0.04, 0.8]} />
+      </mesh>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
+const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
+  buste: Buste,
+  tete: Tete,
+  echiquier: Echiquier,
+};
+
+const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];
+const LAMP_X = 1.5;
+const glowMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 9, 4) });
+
+/** Allée de lampadaires : c'est elle qui donne « quelque chose sur une distance ». */
+function Lamps({ light }: { light: number }) {
+  const { scene } = useGLTF(`${A}street_lamp_01/street_lamp_01.gltf`);
+  const { lamp, bulb } = useMemo(() => {
+    const lamp = scene.clone(true);
+    const bulb = new THREE.Vector3(0, 3.3, 0);
+    lamp.updateMatrixWorld(true);
+    lamp.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
+      mesh.material = mat;
+      if (mat.name.endsWith('_glass')) {
+        mat.transmission = 0;
+        mat.transparent = true;
+        mat.opacity = 0.18;
+        mat.depthWrite = false;
+      }
+      if (mat.name.endsWith('_bulb')) {
+        new THREE.Box3().setFromObject(mesh).getCenter(bulb);
+        mat.emissive = new THREE.Color(1, 0.7, 0.35);
+        mat.emissiveIntensity = 12;
+      }
+    });
+    return { lamp, bulb };
+  }, [scene]);
+
+  return (
+    <group>
+      {LAMP_Z.flatMap((z) =>
+        [-LAMP_X, LAMP_X].map((x) => (
+          <group key={`${x}:${z}`} position={[x, 0, z]}>
+            <primitive object={lamp.clone(true)} />
+            <mesh position={bulb} material={glowMaterial}>
+              <sphereGeometry args={[0.11, 20, 14]} />
+            </mesh>
+            {light > 0 && z > -10 && <pointLight position={bulb} color="#ffc37a" intensity={light} decay={2} />}
+          </group>
+        )),
+      )}
+    </group>
+  );
+}
+
+/** Guirlandes tendues de lampadaire en lampadaire : de petites sources qui deviennent des disques de bokeh. */
+function Garlands() {
+  const mesh = useMemo(() => {
+    const perSpan = 9;
+    const spans = LAMP_Z.length - 1;
+    const geometry = new THREE.SphereGeometry(0.035, 10, 8);
+    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6) });
+    const instanced = new THREE.InstancedMesh(geometry, material, spans * perSpan * 2);
+    const m = new THREE.Matrix4();
+    let n = 0;
+    for (const x of [-LAMP_X, LAMP_X]) {
+      for (let i = 0; i < spans; i++) {
+        for (let j = 1; j <= perSpan; j++) {
+          const t = j / (perSpan + 1);
+          const z = LAMP_Z[i] + (LAMP_Z[i + 1] - LAMP_Z[i]) * t;
+          const y = 3.05 - 0.55 * 4 * t * (1 - t); // flèche de la guirlande
+          instanced.setMatrixAt(n++, m.makeTranslation(x, y, z));
+        }
+      }
+    }
+    instanced.instanceMatrix.needsUpdate = true;
+    instanced.computeBoundingSphere();
+    return instanced;
+  }, []);
+  return <primitive object={mesh} />;
+}
+
+/** Photo panoramique HDR projetée sur un dôme avec sol : éclaire la scène et sert de décor. */
+function Backdrop({ decor }: { decor: Decor }) {
+  const texture = useLoader(HDRLoader, decor.url);
+  const scene = useThree((s) => s.scene);
+  const sky = useMemo(() => {
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    const mesh = new GroundedSkybox(texture, decor.height, 160);
+    mesh.position.y = decor.height;
+    mesh.rotation.y = decor.rotation * Math.PI;
+    mesh.material.depthWrite = true; // le flou a besoin de la vraie distance du sol et du décor
+    return mesh;
+  }, [texture, decor]);
+  useEffect(() => {
+    scene.environment = texture;
+    scene.environmentRotation.set(0, decor.rotation * Math.PI, 0);
+    scene.environmentIntensity = 1;
+    return () => {
+      scene.environment = null;
+    };
+  }, [scene, texture, decor]);
+  return <primitive object={sky} />;
+}
+
+export function CameraRig({ fovDeg }: { fovDeg: number }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    camera.position.set(0, EYE, 0);
+    camera.rotation.set(0, 0, 0);
+    camera.fov = fovDeg;
+    camera.near = 0.08;
+    camera.far = 400;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, fovDeg, invalidate]);
+  return null;
+}
+
+export interface WorldProps {
+  subject: SubjectId;
+  decor: DecorId;
+  subjectDistance: number; // distance de rendu du sujet, en mètres
+  onPickFocus?(distM: number): void;
+}
+
+export function World({ subject, decor, subjectDistance, onPickFocus }: WorldProps) {
+  const camera = useThree((s) => s.camera);
+  const Subject = SUBJECT_VIEWS[subject];
+  // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
+  const pick = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    const p = e.point.clone().applyMatrix4(camera.matrixWorldInverse);
+    onPickFocus?.(-p.z);
+  };
+  return (
+    <group onPointerDown={pick}>
+      <Backdrop decor={DECORS[decor]} />
+      <Lamps light={DECORS[decor].lampLight} />
+      <Garlands />
+      <group position={[0, 0, -subjectDistance]}>
+        <Subject />
+        <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} />
+      </group>
+    </group>
+  );
+}

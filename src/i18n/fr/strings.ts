@@ -27,4 +27,14 @@ export const strings = {
   'sensor.s1_2.phrase': 'le capteur 1/2″',
   'sensor.custom.label': 'Capteur personnalisé',
   'sensor.custom.phrase': 'le capteur personnalisé',
+
+  // Scène 3D : sujets, décors, messages du cadre
+  'subject.buste': 'Buste en marbre',
+  'subject.tete': 'Tête scannée',
+  'subject.echiquier': 'Échiquier',
+  'decor.place': 'Place pavée de nuit',
+  'decor.jour': 'Grande place au petit matin',
+  'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',
+  'render.assetsError': 'La scène n\'a pas pu être chargée.',
+  'render.loading': 'Chargement de la scène…',
 } as const;

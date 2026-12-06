@@ -134,8 +134,7 @@ du système.
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Le premier chargement de la scène télécharge environ 60 Mo de modèles et
-  de panoramas.
+- Les ressources 3D (modèles et panoramas) pèsent environ 60 Mo au total.
 
 ## Structure du projet
 

@@ -243,33 +243,36 @@ export function VitessePanel(): JSX.Element {
         )}
         <div className="vitesse-box">
           <h2>{t('vitesse.table.title')}</h2>
-          <table className="vitesse-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('vitesse.col.moto')}</th>
-                <th scope="col">{t('vitesse.col.travel')}</th>
-                <th scope="col">{t('vitesse.col.angle')}</th>
-                <th scope="col">{t('vitesse.col.blur')}</th>
-                <th scope="col">{t('vitesse.col.cross')}</th>
-                <th scope="col">{t('vitesse.col.verdict')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {der.motos.map((m) => {
-                const c = s.vitesseCells(m);
-                return (
-                  <tr key={m.d}>
-                    <th scope="row">{c.dist}</th>
-                    <td>{c.travel}</td>
-                    <td>{c.angle}</td>
-                    <td>{c.blur}</td>
-                    <td>{c.cross}</td>
-                    <td>{s.verdict(m.verdict)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {/* Défilement horizontal confiné au tableau : la page, elle, ne défile jamais en largeur */}
+          <div className="vitesse-table-wrap">
+            <table className="vitesse-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('vitesse.col.moto')}</th>
+                  <th scope="col">{t('vitesse.col.travel')}</th>
+                  <th scope="col">{t('vitesse.col.angle')}</th>
+                  <th scope="col">{t('vitesse.col.blur')}</th>
+                  <th scope="col">{t('vitesse.col.cross')}</th>
+                  <th scope="col">{t('vitesse.col.verdict')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {der.motos.map((m) => {
+                  const c = s.vitesseCells(m);
+                  return (
+                    <tr key={m.d}>
+                      <th scope="row">{c.dist}</th>
+                      <td>{c.travel}</td>
+                      <td>{c.angle}</td>
+                      <td>{c.blur}</td>
+                      <td>{c.cross}</td>
+                      <td>{s.verdict(m.verdict)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <p className="vitesse-read">{s.vitesseRead(der)}</p>
         </div>
       </div>

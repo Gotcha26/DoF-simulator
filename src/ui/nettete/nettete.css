@@ -37,12 +37,12 @@
   min-width: 1.6em;
   padding: 0 0.35em;
   border-radius: 4px;
-  color: #fff;
+  color: var(--tag-fg, #fff);
   font-weight: 700;
   text-align: center;
 }
-.cards-a .col-tag, .controls-a .col-tag, .scene-a .col-tag { background: var(--accent-a, #2563eb); }
-.cards-b .col-tag, .controls-b .col-tag, .scene-b .col-tag { background: var(--accent-b, #d97706); }
+.cards-a .col-tag, .controls-a .col-tag, .scene-a .col-tag { background: var(--tag-a-bg, #1f6feb); }
+.cards-b .col-tag, .controls-b .col-tag, .scene-b .col-tag { background: var(--tag-b-bg, #c2410c); }
 
 /* --- Champs et boutons --- */
 .nettete .field { display: inline-flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
@@ -95,8 +95,8 @@
 .card dd { margin: 0; font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .badges { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0; }
 .badge { padding: 0.1rem 0.5rem; font-size: 0.8em; border-radius: 999px; border: 1px solid var(--muted, #6b7280); }
-.badge-warn { border-color: #b45309; color: #b45309; }
-.badge-alert { border-color: #b91c1c; color: #b91c1c; }
+.badge-warn { border-color: var(--badge-warn, #b45309); color: var(--badge-warn, #b45309); }
+.badge-alert { border-color: var(--badge-alert, #b91c1c); color: var(--badge-alert, #b91c1c); }
 
 /* --- Scènes --- */
 .scene-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }

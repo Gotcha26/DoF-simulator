@@ -5,6 +5,8 @@ export type Units = 'metric' | 'imperial';
 export const NBSP = ' ';
 
 export interface Format {
+  /** Système d'unités de ce formateur (les phrases en dérivent leurs propres unités). */
+  readonly units: Units;
   fmt(x: number, sig?: number): string;
   fmtDist(m: number): string;
   fmtAperture(N: number): string;
@@ -71,5 +73,5 @@ export function makeFormat(tag: string, units: Units): Format {
     return `${fmt(x * 100, sig)}${NBSP}%`;
   }
 
-  return { fmt, fmtDist, fmtAperture, fmtShutter, fmtPct };
+  return { units, fmt, fmtDist, fmtAperture, fmtShutter, fmtPct };
 }

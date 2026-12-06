@@ -8,6 +8,12 @@
   --accent-a: #1f6feb;
   --accent-b: #d9480f;
   --border: #d5d9e0;
+  /* Pastilles et étiquettes de colonne : contraste ≥ 4,5:1 sur leur fond */
+  --badge-warn: #b45309; /* 4,7:1 sur --bg */
+  --badge-alert: #b91c1c; /* 6,0:1 sur --bg */
+  --tag-fg: #ffffff;
+  --tag-a-bg: #1f6feb; /* 4,6:1 avec --tag-fg */
+  --tag-b-bg: #c2410c; /* 5,2:1 (l'accent B, #d9480f, ne donne que 4,3:1) */
 }
 
 [data-theme='dark'] {
@@ -19,6 +25,11 @@
   --accent-a: #5aa2ff;
   --accent-b: #ff9a5c;
   --border: #323a48;
+  --badge-warn: #fbbf24; /* 10,9:1 sur --bg */
+  --badge-alert: #f87171; /* 6,6:1 sur --bg */
+  --tag-fg: #12151c; /* texte sombre : le blanc sur les accents clairs tombe à 2,1-2,6:1 */
+  --tag-a-bg: var(--accent-a); /* 7,0:1 */
+  --tag-b-bg: var(--accent-b); /* 8,7:1 */
 }
 
 * {

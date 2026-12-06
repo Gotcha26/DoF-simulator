@@ -57,9 +57,21 @@
   .vitesse-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
+.vitesse-table-wrap { overflow-x: auto; max-width: 100%; }
 .vitesse-table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-variant-numeric: tabular-nums; }
 .vitesse-table td { padding: 3px 6px; border-bottom: 1px solid var(--border, #d1d5db); }
 .vitesse-table td:last-child { text-align: right; font-weight: 700; }
 .vitesse-table th { text-align: left; padding: 3px 6px; color: var(--muted, #6b7280); font-weight: 400; }
 
 .vitesse-read { font-size: 15px; margin: 0.6rem 0 0; }
+
+/* Petits écrans (360-480 px) : tableau plus compact, les verdicts (« légèrement filée ») passent à la ligne */
+@media (max-width: 480px) {
+  .vitesse-box { padding: 0.75rem 0.6rem; }
+  .vitesse-table { font-size: 12.5px; }
+  .vitesse-table td, .vitesse-table th { padding: 3px 3px; }
+  /* Coupure aux seules espaces normales (les insécables tiennent nombre et unité) ; césure des intitulés */
+  .vitesse-table thead th { hyphens: auto; }
+  .vitesse-line label { min-width: 0; }
+  .vitesse-line input[type='range'] { min-width: 8rem; }
+}

@@ -77,6 +77,8 @@ export const strings = {
   'nettete.card.hyper': 'Hyperfocale',
   'nettete.badge.diffraction': 'Diffraction',
   'nettete.badge.diffractionHint': 'À cette ouverture, la diffraction commence à adoucir l\'image sur ce capteur.',
+  'nettete.badge.outOfLens': 'Hors de portée de cet objectif',
+  'nettete.badge.outOfLensHint': 'L\'objectif choisi ne permet pas ce réglage (focale ou ouverture) : les chiffres restent ceux de l\'équivalence.',
   'nettete.badge.capped': 'Flou plafonné',
   'nettete.badge.cappedHint': 'Le flou réel dépasse ce que la scène sait rendre : l\'image le montre plafonné, les chiffres restent exacts.',
   'nettete.dist': 'Distance de mise au point',

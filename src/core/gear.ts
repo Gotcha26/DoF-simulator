@@ -21,6 +21,10 @@ export interface ColumnSel {
   sensor: SensorDef;
   fEq: number;
   N: number;
+  // Limites de l'objectif choisi (absentes sans objectif) : servent à signaler, en mode asservi,
+  // un réglage imposé que l'objectif ne sait pas faire (aucun bridage)
+  focalRange?: { min: number; max: number } | null;
+  minApertureAt?: (f: number) => number;
 }
 
 export function sensorOf(col: ColState): SensorDef {
@@ -65,5 +69,11 @@ export function clampToGear(col: ColState): ColState {
 }
 
 export function resolveSel(col: ColState): ColumnSel {
-  return { sensor: sensorOf(col), fEq: col.fEq, N: col.N };
+  const sel: ColumnSel = { sensor: sensorOf(col), fEq: col.fEq, N: col.N };
+  const lens = lensOf(col);
+  if (lens) {
+    sel.focalRange = { min: lens.minFocal, max: lens.maxFocal };
+    sel.minApertureAt = (f: number) => maxApertureAt(lens, f);
+  }
+  return sel;
 }

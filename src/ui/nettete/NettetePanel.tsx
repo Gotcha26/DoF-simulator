@@ -91,7 +91,13 @@ export function NettetePanel(): JSX.Element {
   return (
     <div className="nettete">
       <div className="nettete-left">
-        <ProfileDiagram a={r.a} b={r.b} subjectDist={subjectDist} onDist={(m) => dispatch({ type: 'dist', value: m })} />
+        <ProfileDiagram
+          a={r.a}
+          b={r.b}
+          subjectDist={subjectDist}
+          distFactor={distFactor}
+          onDist={(m) => dispatch({ type: 'dist', value: m })}
+        />
         <GradSlider
           label={t('nettete.dist')}
           steps={distSteps}

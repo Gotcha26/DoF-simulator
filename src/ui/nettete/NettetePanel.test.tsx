@@ -152,6 +152,23 @@ test('choisir un boîtier restreint la liste des objectifs', async () => {
   expect(options).toEqual(lensesForCamera(cam).map((l) => l.id));
 });
 
+test('objectif de B dépassé en mode équivalent : badge hors de portée', async () => {
+  const user = monter();
+  const cam = CAMERAS.find((c) => c.id === 'sony-a6700')!;
+  const lens = lensesForCamera(cam).find((l) => l.name === 'E 16-55mm F2.8 G')!;
+  const g = within(reglages('b'));
+  expect(within(cartes('b')).queryByText(t('nettete.badge.outOfLens'))).not.toBeInTheDocument();
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.brand') }), cam.brand);
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.camera') }), cam.id);
+  await user.selectOptions(g.getByRole('combobox', { name: t('gear.lens') }), lens.id);
+  // A plein format 50 mm f/1,8 : B (APS-C) devrait ouvrir à f/1,2, au-delà du f/2,8 de l'objectif
+  expect(within(cartes('b')).getByText(t('nettete.badge.outOfLens'))).toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(t('nettete.badge.outOfLens'))).not.toBeInTheDocument();
+  // Mode libre : B reprend ses propres réglages, bornés par l'objectif ; plus de badge
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'libre');
+  expect(within(cartes('b')).queryByText(t('nettete.badge.outOfLens'))).not.toBeInTheDocument();
+});
+
 test('la phrase de lecture de A est celle de Sentences.read', () => {
   monter();
   const r = derive(selectInput(initialState));

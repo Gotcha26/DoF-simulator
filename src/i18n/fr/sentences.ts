@@ -87,8 +87,18 @@ export function sentences(f: Format): Sentences {
     return sh.label.replace(/"$/, '') + NB + 's';
   }
 
-  // Distance parcourue : en cm sous 1 m (« 2,8 cm »), en m au-delà
-  const fmtTravel = (m: number): string => (m < 1 ? `${f.fmt(m * 100, 2)}${NB}cm` : `${f.fmt(m, 2)}${NB}m`);
+  // Distance parcourue. Métrique : en cm sous 1 m (« 2,8 cm »), en m au-delà (2 chiffres).
+  // Impérial : en pouces sous 1 ft (2 chiffres), en pieds au-delà, selon les règles de fmtDist
+  // (3 chiffres, 2 dès 10 ft, entier dès 100 ft).
+  function fmtTravel(m: number): string {
+    if (f.units === 'imperial') {
+      const ft = m / 0.3048;
+      if (ft < 1) return `${f.fmt(ft * 12, 2)}${NB}in`;
+      if (ft >= 100) return `${Math.round(ft)}${NB}ft`;
+      return `${f.fmt(ft, ft >= 10 ? 2 : 3)}${NB}ft`;
+    }
+    return m < 1 ? `${f.fmt(m * 100, 2)}${NB}cm` : `${f.fmt(m, 2)}${NB}m`;
+  }
   // Flou en % de la largeur d'image, plafonné à « plus de 100 % » (la traînée dépasse le cadre)
   const fmtBlurPct = (x: number): string => (x > 1 ? `plus de 100${NB}%` : f.fmtPct(x));
 

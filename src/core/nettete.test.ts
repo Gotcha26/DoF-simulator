@@ -146,6 +146,38 @@ describe('netteté', () => {
     expect(Number.isNaN(r.a.bgBlurPct) || Number.isNaN(r.b.bgBlurPct)).toBe(false);
   });
 
+  // Objectif fictif 18-55 mm à f/3,5 constant (limites portées par ColumnSel)
+  const zoom1855 = { focalRange: { min: 18, max: 55 }, minApertureAt: () => 3.5 };
+
+  test('objectif de B dépassé en mode équivalent : signalé, sans bridage', () => {
+    // A plein format 50 mm f/1,8 → B APS-C devrait être à 33 mm f/1,2 : sous f/3,5
+    const s: NetteteInput = { ...base(), b: { ...sel('apsc', 50, 1.8), ...zoom1855 } };
+    const r = derive(s);
+    expect(r.b.outOfLens).toBe(true);
+    near(r.b.N, r.target.N, 1e-9); // les chiffres restent ceux de l'équivalence
+    expect(r.a.outOfLens).toBe(false);
+  });
+
+  test('sans objectif, jamais hors de portée', () => {
+    const r = derive({ ...base(), b: sel('apsc', 50, 1.8) });
+    expect(r.b.outOfLens).toBe(false);
+    expect(r.a.outOfLens).toBe(false);
+  });
+
+  test("hors de portée : focale hors plage, et A seulement si son propre objectif est dépassé", () => {
+    // B en mode focale : 50 mm réels, dans la plage, mais f/1,8 < f/3,5
+    const focal = derive({ ...base(), mode: 'focal', b: { ...sel('apsc', 50, 1.8), ...zoom1855 } });
+    expect(focal.b.outOfLens).toBe(true);
+    // B libre à 85 mm éq. APS-C = 56,7 mm réels : au-delà de 55 mm
+    const libre = derive({ ...base(), mode: 'libre', b: { ...sel('apsc', 85, 5.6), ...zoom1855 } });
+    expect(libre.b.outOfLens).toBe(true);
+    const ok = derive({ ...base(), mode: 'libre', b: { ...sel('apsc', 50, 5.6), ...zoom1855 } });
+    expect(ok.b.outOfLens).toBe(false);
+    // A (libre) avec un objectif dont il sort
+    const a = derive({ ...base(), a: { ...sel('ff', 50, 1.8), ...zoom1855 } });
+    expect(a.a.outOfLens).toBe(true);
+  });
+
   test('diffraction : pastille au-delà de la limite du capteur', () => {
     const s = base(); s.mode = 'libre'; s.b.N = 16; // µ4/3 limite ≈ f/4,5
     const r = derive(s);

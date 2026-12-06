@@ -174,6 +174,14 @@ describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
     expect(read({ f: 50, t: 1, vKmh: 50 })).toMatch(/Les trois parcourent 14\u00a0m pendant la pose/);
   });
 
+  test('distances parcourues en impérial : pouces sous 1 ft, pieds au-delà', () => {
+    const imp = sentences(makeFormat('fr-FR', 'imperial'));
+    expect(imp.vitesseTravel(0.027)).toBe('1,1 in'); // 0,027 m = 1,063 in
+    expect(imp.vitesseTravel(2)).toBe('6,56 ft');
+    expect(imp.vitesseTravel(5)).toBe('16 ft');
+    expect(imp.vitesseTravel(40)).toBe('131 ft');
+  });
+
   test('flou au-delà de 100 % de la largeur : « plus de 100 % »', () => {
     expect(s.vitesseBlurPct(0.0077)).toBe('0,77 %');
     expect(s.vitesseBlurPct(3.2)).toBe('plus de 100 %');

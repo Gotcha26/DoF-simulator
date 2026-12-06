@@ -30,11 +30,16 @@ export function Cards({ id, col, capped }: { id: 'a' | 'b'; col: Column; capped:
           </div>
         ))}
       </dl>
-      {(col.diffraction || col.belowF1 || capped) && (
+      {(col.diffraction || col.outOfLens || col.belowF1 || capped) && (
         <ul className="badges">
           {col.diffraction && (
             <li className="badge badge-warn" title={t('nettete.badge.diffractionHint')}>
               {t('nettete.badge.diffraction')}
+            </li>
+          )}
+          {col.outOfLens && (
+            <li className="badge badge-warn" title={t('nettete.badge.outOfLensHint')}>
+              {t('nettete.badge.outOfLens')}
             </li>
           )}
           {col.belowF1 && <li className="badge badge-alert">{s.belowF1(col.N)}</li>}

@@ -66,6 +66,9 @@ export interface Column {
   diffraction: boolean;
   ratio: '3:2' | '4:3';
   belowF1: boolean;
+  // Réglage hors des possibilités de l'objectif choisi (focale hors plage ou ouverture trop grande) ;
+  // toujours faux sans objectif. Les chiffres ne sont pas bridés : c'est une information.
+  outOfLens: boolean;
 }
 
 export const focalGap = (col: Column, other: Column): number => col.f / other.f - 1;
@@ -79,7 +82,15 @@ export interface NetteteInput {
 }
 
 // --- Une colonne ---
-function column(sensor: SensorDef, f: number, N: number, dist: number): Column {
+// Focale réelle f et ouverture N hors des limites de l'objectif de la sélection (tolérance 1e-6)
+function outOfLens(sel: ColumnSel, f: number, N: number): boolean {
+  const r = sel.focalRange;
+  const outF = !!r && (f < r.min - 1e-6 || f > r.max + 1e-6);
+  const outN = !!sel.minApertureAt && N < sel.minApertureAt(f) - 1e-6;
+  return outF || outN;
+}
+
+function column(sensor: SensorDef, f: number, N: number, dist: number, lensOut = false): Column {
   const coc = cocFor(sensor), eq = equivalent(f, N, sensor), d = dof(dist, f, N, coc);
   const blurMm = backgroundBlurMm(dist, f, N);
   return {
@@ -87,7 +98,7 @@ function column(sensor: SensorDef, f: number, N: number, dist: number): Column {
     hyper: d.hyper, near: d.near, far: d.far, extent: d.far - d.near,
     bgBlurMm: blurMm, bgBlurPct: Number.isFinite(dist) ? blurMm / sensor.h : 0,
     fov: fieldOfView(f, sensor), diffraction: N > diffractionLimitN(sensor),
-    ratio: ratio(sensor), belowF1: N < 0.995,
+    ratio: ratio(sensor), belowF1: N < 0.995, outOfLens: lensOut,
   };
 }
 
@@ -98,7 +109,7 @@ export function derive(input: NetteteInput): { a: Column; b: Column; target: { f
 
   // A : la référence, réglée librement en focale équivalente + ouverture
   const fA = input.a.fEq / cropA, NA = input.a.N;
-  const a = column(sensorA, fA, NA, dist);
+  const a = column(sensorA, fA, NA, dist, outOfLens(input.a, fA, NA));
 
   // Réglage de B qui reproduit A (même cadrage, même ouverture équivalente) — affiché en toutes circonstances
   const target = { f: fA * cropA / cropB, N: NA * cropA / cropB };
@@ -110,7 +121,7 @@ export function derive(input: NetteteInput): { a: Column; b: Column; target: { f
   else { fB = input.b.fEq / cropB; NB = input.b.N; }
   // Mode « cadrage » : B recule (ou avance) de cropB / cropA pour garder le cadrage d'A
   const distFactor = input.mode === 'cadrage' ? cropB / cropA : 1;
-  const b = column(sensorB, fB, NB, dist * distFactor);
+  const b = column(sensorB, fB, NB, dist * distFactor, outOfLens(input.b, fB, NB));
 
   return { a, b, target, distFactor };
 }

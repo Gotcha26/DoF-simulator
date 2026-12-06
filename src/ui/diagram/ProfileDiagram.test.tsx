@@ -1,9 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { distToSlider, sliderToDist, type Column } from '../../core/nettete';
+import { derive, distToSlider, sliderToDist, type Column } from '../../core/nettete';
+import { SENSORS } from '../../core/sensors';
 import { I18nProvider } from '../../i18n';
 import { ProfileDiagram } from './ProfileDiagram';
+import { xOf } from './geometry';
 
 const col = (over: Partial<Column> = {}): Column =>
   ({ dist: 3, hyper: 12, near: 2.4, far: 4.1, fov: { h: 40, v: 27, d: 47 }, ...over }) as Column;
@@ -17,7 +19,10 @@ function monter(dist: number, onDist = vi.fn(), a = col(), b = col({ far: Infini
   return onDist;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('ProfileDiagram', () => {
   it('le sujet est un curseur avec la distance formatée', () => {
@@ -53,6 +58,84 @@ describe('ProfileDiagram', () => {
     expect(a).toHaveLength(1);
     expect(b).toHaveLength(1);
     expect(a[0]).not.toBe(b[0]);
+  });
+
+  it('mode cadrage : le repère de B est à distance × distFactor, dans la zone nette de B', () => {
+    // Plein format → APS-C : B recule de 1,53 ; on impose distFactor = 1,5 au schéma
+    const r = derive({
+      dist: 3,
+      mode: 'cadrage',
+      a: { sensor: SENSORS.ff, fEq: 50, N: 1.8 },
+      b: { sensor: SENSORS.apsc, fEq: 50, N: 1.8 },
+    });
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={r.a} b={r.b} subjectDist={3} distFactor={1.5} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    // jsdom sans ResizeObserver : largeur de repli 1000, échelle = 1000 − 60 − 6
+    const scaleW = 934;
+    const mA = container.querySelector('line[data-marker="a"]')!;
+    const mB = container.querySelector('line[data-marker="b"]')!;
+    expect(Number(mA.getAttribute('x1'))).toBeCloseTo(xOf(3, scaleW), 6);
+    const xB = Number(mB.getAttribute('x1'));
+    expect(xB).toBeCloseTo(xOf(3 * 1.5, scaleW), 6);
+    const zone = container.querySelector('rect[data-col="b"]')!;
+    const x1 = Number(zone.getAttribute('x')), w = Number(zone.getAttribute('width'));
+    expect(xB).toBeGreaterThan(x1);
+    expect(xB).toBeLessThan(x1 + w);
+    // Le curseur clavier reste celui d'A
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '3 m');
+  });
+
+  it('sans distFactor, les deux repères sont alignés', () => {
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={col()} b={col()} subjectDist={3} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const xs = ['a', 'b'].map((k) => container.querySelector(`line[data-marker="${k}"]`)!.getAttribute('x1'));
+    expect(xs[0]).toBe(xs[1]);
+  });
+
+  it('seul le bouton principal du pointeur déplace le sujet', () => {
+    const onDist = monter(3);
+    const svg = document.querySelector('svg.profile-diagram') as SVGSVGElement;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 300, right: 1000, bottom: 300, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    fireEvent.pointerDown(svg, { button: 2, isPrimary: true, clientX: 500 });
+    fireEvent.pointerDown(svg, { button: 0, isPrimary: false, clientX: 500 });
+    expect(onDist).not.toHaveBeenCalled();
+    fireEvent.pointerDown(svg, { button: 0, isPrimary: true, clientX: 500 });
+    expect(onDist).toHaveBeenCalledTimes(1);
+  });
+
+  it('le repère suit la largeur mesurée ; graduations allégées sous 480 px', () => {
+    let notify: ((w: number) => void) | null = null;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          notify = (w) => cb([{ contentRect: { width: w } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={col()} b={col()} subjectDist={3} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const svg = container.querySelector('svg')!;
+    const labels = () => Array.from(container.querySelectorAll('.axis text')).map((n) => n.textContent);
+    act(() => notify!(900));
+    expect(svg.getAttribute('viewBox')).toMatch(/^0 0 900 /);
+    expect(labels()).toContain('3 m');
+    act(() => notify!(370));
+    expect(svg.getAttribute('viewBox')).toMatch(/^0 0 370 /);
+    expect(labels()).not.toContain('3 m');
+    expect(labels()).toContain('1 m');
+    expect(labels()).toContain('∞');
   });
 
   it('se rend sans erreur avec une distance infinie', () => {

@@ -1,0 +1,99 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { makeFormat, type Format, type Units } from './format';
+import { strings } from './fr/strings';
+import type { Locale, Sentences, StringKey } from './types';
+
+const CLE_UNITES = 'dof-units';
+const CLE_LANGUE = 'dof-locale';
+
+const FR: Locale = {
+  id: 'fr',
+  label: 'Français',
+  tag: 'fr-FR',
+  strings,
+  sentences: () => ({}),
+};
+
+// Une seule langue à l'étape 1
+export const LOCALES: Locale[] = [FR];
+
+// localStorage peut être absent ou lever une exception (navigation privée, iframe sandboxée)
+function lire(cle: string): string | null {
+  try {
+    return localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
+function ecrire(cle: string, valeur: string): void {
+  try {
+    localStorage.setItem(cle, valeur);
+  } catch {
+    // persistance facultative
+  }
+}
+
+function unitesInitiales(): Units {
+  const v = lire(CLE_UNITES);
+  return v === 'imperial' || v === 'metric' ? v : 'metric';
+}
+
+function langueInitiale(): Locale {
+  const v = lire(CLE_LANGUE);
+  return LOCALES.find((l) => l.id === v) ?? FR;
+}
+
+export interface I18n {
+  locale: Locale;
+  locales: Locale[];
+  setLocale(id: string): void;
+  units: Units;
+  setUnits(u: Units): void;
+  t(key: StringKey): string;
+  fmt: Format;
+  s: Sentences;
+}
+
+const I18nContext = createContext<I18n | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(langueInitiale);
+  const [units, setUnitsState] = useState<Units>(unitesInitiales);
+
+  const setLocale = useCallback((id: string) => {
+    const l = LOCALES.find((x) => x.id === id);
+    if (!l) return;
+    setLocaleState(l);
+    ecrire(CLE_LANGUE, l.id);
+  }, []);
+
+  const setUnits = useCallback((u: Units) => {
+    setUnitsState(u);
+    ecrire(CLE_UNITES, u);
+  }, []);
+
+  const fmt = useMemo(() => makeFormat(locale.tag, units), [locale.tag, units]);
+
+  const value = useMemo<I18n>(
+    () => ({
+      locale,
+      locales: LOCALES,
+      setLocale,
+      units,
+      setUnits,
+      t: (key) => locale.strings[key],
+      fmt,
+      s: locale.sentences(fmt),
+    }),
+    [locale, units, fmt, setLocale, setUnits],
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n(): I18n {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error('useI18n doit être utilisé sous <I18nProvider>');
+  return ctx;
+}

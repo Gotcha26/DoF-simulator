@@ -19,8 +19,7 @@
     align-items: start;
   }
   .nt-left { grid-area: left; }
-  /* Les scènes restent à l'écran pendant qu'on fait défiler les réglages de la colonne gauche */
-  .nt-right { grid-area: right; position: sticky; top: 0.5rem; }
+  .nt-right { grid-area: right; }
   .nettete .nt-compare { grid-area: compare; }
 }
 

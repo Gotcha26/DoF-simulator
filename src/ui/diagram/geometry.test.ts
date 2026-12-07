@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from '../../core/nettete';
-import { distAt, infX, shiftFor, xOf, xOfIn, zoneSpan, zoneSpanIn } from './geometry';
+import { distAt, infX, recoilFor, shiftFor, xFromB, xOf, zoneSpan, zoneSpanFromB } from './geometry';
 
 const col = (near: number, far: number): Column => ({ near, far }) as Column;
 
@@ -41,21 +41,35 @@ describe('geometry', () => {
     expect(shiftFor(1.5, 1000)).toBeCloseTo(xOf(3, 1000) - xOf(2, 1000), 6);
   });
 
-  it('xOfIn : ramène la distance dans le repère d’A avant écrêtage', () => {
-    const k = 1.53;
-    for (const d of [3, 30]) expect(xOfIn(k * d, 1000, k)).toBeCloseTo(xOf(d, 1000) + shiftFor(k, 1000), 6);
-    expect(xOfIn(Infinity, 1000, k)).toBeCloseTo(infX(1000) + shiftFor(k, 1000), 6);
-    // k·d > 100 m (137,7 m) : pas d'écrêtage prématuré dans le repère de B
-    expect(xOfIn(90 * k, 1000, k)).toBeCloseTo(xOf(90, 1000) + shiftFor(k, 1000), 6);
-    expect(xOfIn(5, 1000, NaN)).toBeCloseTo(xOf(5, 1000), 6);
+  it('recoilFor : (k − 1) × d ; 0 si d non fini, k non fini ou k ≤ 0', () => {
+    expect(recoilFor(2, 1)).toBe(1);
+    expect(recoilFor(1, 3)).toBe(0);
+    expect(recoilFor(2, Infinity)).toBe(0);
+    expect(recoilFor(0.5, 2)).toBe(-1);
+    expect(recoilFor(NaN, 2)).toBe(0);
+    expect(recoilFor(0, 2)).toBe(0);
+    expect(recoilFor(Infinity, 2)).toBe(0);
   });
 
-  it('zoneSpanIn : zone ouverte de B jusqu’au bord ∞ décalé', () => {
-    const k = 1.53;
-    const z = zoneSpanIn(col(2, Infinity), 1000, k);
-    expect(z.open).toBe(true);
-    expect(z.x2).toBeCloseTo(infX(1000) + shiftFor(k, 1000), 6);
-    expect(z.x1).toBeCloseTo(xOf(2 / k, 1000) + shiftFor(k, 1000), 6);
+  it('xFromB : une distance de B se lit sur l’axe d’A, recul déduit', () => {
+    const w = 1000;
+    expect(xFromB(62, 1, w)).toBeCloseTo(xOf(61, w), 9);
+    expect(xFromB(1.94, 1, w)).toBeCloseTo(xOf(0.94, w), 9);
+    expect(xFromB(Infinity, 1, w)).toBe(infX(w));
+    expect(xFromB(1, 1, w)).toBe(0); // 0 m depuis A : sous 0,3 m
+    expect(xFromB(NaN, 1, w)).toBe(0);
+  });
+
+  it('zoneSpanFromB : limites de B décalées du recul, zone ouverte jusqu’au bord ∞', () => {
+    const w = 1000;
+    const z = zoneSpanFromB(col(1.94, 2.06), 1, w);
+    expect(z.open).toBe(false);
+    expect(z.x1).toBeCloseTo(xOf(0.94, w), 9);
+    expect(z.x2).toBeCloseTo(xOf(1.06, w), 9);
+    const o = zoneSpanFromB(col(2, Infinity), 1, w);
+    expect(o.open).toBe(true);
+    expect(o.x2).toBe(infX(w));
+    expect(zoneSpanFromB(col(NaN, NaN), 1, w).open).toBe(true);
   });
 
   it('zoneSpan : zone ouverte sans NaN', () => {

@@ -122,35 +122,72 @@ describe('ProfileDiagram', () => {
     expect(absB).toBeLessThan(absA);
   });
 
-  it('mode cadrage : le repère du sujet reste dans la zone nette de B (3 m, 30 m, ∞), zone de B finissant comme celle d’A', () => {
-    for (const dist of [3, 30, Infinity]) {
-      const r = derive({
-        dist,
-        mode: 'cadrage',
-        a: { sensor: SENSORS.ff, fEq: 50, N: 1.8 },
-        b: { sensor: SENSORS.apsc, fEq: 50, N: 1.8 },
-      });
-      const { container, unmount } = render(
-        <I18nProvider>
-          <ProfileDiagram a={r.a} b={r.b} subjectDist={dist} distFactor={r.distFactor} onDist={() => {}} />
-        </I18nProvider>,
-      );
-      const shiftB = -Number(/translate\((-?[\d.e+-]+) 0\)/.exec(container.querySelector('g.row-b')!.getAttribute('transform')!)![1]);
-      const marker = Number(container.querySelector('line[data-marker="a"]')!.getAttribute('x1'));
-      const rb = container.querySelector('rect.sharp[data-col="b"]')!;
-      const x1 = Number(rb.getAttribute('x'));
-      const w = Number(rb.getAttribute('width'));
-      expect(marker).toBeGreaterThanOrEqual(x1 - shiftB - 1e-6);
-      expect(marker).toBeLessThanOrEqual(x1 + w - shiftB + 1e-6);
-      // Même cadrage : la zone de B, remise dans le repère d'A, finit au même endroit que celle d'A
-      // (à 30 m, far de B ≈ 122 m > 100 m : sans la correction elle serait écrêtée et plus courte)
-      const ra = container.querySelector('rect.sharp[data-col="a"]')!;
-      const endA = Number(ra.getAttribute('x')) + Number(ra.getAttribute('width'));
-      expect(x1 + w - shiftB).toBeCloseTo(endA, 0);
-      expect(rb.getAttribute('data-open')).toBe(ra.getAttribute('data-open'));
-      if (dist === Infinity) expect(rb.getAttribute('data-open')).toBe('true');
-      unmount();
-    }
+  // A plein format 50 mm f/2,8, B Micro 4/3 en même cadrage (k = 2) : rend le schéma et renvoie ce qu'il faut lire
+  function monterCadrage(dist: number, sensorB = SENSORS.m43) {
+    const r = derive({
+      dist,
+      mode: 'cadrage',
+      a: { sensor: SENSORS.ff, fEq: 50, N: 2.8 },
+      b: { sensor: sensorB, fEq: 50, N: 2.8 },
+    });
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={r.a} b={r.b} subjectDist={dist} distFactor={r.distFactor} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const tx = (el: Element | null) => Number(/translate\((-?[\d.e+-]+) 0\)/.exec(el!.getAttribute('transform')!)![1]);
+    const leftMargin = tx(container.querySelector('svg > g'));
+    const scaleW = 1000 - leftMargin - 6;
+    const rowB = tx(container.querySelector('g.row-b')); // translation de la rangée B (−shift)
+    const rb = container.querySelector('rect.sharp[data-col="b"]')!;
+    const hyperB = container.querySelector('.row-b line.hyper')!;
+    return {
+      r,
+      scaleW,
+      // abscisses de B dans le repère de l'échelle (translation de la rangée appliquée)
+      x1: Number(rb.getAttribute('x')) + rowB,
+      x2: Number(rb.getAttribute('x')) + Number(rb.getAttribute('width')) + rowB,
+      hyperX: Number(hyperB.getAttribute('x1')) + rowB,
+      open: rb.getAttribute('data-open'),
+      marker: Number(container.querySelector('line[data-marker="a"]')!.getAttribute('x1')),
+      rowB,
+    };
+  }
+
+  it('mode cadrage, B recule : l’hyperfocale de B se lit à hyper − recul sur l’axe d’A (≈ 61 m, pas 31 m)', () => {
+    const { r, scaleW, hyperX, rowB } = monterCadrage(1);
+    expect(r.distFactor).toBeCloseTo(2, 1);
+    expect(rowB).toBeLessThan(0); // l'appareil B garde sa translation symbolique
+    const recul = (r.distFactor - 1) * 1;
+    expect(r.b.hyper).toBeGreaterThan(50);
+    expect(hyperX).toBeCloseTo(xOf(r.b.hyper - recul, scaleW), 6);
+    expect(hyperX).toBeGreaterThan(xOf(55, scaleW));
+  });
+
+  it('mode cadrage, B recule : la zone de B va de near − recul à far − recul et contient le sujet', () => {
+    const { r, scaleW, x1, x2, marker } = monterCadrage(1);
+    const recul = (r.distFactor - 1) * 1;
+    expect(x1).toBeCloseTo(xOf(r.b.near - recul, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far - recul, scaleW), 6);
+    expect(marker).toBeGreaterThanOrEqual(x1 - 1e-6);
+    expect(marker).toBeLessThanOrEqual(x2 + 1e-6);
+  });
+
+  it('mode cadrage à l’infini : recul nul, zone de B ouverte et sujet dedans', () => {
+    const { x1, x2, open, marker, scaleW } = monterCadrage(Infinity);
+    expect(open).toBe('true');
+    expect(x2).toBeCloseTo(infX(scaleW), 6);
+    expect(marker).toBeGreaterThanOrEqual(x1 - 1e-6);
+    expect(marker).toBeLessThanOrEqual(x2 + 1e-6);
+  });
+
+  it('k = 1 : rangée B identique à A, aucun décalage', () => {
+    const { r, scaleW, x1, x2, hyperX, rowB } = monterCadrage(1, SENSORS.ff);
+    expect(r.distFactor).toBeCloseTo(1, 6);
+    expect(rowB).toBeCloseTo(0, 9);
+    expect(x1).toBeCloseTo(xOf(r.b.near, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far, scaleW), 6);
+    expect(hyperX).toBeCloseTo(xOf(r.b.hyper, scaleW), 6);
   });
 
   it('seul le bouton principal du pointeur déplace le sujet', () => {

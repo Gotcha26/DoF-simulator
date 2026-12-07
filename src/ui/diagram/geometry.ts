@@ -35,19 +35,25 @@ export function shiftFor(k: number, width: number): number {
   return (Math.log(k) / LOG_RANGE) * width * SCALE_SHARE;
 }
 
-/** Abscisse d'une distance de B dans le repère de sa rangée (translatée de -shiftFor) : la distance est
-    ramenée dans le repère d'A (÷ k) AVANT l'écrêtage de xOf, puis décalée ; après la translation de la
-    rangée, elle tombe à xOf(distM / k). Facteur invalide (≤ 0, NaN, infini) : traité comme 1. */
-export function xOfIn(distM: number, width: number, k: number): number {
-  const f = k > 0 && Number.isFinite(k) ? k : 1;
-  return xOf(distM / f, width) + shiftFor(f, width);
+/** Recul réel de B (m) : (k − 1) × d ; 0 si d non fini, k non fini ou k ≤ 0. */
+export function recoilFor(k: number, subjectDist: number): number {
+  if (!(k > 0) || !Number.isFinite(k) || !Number.isFinite(subjectDist)) return 0;
+  return (k - 1) * subjectDist;
 }
 
-/** Étendue de la zone nette d'une colonne dans le repère décalé de la rangée B (facteur k). */
-export function zoneSpanIn(col: Column, width: number, k: number): { x1: number; x2: number; open: boolean } {
+/** Abscisse, sur l'axe d'A, d'une distance v mesurée depuis l'appareil B : xOf(v − recul).
+    v = ∞ → bord ∞ ; v − recul ≤ 0,3 → bord gauche ; NaN → bord gauche. */
+export function xFromB(v: number, recoil: number, width: number): number {
+  if (Number.isNaN(v)) return 0;
+  if (!Number.isFinite(v)) return infX(width);
+  return xOf(v - recoil, width);
+}
+
+/** Étendue de la zone nette d'une colonne de B, lue sur l'axe d'A (recul déduit). */
+export function zoneSpanFromB(col: Column, recoil: number, width: number): { x1: number; x2: number; open: boolean } {
   const near = Number.isNaN(col.near) ? D_MIN : col.near;
   const far = Number.isNaN(col.far) ? Infinity : col.far;
-  return { x1: xOfIn(near, width, k), x2: xOfIn(far, width, k), open: !Number.isFinite(far) };
+  return { x1: xFromB(near, recoil, width), x2: xFromB(far, recoil, width), open: !Number.isFinite(far) };
 }
 
 /** Étendue de la zone nette d'une colonne. */

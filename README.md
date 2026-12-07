@@ -39,7 +39,8 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
 - **Schéma de profil** (SVG, échelle logarithmique) : la zone nette de A et de
   B selon la distance, avec l’hyperfocale ; on y déplace la mise au point.
   Dans « Même cadrage, B recule », le sujet reste en place et c’est
-  l’appareil B qui recule (ou avance) sur le schéma.
+  l’appareil B qui recule (ou avance) sur le schéma ; les limites et
+  l’hyperfocale de B se lisent sur les graduations d’A, recul déduit.
 - **Scène 3D en temps réel** pour A et pour B : un sujet (buste en marbre,
   tête scannée, échiquier) dans une allée de lampadaires, sur deux décors
   (place pavée de nuit, grande place au petit matin). Le flou d’arrière-plan

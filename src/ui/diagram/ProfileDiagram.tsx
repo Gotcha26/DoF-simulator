@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Poin
 import { DIST_STEPS, distToSlider, sliderToDist, type Column } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import './diagram.css';
-import { distAt, infX, shiftFor, xOf, xOfIn, zoneSpan, zoneSpanIn } from './geometry';
+import { distAt, infX, recoilFor, shiftFor, xFromB, xOf, zoneSpan, zoneSpanFromB } from './geometry';
 
 // Le viewBox prend la largeur rendue du SVG (mesurée) : une unité = un pixel CSS, les textes gardent
 // leur taille réelle. Repli à 1000 sans ResizeObserver (jsdom) ou avant la première mesure.
@@ -85,6 +85,8 @@ export function ProfileDiagram(p: {
   const shift = c > 0 ? (c * avail) / (1 + c) : c * avail;
   const leftMargin = MARGIN + Math.max(0, shift);
   const scaleW = viewW - leftMargin - RIGHT_PAD; // largeur confiée à la géométrie
+  // Recul réel de B derrière A : ses distances se lisent sur l'axe d'A à v − recul
+  const recoil = recoilFor(k, p.subjectDist);
   const dragging = useRef(false);
   // Dernière distance transmise pendant un glissement : un déplacement qui ne la change pas n'émet rien
   const lastDist = useRef<number | null>(null);
@@ -176,14 +178,16 @@ export function ProfileDiagram(p: {
 
         {cols.map(({ id, col, label }, i) => {
           const y = ROW_Y[i];
-          // Rangée B : abscisses ramenées dans le repère d'A avant écrêtage, puis décalées (cf. xOfIn)
-          const zone = id === 'b' ? zoneSpanIn(col, scaleW, k) : zoneSpan(col, scaleW);
+          // Rangée B : distances mesurées depuis B, ramenées sur l'axe d'A (recul déduit), puis décalées de
+          // `shift` pour compenser la translation symbolique de la rangée (cf. xFromB)
+          const zoneB = zoneSpanFromB(col, recoil, scaleW);
+          const zone = id === 'b' ? { ...zoneB, x1: zoneB.x1 + shift, x2: zoneB.x2 + shift } : zoneSpan(col, scaleW);
           const coneEnd = id === 'b' ? xInf + shift : xInf;
           const largeur = Math.max(zone.x2 - zone.x1, 1);
           // Cône de champ vertical : demi-hauteur proportionnelle à tan(v/2), bornée à la rangée
           const demi = Math.min(CONE_HALF_MAX, (Math.tan((finiOu(col.fov.v, 0) / 2) * (Math.PI / 180)) / CONE_TAN_FULL) * CONE_HALF_MAX);
           const hyperD = finiOu(col.hyper, Infinity);
-          const hyperX = id === 'b' ? xOfIn(hyperD, scaleW, k) : xOf(hyperD, scaleW);
+          const hyperX = id === 'b' ? xFromB(hyperD, recoil, scaleW) + shift : xOf(hyperD, scaleW);
           const hyperText = `${t('diagram.hyperfocal')} ${fmt.fmtDist(col.hyper)}`;
           // Étiquette d'hyperfocale centrée sur son trait, mais gardée dans le cadre
           const demiTexte = labelW(hyperText) / 2;

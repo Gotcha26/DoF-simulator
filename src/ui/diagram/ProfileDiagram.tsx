@@ -77,12 +77,14 @@ export function ProfileDiagram(p: {
   const { t, fmt } = useI18n();
   const svgRef = useRef<SVGSVGElement>(null);
   const viewW = useMeasuredWidth(svgRef);
-  // B recule : sa rangée glisse vers la gauche de `shift` ; la marge gauche grandit d'autant (une itération)
+  // B recule : sa rangée glisse vers la gauche de `shift` ; la marge gauche grandit d'autant.
+  // Forme close : shift = c · scaleW avec scaleW = avail − shift, d'où shift = c · avail / (1 + c)
   const k = p.distFactor ?? 1;
-  const shift0 = shiftFor(k, viewW - MARGIN - RIGHT_PAD);
-  const leftMargin = MARGIN + Math.max(0, shift0);
+  const avail = viewW - MARGIN - RIGHT_PAD;
+  const c = shiftFor(k, 1);
+  const shift = c > 0 ? (c * avail) / (1 + c) : c * avail;
+  const leftMargin = MARGIN + Math.max(0, shift);
   const scaleW = viewW - leftMargin - RIGHT_PAD; // largeur confiée à la géométrie
-  const shift = shiftFor(k, scaleW);
   const dragging = useRef(false);
   // Dernière distance transmise pendant un glissement : un déplacement qui ne la change pas n'émet rien
   const lastDist = useRef<number | null>(null);

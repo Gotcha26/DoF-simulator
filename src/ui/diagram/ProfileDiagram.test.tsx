@@ -75,12 +75,14 @@ describe('ProfileDiagram', () => {
       </I18nProvider>,
     );
     // jsdom sans ResizeObserver : largeur de repli 1000, échelle = 1000 − 60 − 6
-    // la marge gauche grandit du décalage de B
-    const shift0 = shiftFor(r.distFactor, 1000 - 60 - 6);
-    const scaleW = 1000 - (60 + shift0) - 6;
+    // la marge gauche grandit exactement du décalage de B
+    const leftMargin = Number(/translate\(([\d.e+-]+) 0\)/.exec(container.querySelector('svg > g')!.getAttribute('transform')!)![1]);
+    const scaleW = 1000 - leftMargin - 6;
     const shift = shiftFor(r.distFactor, scaleW);
     expect(shift).toBeGreaterThan(0);
-    expect(container.querySelector('g.row-b')!.getAttribute('transform')).toBe(`translate(${-shift} 0)`);
+    expect(leftMargin - 60).toBeCloseTo(shift, 9);
+    const rowB = Number(/translate\((-?[\d.e+-]+) 0\)/.exec(container.querySelector('g.row-b')!.getAttribute('transform')!)![1]);
+    expect(rowB).toBeCloseTo(-shift, 9);
     expect(container.querySelector('line[data-marker="b"]')).toBeNull();
     const mA = container.querySelector('line[data-marker="a"]')!;
     expect(Number(mA.getAttribute('x1'))).toBeCloseTo(xOf(3, scaleW), 6);
@@ -112,6 +114,10 @@ describe('ProfileDiagram', () => {
     const absA = leftMargin + camX('a');
     const absB = leftMargin + shiftB + camX('b');
     expect(shiftB).toBeLessThan(0);
+    // Marge exacte : la marge supplémentaire égale le décalage réel de B, et shiftFor(k, scaleW) le redonne
+    const scaleW = 1000 - leftMargin - 6;
+    expect(leftMargin - 60).toBeCloseTo(-shiftB, 9);
+    expect(shiftFor(9, scaleW)).toBeCloseTo(-shiftB, 9);
     expect(absB).toBeGreaterThanOrEqual(0);
     expect(absB).toBeLessThan(absA);
   });

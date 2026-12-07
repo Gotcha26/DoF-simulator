@@ -135,7 +135,7 @@ export function derive(input: NetteteInput): { a: Column; b: Column; target: { f
   const recoil = input.mode === 'cadrage' && Number.isFinite(subject) ? (distFactor - 1) * subject : 0;
   // Recul négatif (k < 1) et mise au point proche : plancher de 0,3 m, comme la distance de l'état
   const distB = Number.isFinite(dist) ? Math.max(dist + recoil, B_DIST_FLOOR) : dist;
-  const b = column(sensorB, fB, NB, distB,outOfLens(input.b, fB, NB));
+  const b = column(sensorB, fB, NB, distB, outOfLens(input.b, fB, NB));
 
   return { a, b, target, distFactor, recoil };
 }

@@ -94,7 +94,7 @@ export function NettetePanel(): JSX.Element {
   const { distFactor, recoil } = r;
   const pickA = useCallback((d: number) => dispatch({ type: 'focusAt', value: d }), []);
   // (un point plus proche que le recul, d < recoil, est ramené à 0,3 m par le réducteur)
-  const pickB =useCallback((d: number) => dispatch({ type: 'focusAt', value: d - recoil }), [recoil]);
+  const pickB = useCallback((d: number) => dispatch({ type: 'focusAt', value: d - recoil }), [recoil]);
 
   const subjectDist = state.subjectDist ?? state.dist;
   const scenes = [

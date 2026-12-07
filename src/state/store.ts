@@ -49,7 +49,7 @@ export const initialState: AppState = {
   viewfinder: false,
 };
 
-const clampRange = (v: number, [lo, hi]: [number, number]): number => Math.min(hi, Math.max(lo, v));
+const clampRange = (v: number, [lo, hi]: [number, number]): number => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 
 // Borne les réglages d'exposition : EV, kelvins, et fps dans la liste du système
 function clampExpo(e: ExposureSettings): ExposureSettings {

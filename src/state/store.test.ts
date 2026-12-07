@@ -149,6 +149,11 @@ describe('store : exposition et viseur', () => {
     expect(reducer(initialState, { type: 'expo', patch: { sceneEv: null, kelvin: null } }).expo.sceneEv).toBeNull();
   });
 
+  test('expo : un nombre non fini est ramené à la borne basse', () => {
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: NaN } }).expo.wbK).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: NaN } }).expo.sceneEv).toBe(0);
+  });
+
   test('changer de système ramène fps au premier du nouveau système', () => {
     const s = reducer(initialState, { type: 'expo', patch: { system: 'NTSC' } });
     expect(s.expo.fps).toBe(24);

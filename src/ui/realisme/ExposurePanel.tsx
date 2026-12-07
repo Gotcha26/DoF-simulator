@@ -1,5 +1,5 @@
 /* Panneau Exposition : photo / vidéo, vitesse, ISO, balance des blancs. */
-import { useId, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import {
   ISOS,
   SHUTTER_SPEEDS,
@@ -33,6 +33,30 @@ export function ExposurePanel(p: {
   const wbId = useId();
   const wbKId = useId();
   const video = s.mode === 'video';
+
+  // Kelvin : texte local, le réducteur ne borne qu'une valeur complète (sinon « 6500 » devient 2500 puis 10000)
+  const [wbText, setWbText] = useState(String(s.wbK));
+  const wbSent = useRef(s.wbK);
+  useEffect(() => {
+    setWbText(String(s.wbK));
+    wbSent.current = s.wbK;
+  }, [s.wbK]);
+  const sendWbK = (v: number) => {
+    if (v === wbSent.current) return;
+    wbSent.current = v;
+    p.onPatch({ wbK: v });
+  };
+  const inKelvinRange = (v: number) => Number.isFinite(v) && v >= KELVIN_RANGE[0] && v <= KELVIN_RANGE[1];
+  const commitWbK = () => {
+    const v = Number(wbText);
+    if (wbText.trim() === '' || !Number.isFinite(v)) {
+      setWbText(String(s.wbK));
+      return;
+    }
+    const bounded = Math.min(KELVIN_RANGE[1], Math.max(KELVIN_RANGE[0], Math.round(v)));
+    setWbText(String(bounded));
+    sendWbK(bounded);
+  };
 
   const shutters = video ? videoShutters(s.system, s.fps) : SHUTTER_SPEEDS;
   // En vidéo, une vitesse manuelle est ramenée au cran permis : on montre ce cran
@@ -157,8 +181,17 @@ export function ExposurePanel(p: {
             min={KELVIN_RANGE[0]}
             max={KELVIN_RANGE[1]}
             step={100}
-            value={s.wbK}
-            onChange={(e) => p.onPatch({ wbK: Number(e.currentTarget.value) })}
+            value={wbText}
+            onChange={(e) => {
+              const text = e.currentTarget.value;
+              setWbText(text);
+              const v = Number(text);
+              if (text.trim() !== '' && inKelvinRange(v)) sendWbK(v);
+            }}
+            onBlur={commitWbK}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitWbK();
+            }}
           />
         </div>
       )}

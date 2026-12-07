@@ -98,6 +98,26 @@ describe('RealismePanels', () => {
     expect(onPatch).toHaveBeenCalledWith({ sceneEv: null, kelvin: null });
   });
 
+  it('saisir 6500 dans le champ Kelvin envoie 6500 une seule fois, sans valeur intermédiaire', async () => {
+    const { onPatch } = monter({ wb: 'kelvin' });
+    const champ = screen.getByLabelText('Température (K)') as HTMLInputElement;
+    await userEvent.clear(champ);
+    await userEvent.type(champ, '6500');
+    await userEvent.tab();
+    expect(onPatch).toHaveBeenCalledTimes(1);
+    expect(onPatch).toHaveBeenCalledWith({ wbK: 6500 });
+  });
+
+  it('un Kelvin hors bornes est ramené à la borne au blur', async () => {
+    const { onPatch } = monter({ wb: 'kelvin' });
+    const champ = screen.getByLabelText('Température (K)') as HTMLInputElement;
+    await userEvent.clear(champ);
+    await userEvent.type(champ, '20000');
+    await userEvent.tab();
+    expect(onPatch).toHaveBeenLastCalledWith({ wbK: 10000 });
+    expect(champ.value).toBe('10000');
+  });
+
   it('bascule photo / vidéo et filtres', async () => {
     const { onPatch } = monter();
     await userEvent.click(screen.getByRole('button', { name: 'Vidéo' }));

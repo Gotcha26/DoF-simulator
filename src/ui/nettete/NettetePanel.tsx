@@ -30,6 +30,7 @@ import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
 import { GradSlider, type GradStep } from './GradSlider';
 import { Loupe } from './Loupe';
+import { createLensChannel } from '../../render/lens-channel';
 import { QuickPresets } from './QuickPresets';
 import { Viewfinder } from './Viewfinder';
 import './nettete.css';
@@ -77,8 +78,8 @@ export function NettetePanel(): JSX.Element {
   const layout = useLayout();
   const narrow = layout === 'narrow';
   const [shown, setShown] = useState<'a' | 'b'>('a');
-  const [canvasA, setCanvasA] = useState<HTMLCanvasElement | null>(null);
-  const [canvasB, setCanvasB] = useState<HTMLCanvasElement | null>(null);
+  const lensA = useMemo(createLensChannel, []);
+  const lensB = useMemo(createLensChannel, []);
   const ids = { subject: useId(), decor: useId() };
 
   const distSteps = useMemo<GradStep[]>(
@@ -104,8 +105,7 @@ export function NettetePanel(): JSX.Element {
       other: r.b,
       subjectDist,
       pick: pickA,
-      canvas: canvasA,
-      onCanvas: setCanvasA,
+      lens: lensA,
       label: t('nettete.scene.a'),
       tag: t('nettete.colA'),
     },
@@ -115,8 +115,7 @@ export function NettetePanel(): JSX.Element {
       other: r.a,
       subjectDist: subjectDist * distFactor,
       pick: pickB,
-      canvas: canvasB,
-      onCanvas: setCanvasB,
+      lens: lensB,
       label: t('nettete.scene.b'),
       tag: t('nettete.colB'),
     },
@@ -188,7 +187,7 @@ export function NettetePanel(): JSX.Element {
   const sceneFigure = (sc: (typeof scenes)[number]) => (
     <figure key={sc.id} className={`nt-scene nt-scene-${sc.id}`}>
       <div className="nt-scene-stage">
-        <Loupe canvas={sc.canvas}>
+        <Loupe channel={sc.lens}>
           <SceneFrame
             label={sc.label}
             subject={state.subject}
@@ -198,7 +197,7 @@ export function NettetePanel(): JSX.Element {
             look={sc.look}
             subjectDist={sc.subjectDist}
             onPickFocus={sc.pick}
-            onCanvas={sc.onCanvas}
+            lens={sc.lens}
           />
         </Loupe>
         {state.viewfinder && (

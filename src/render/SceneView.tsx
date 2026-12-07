@@ -10,6 +10,7 @@ import { ToneMappingMode } from 'postprocessing';
 import { Vector2 } from 'three';
 import type { LookParams, SceneParams } from './params';
 import type { DecorId, SubjectId } from '../state/store';
+import type { LensChannel } from './lens-channel';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
@@ -30,7 +31,8 @@ export interface SceneViewProps {
   look: LookParams; // exposition et teinte du rendu
   subjectDist: number;
   onPickFocus?(distM: number): void;
-  onCanvas?(c: HTMLCanvasElement | null): void;
+  /** Canal de la loupe : le rendu de loupe (monté dans la scène) s'y enregistre. */
+  lens?: LensChannel;
   /** Le navigateur a retiré le contexte WebGL (mémoire GPU, pilote, trop de contextes). */
   onContextLost?(): void;
 }
@@ -79,18 +81,6 @@ function SizeSync({ size }: { size: FrameSize | null | undefined }) {
   return null;
 }
 
-/** Transmet le canevas WebGL au parent (loupe), puis null au démontage. */
-function CanvasReporter({ onCanvas }: { onCanvas?(c: HTMLCanvasElement | null): void }) {
-  const canvas = useThree((s) => s.gl.domElement);
-  const ref = useRef(onCanvas);
-  ref.current = onCanvas;
-  useEffect(() => {
-    ref.current?.(canvas);
-    return () => ref.current?.(null);
-  }, [canvas]);
-  return null;
-}
-
 /** Écoute la perte du contexte WebGL sur le canevas et la signale au parent. */
 function ContextLossReporter({ onContextLost }: { onContextLost?(): void }) {
   const canvas = useThree((s) => s.gl.domElement);
@@ -118,7 +108,6 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
     >
       <SizeSync size={p.size} />
-      <CanvasReporter onCanvas={p.onCanvas} />
       <ContextLossReporter onContextLost={p.onContextLost} />
       <CameraRig fovDeg={params.fovDeg} />
       <World

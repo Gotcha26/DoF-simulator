@@ -1,0 +1,18 @@
+/* =====================================================================
+   Canal de la loupe : objet partagé entre l'interface (Loupe) et le rendu
+   monté dans la scène 3D. Mutable et hors de React : le pointeur change
+   à chaque mouvement de souris, sans rendu React.
+   ===================================================================== */
+
+export interface LensChannel {
+  /** Pointeur dans le canevas, px CSS ; null = loupe cachée (aucun rendu de loupe). */
+  pointer: { x: number; y: number } | null;
+  /** Canevas 2D du médaillon, posé par Loupe. */
+  target: HTMLCanvasElement | null;
+  /** Posé par le rendu monté : demande une image ; null = aucun rendu disponible. */
+  invalidate: (() => void) | null;
+}
+
+export function createLensChannel(): LensChannel {
+  return { pointer: null, target: null, invalidate: null };
+}

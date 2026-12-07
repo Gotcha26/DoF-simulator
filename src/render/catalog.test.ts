@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
+import { DECORS, MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
+
+describe('décors : lumière de référence', () => {
+  test.each(Object.entries(DECORS))('%s : ev dans [0 ; 16], kelvin dans [2 500 ; 10 000]', (_id, d) => {
+    expect(d.ev).toBeGreaterThanOrEqual(0);
+    expect(d.ev).toBeLessThanOrEqual(16);
+    expect(d.kelvin).toBeGreaterThanOrEqual(2500);
+    expect(d.kelvin).toBeLessThanOrEqual(10000);
+  });
+});
 
 describe('renderDistance', () => {
   test.each(SUBJECTS.map((s) => [s.id, s.minDist] as const))(

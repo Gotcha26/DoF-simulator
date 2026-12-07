@@ -12,7 +12,7 @@ import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX 
 import { DIST_STEPS, derive, distToSlider, sliderToDist } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import { DECORS, SUBJECTS } from '../../render/catalog';
-import { sceneParams } from '../../render/params';
+import { DEFAULT_LOOK, sceneParams } from '../../render/params';
 import { SceneFrame } from '../../render/SceneFrame';
 import { initialState, reducer, selectInput, type DecorId, type SubjectId } from '../../state/store';
 import { ProfileDiagram } from '../diagram/ProfileDiagram';
@@ -152,6 +152,7 @@ export function NettetePanel(): JSX.Element {
               decor={state.decor}
               aspect={sc.col.sensor.w / sc.col.sensor.h}
               params={sc.params}
+              look={DEFAULT_LOOK}
               subjectDist={sc.subjectDist}
               onPickFocus={sc.pick}
               onCanvas={sc.onCanvas}

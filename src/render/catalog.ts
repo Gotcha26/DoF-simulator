@@ -27,6 +27,8 @@ export interface Decor {
   height: number; // hauteur de prise de vue du panorama, en mètres
   rotation: number; // orientation, en fractions de π
   lampLight: number; // intensité des lampadaires proches sur le sujet
+  ev: number; // éclairement de référence, EV à 100 ISO
+  kelvin: number; // température de couleur de la lumière
   labelKey: StringKey;
 }
 
@@ -36,6 +38,8 @@ export const DECORS: Record<DecorId, Decor> = {
     height: 1.6,
     rotation: 0,
     lampLight: 30,
+    ev: 4,
+    kelvin: 3000,
     labelKey: 'decor.place',
   },
   jour: {
@@ -43,6 +47,8 @@ export const DECORS: Record<DecorId, Decor> = {
     height: 1.6,
     rotation: 0.6,
     lampLight: 0,
+    ev: 11,
+    kelvin: 5200,
     labelKey: 'decor.jour',
   },
 };

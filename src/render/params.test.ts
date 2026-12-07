@@ -1,6 +1,29 @@
 import { describe, expect, test } from 'vitest';
 import { FF, blurMm, fieldOfView } from '../core/optics';
-import { MAX_BLUR, radiusFrac, sceneParams } from './params';
+import { BASE_EXPOSURE, DEFAULT_LOOK, DELTA_CLAMP, MAX_BLUR, lookParams, radiusFrac, sceneParams } from './params';
+
+describe('apparence du rendu', () => {
+  const blanc: [number, number, number] = [1, 1, 1];
+
+  test('écart nul : exposition de base, teinte neutre', () => {
+    expect(lookParams(0, blanc).exposure).toBe(BASE_EXPOSURE);
+    expect(DEFAULT_LOOK).toEqual({ exposure: BASE_EXPOSURE, tint: [1, 1, 1] });
+  });
+
+  test('+1 IL double l\'exposition', () => {
+    expect(lookParams(1, blanc).exposure).toBeCloseTo(2 * BASE_EXPOSURE, 9);
+  });
+
+  test('écart borné à ± DELTA_CLAMP', () => {
+    expect(DELTA_CLAMP).toBe(5);
+    expect(lookParams(9, blanc).exposure).toBe(lookParams(5, blanc).exposure);
+    expect(lookParams(-9, blanc).exposure).toBe(lookParams(-5, blanc).exposure);
+  });
+
+  test('teinte recopiée', () => {
+    expect(lookParams(0, [1.2, 1, 0.8]).tint).toEqual([1.2, 1, 0.8]);
+  });
+});
 
 describe('paramètres du flou', () => {
   test.each([

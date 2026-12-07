@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import type { SceneParams } from './params';
+import type { LookParams, SceneParams } from './params';
 import type { DecorId, SubjectId } from '../state/store';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
@@ -18,14 +18,13 @@ export interface SceneViewProps {
   decor: DecorId;
   // Pas de ratio ici : le cadre parent (SceneFrame) l'impose, le canevas suit sa taille
   params: SceneParams;
+  look: LookParams; // exposition et teinte du rendu
   subjectDist: number;
   onPickFocus?(distM: number): void;
   onCanvas?(c: HTMLCanvasElement | null): void;
   /** Le navigateur a retiré le contexte WebGL (mémoire GPU, pilote, trop de contextes). */
   onContextLost?(): void;
 }
-
-const EXPOSURE = 1.2; // exposition fixe, valeur retenue au prototype
 
 function Dof(props: DofParams) {
   const effect = useMemo(() => new PhysicalDofEffect(192), []);
@@ -93,7 +92,8 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
           invFocus={params.invFocus}
           blurK={params.blurK}
           searchRadius={params.searchRadius}
-          exposure={EXPOSURE}
+          exposure={p.look.exposure}
+          tint={p.look.tint}
         />
         <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>

@@ -181,6 +181,7 @@ export const strings: Record<StringKey, string> = {
   'filters.uv': 'UV',
   'filters.suggestNd': 'Suggested ND: {nd}',
   'viewfinder.toggle': 'Viewfinder',
+  'zone.toggle': 'Sharp zone',
   'viewfinder.label': 'Viewfinder of {col}',
   'viewfinder.sharp': 'sharp',
   'viewfinder.unsharp': 'blurred',

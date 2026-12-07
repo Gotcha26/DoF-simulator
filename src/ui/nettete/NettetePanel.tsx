@@ -166,6 +166,14 @@ export function NettetePanel(): JSX.Element {
       >
         {t('viewfinder.toggle')}
       </button>
+      <button
+        type="button"
+        className="nt-btn nt-zone-toggle"
+        aria-pressed={state.zone}
+        onClick={() => dispatch({ type: 'zone', value: !state.zone })}
+      >
+        {t('zone.toggle')}
+      </button>
       {narrow && (
         <div className="nt-scene-toggle" role="group" aria-label={t('nettete.sceneToggle')}>
           {scenes.map((sc) => (
@@ -198,6 +206,7 @@ export function NettetePanel(): JSX.Element {
             subjectDist={sc.subjectDist}
             onPickFocus={sc.pick}
             lens={sc.lens}
+            zone={state.zone ? { near: sc.col.near, far: sc.col.far } : null}
           />
         </Loupe>
         {state.viewfinder && (

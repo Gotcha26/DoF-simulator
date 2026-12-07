@@ -11,6 +11,7 @@ import { Vector2 } from 'three';
 import type { LookParams, SceneParams } from './params';
 import type { DecorId, SubjectId } from '../state/store';
 import type { LensChannel } from './lens-channel';
+import type { ZoneLimits } from './zone';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
@@ -34,6 +35,8 @@ export interface SceneViewProps {
   onPickFocus?(distM: number): void;
   /** Canal de la loupe : le rendu de loupe (monté dans la scène) s'y enregistre. */
   lens?: LensChannel;
+  /** Limites de la zone nette à marquer en vert fluo ; null ou absent : marquage coupé. */
+  zone?: ZoneLimits | null;
   /** Le navigateur a retiré le contexte WebGL (mémoire GPU, pilote, trop de contextes). */
   onContextLost?(): void;
 }

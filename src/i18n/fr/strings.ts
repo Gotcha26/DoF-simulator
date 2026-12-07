@@ -179,6 +179,7 @@ export const strings = {
   'filters.uv': 'UV',
   'filters.suggestNd': 'ND conseillé : {nd}',
   'viewfinder.toggle': 'Viseur',
+  'zone.toggle': 'Zone nette',
   'viewfinder.label': 'Viseur de {col}',
   'viewfinder.sharp': 'net',
   'viewfinder.unsharp': 'flou',

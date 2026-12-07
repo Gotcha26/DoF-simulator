@@ -13,8 +13,10 @@ import { NettetePanel } from './NettetePanel';
 // three.js et WebGL sont absents de jsdom : la vue 3D est remplacée
 // Un bouton par scène : il simule le clic dans l'image (distance renvoyée : 9 m depuis l'appareil de la scène)
 vi.mock('../../render/SceneView', () => ({
-  default: (props: { onPickFocus?: (d: number) => void }) => (
-    <button onClick={() => props.onPickFocus?.(9)}>pick-scene</button>
+  default: (props: { onPickFocus?: (d: number) => void; zone?: unknown }) => (
+    <button data-zone={JSON.stringify(props.zone ?? null)} onClick={() => props.onPickFocus?.(9)}>
+      pick-scene
+    </button>
   ),
 }));
 // Détection de WebGL : jsdom n'a pas de getContext (avertissement sur la console) ; le cadre affiche son message
@@ -342,6 +344,32 @@ test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bu
   expect(bouton).toHaveAttribute('aria-pressed', 'true');
   const groupes = screen.getAllByRole('group', { name: /Viseur de/ });
   expect(groupes.map((g) => g.getAttribute('aria-label'))).toEqual(['Viseur de A', 'Viseur de B']);
+});
+
+test('bouton Zone nette : coupé par défaut, bascule', async () => {
+  const user = monter();
+  const bouton = screen.getByRole('button', { name: t('zone.toggle') });
+  expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  await user.click(bouton);
+  expect(bouton).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Zone nette : chaque scène reçoit les limites de sa colonne', async () => {
+  const spy = vi.spyOn(support, 'webglAvailable').mockReturnValue(true);
+  try {
+    const user = monter();
+    const zones = async () => (await screen.findAllByText('pick-scene')).map((b) => b.getAttribute('data-zone'));
+    expect(await zones()).toEqual(['null', 'null']);
+    await user.click(screen.getByRole('button', { name: t('zone.toggle') }));
+    const r = derive(selectInput(initialState));
+    // JSON.stringify transforme Infinity en null
+    const attendu = (c: { near: number; far: number }) => ({ near: c.near, far: Number.isFinite(c.far) ? c.far : null });
+    const recues = (await zones()).map((z) => JSON.parse(z!));
+    expect(recues).toEqual([attendu(r.a), attendu(r.b)]);
+    expect(recues[0]).not.toEqual(recues[1]);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test('WebGL indisponible : le viseur est quand même rendu', async () => {

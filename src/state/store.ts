@@ -20,6 +20,7 @@ export interface AppState {
   decor: DecorId;
   expo: ExposureSettings;
   viewfinder: boolean;
+  zone: boolean;                // marquage vert fluo de la zone nette sur les scènes 3D
 }
 
 export type Action =
@@ -31,7 +32,8 @@ export type Action =
   | { type: 'scene'; subject?: SubjectId; decor?: DecorId }
   | { type: 'expo'; patch: Partial<ExposureSettings> }
   | { type: 'exposeCorrectly' }
-  | { type: 'viewfinder'; value: boolean };
+  | { type: 'viewfinder'; value: boolean }
+  | { type: 'zone'; value: boolean };
 
 const DIST_FLOOR = 0.3;
 
@@ -47,6 +49,7 @@ export const initialState: AppState = {
   decor: 'place',
   expo: DEFAULT_SETTINGS,
   viewfinder: false,
+  zone: false,
 };
 
 const clampRange = (v: number, [lo, hi]: [number, number]): number => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -111,6 +114,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, expo: { ...state.expo, shutter: 'auto', iso: 'auto' } };
     case 'viewfinder':
       return { ...state, viewfinder: action.value };
+    case 'zone':
+      return { ...state, zone: action.value };
     default: {
       const _exhaustive: never = action;
       return _exhaustive;

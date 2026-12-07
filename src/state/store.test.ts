@@ -132,6 +132,7 @@ describe('store : exposition et viseur', () => {
   test('état initial : expo = réglages par défaut, viseur éteint', () => {
     expect(initialState.expo).toEqual(DEFAULT_SETTINGS);
     expect(initialState.viewfinder).toBe(false);
+    expect(initialState.zone).toBe(false);
   });
 
   test('expo conserve la vitesse manuelle, l\'ISO reste auto', () => {
@@ -183,6 +184,12 @@ describe('store : exposition et viseur', () => {
     const ok = reducer(initialState, { type: 'expo', patch: { system: 'NTSC', fps: 60 } });
     expect(ok.expo.fps).toBe(60);
     expect(reducer(initialState, { type: 'expo', patch: { fps: 33 } }).expo.fps).toBe(25);
+  });
+
+  test('zone bascule', () => {
+    const on = reducer(initialState, { type: 'zone', value: true });
+    expect(on.zone).toBe(true);
+    expect(reducer(on, { type: 'zone', value: false }).zone).toBe(false);
   });
 
   test('viewfinder bascule', () => {

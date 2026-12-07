@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Poin
 import { DIST_STEPS, distToSlider, sliderToDist, type Column } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import './diagram.css';
-import { distAt, infX, shiftFor, xOf, zoneSpan } from './geometry';
+import { distAt, infX, shiftFor, xOf, xOfIn, zoneSpan, zoneSpanIn } from './geometry';
 
 // Le viewBox prend la largeur rendue du SVG (mesurée) : une unité = un pixel CSS, les textes gardent
 // leur taille réelle. Repli à 1000 sans ResizeObserver (jsdom) ou avant la première mesure.
@@ -174,11 +174,14 @@ export function ProfileDiagram(p: {
 
         {cols.map(({ id, col, label }, i) => {
           const y = ROW_Y[i];
-          const zone = zoneSpan(col, scaleW);
+          // Rangée B : abscisses ramenées dans le repère d'A avant écrêtage, puis décalées (cf. xOfIn)
+          const zone = id === 'b' ? zoneSpanIn(col, scaleW, k) : zoneSpan(col, scaleW);
+          const coneEnd = id === 'b' ? xInf + shift : xInf;
           const largeur = Math.max(zone.x2 - zone.x1, 1);
           // Cône de champ vertical : demi-hauteur proportionnelle à tan(v/2), bornée à la rangée
           const demi = Math.min(CONE_HALF_MAX, (Math.tan((finiOu(col.fov.v, 0) / 2) * (Math.PI / 180)) / CONE_TAN_FULL) * CONE_HALF_MAX);
-          const hyperX = xOf(finiOu(col.hyper, Infinity), scaleW);
+          const hyperD = finiOu(col.hyper, Infinity);
+          const hyperX = id === 'b' ? xOfIn(hyperD, scaleW, k) : xOf(hyperD, scaleW);
           const hyperText = `${t('diagram.hyperfocal')} ${fmt.fmtDist(col.hyper)}`;
           // Étiquette d'hyperfocale centrée sur son trait, mais gardée dans le cadre
           const demiTexte = labelW(hyperText) / 2;
@@ -192,7 +195,7 @@ export function ProfileDiagram(p: {
             <g key={id} className={`row row-${id}`} transform={id === 'b' ? `translate(${-shift} 0)` : undefined}>
               {/* Étiquette de colonne : compensée du décalage pour rester alignée sur celle d'A */}
               <text className="col-label" x={-leftMargin + 6 + decal} y={y - ROW_H / 2 + 16}>{label}</text>
-              <path className="cone" d={`M ${CAM_X} ${y} L ${xInf} ${y - demi} L ${xInf} ${y + demi} Z`} />
+              <path className="cone" d={`M ${CAM_X} ${y} L ${coneEnd} ${y - demi} L ${coneEnd} ${y + demi} Z`} />
               <g className="camera" role="img" aria-label={t('diagram.camera')}>
                 <title>{t('diagram.camera')}</title>
                 <rect x={CAM_X - 14} y={y - 9} width="22" height="18" rx="3" />

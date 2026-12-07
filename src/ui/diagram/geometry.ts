@@ -35,6 +35,21 @@ export function shiftFor(k: number, width: number): number {
   return (Math.log(k) / LOG_RANGE) * width * SCALE_SHARE;
 }
 
+/** Abscisse d'une distance de B dans le repère de sa rangée (translatée de -shiftFor) : la distance est
+    ramenée dans le repère d'A (÷ k) AVANT l'écrêtage de xOf, puis décalée ; après la translation de la
+    rangée, elle tombe à xOf(distM / k). Facteur invalide (≤ 0, NaN, infini) : traité comme 1. */
+export function xOfIn(distM: number, width: number, k: number): number {
+  const f = k > 0 && Number.isFinite(k) ? k : 1;
+  return xOf(distM / f, width) + shiftFor(f, width);
+}
+
+/** Étendue de la zone nette d'une colonne dans le repère décalé de la rangée B (facteur k). */
+export function zoneSpanIn(col: Column, width: number, k: number): { x1: number; x2: number; open: boolean } {
+  const near = Number.isNaN(col.near) ? D_MIN : col.near;
+  const far = Number.isNaN(col.far) ? Infinity : col.far;
+  return { x1: xOfIn(near, width, k), x2: xOfIn(far, width, k), open: !Number.isFinite(far) };
+}
+
 /** Étendue de la zone nette d'une colonne. */
 export function zoneSpan(col: Column, width: number): { x1: number; x2: number; open: boolean } {
   // Garde-fou : un near NaN est traité comme 0,3 m, un far NaN comme l'infini (aucun NaN en sortie)

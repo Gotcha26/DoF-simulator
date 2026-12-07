@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from '../../core/nettete';
-import { distAt, shiftFor, xOf, zoneSpan } from './geometry';
+import { distAt, infX, shiftFor, xOf, xOfIn, zoneSpan, zoneSpanIn } from './geometry';
 
 const col = (near: number, far: number): Column => ({ near, far }) as Column;
 
@@ -39,6 +39,23 @@ describe('geometry', () => {
     expect(shiftFor(-2, 1000)).toBe(0);
     expect(shiftFor(0.5, 1000)).toBeLessThan(0);
     expect(shiftFor(1.5, 1000)).toBeCloseTo(xOf(3, 1000) - xOf(2, 1000), 6);
+  });
+
+  it('xOfIn : ramène la distance dans le repère d’A avant écrêtage', () => {
+    const k = 1.53;
+    for (const d of [3, 30]) expect(xOfIn(k * d, 1000, k)).toBeCloseTo(xOf(d, 1000) + shiftFor(k, 1000), 6);
+    expect(xOfIn(Infinity, 1000, k)).toBeCloseTo(infX(1000) + shiftFor(k, 1000), 6);
+    // k·d > 100 m (137,7 m) : pas d'écrêtage prématuré dans le repère de B
+    expect(xOfIn(90 * k, 1000, k)).toBeCloseTo(xOf(90, 1000) + shiftFor(k, 1000), 6);
+    expect(xOfIn(5, 1000, NaN)).toBeCloseTo(xOf(5, 1000), 6);
+  });
+
+  it('zoneSpanIn : zone ouverte de B jusqu’au bord ∞ décalé', () => {
+    const k = 1.53;
+    const z = zoneSpanIn(col(2, Infinity), 1000, k);
+    expect(z.open).toBe(true);
+    expect(z.x2).toBeCloseTo(infX(1000) + shiftFor(k, 1000), 6);
+    expect(z.x1).toBeCloseTo(xOf(2 / k, 1000) + shiftFor(k, 1000), 6);
   });
 
   it('zoneSpan : zone ouverte sans NaN', () => {

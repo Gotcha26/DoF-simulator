@@ -96,19 +96,55 @@ describe('ProfileDiagram', () => {
         <ProfileDiagram a={col()} b={col()} subjectDist={3} onDist={() => {}} />
       </I18nProvider>,
     );
-    expect(container.querySelector('g.row-b')!.getAttribute('transform') ?? 'translate(0 0)').toMatch(/^translate\(-?0 0\)$/);
+    expect(container.querySelector('g.row-b')!.getAttribute('transform')).toBe('translate(0 0)');
   });
 
-  it('recul extrême (k = 9) : l’appareil B reste à une abscisse ≥ 0 dans le SVG', () => {
+  it('recul extrême (k = 9) : l’appareil B reste à une abscisse ≥ 0 et à gauche de l’appareil A', () => {
     const { container } = render(
       <I18nProvider>
         <ProfileDiagram a={col()} b={col()} subjectDist={3} distFactor={9} onDist={() => {}} />
       </I18nProvider>,
     );
-    const leftMargin = 60 + shiftFor(9, 1000 - 60 - 6);
-    const shift = shiftFor(9, 1000 - leftMargin - 6);
-    expect(container.querySelector('svg > g')!.getAttribute('transform')).toBe(`translate(${leftMargin} 0)`);
-    expect(leftMargin - 60 / 2 - 14 - shift).toBeGreaterThanOrEqual(0);
+    const tx = (el: Element | null) => Number(/translate\((-?[\d.e+-]+) 0\)/.exec(el!.getAttribute('transform')!)![1]);
+    const leftMargin = tx(container.querySelector('svg > g'));
+    const shiftB = tx(container.querySelector('g.row-b'));
+    const camX = (row: 'a' | 'b') => Number(container.querySelector(`.row-${row} .camera rect`)!.getAttribute('x'));
+    const absA = leftMargin + camX('a');
+    const absB = leftMargin + shiftB + camX('b');
+    expect(shiftB).toBeLessThan(0);
+    expect(absB).toBeGreaterThanOrEqual(0);
+    expect(absB).toBeLessThan(absA);
+  });
+
+  it('mode cadrage : le repère du sujet reste dans la zone nette de B (3 m, 30 m, ∞), zone de B finissant comme celle d’A', () => {
+    for (const dist of [3, 30, Infinity]) {
+      const r = derive({
+        dist,
+        mode: 'cadrage',
+        a: { sensor: SENSORS.ff, fEq: 50, N: 1.8 },
+        b: { sensor: SENSORS.apsc, fEq: 50, N: 1.8 },
+      });
+      const { container, unmount } = render(
+        <I18nProvider>
+          <ProfileDiagram a={r.a} b={r.b} subjectDist={dist} distFactor={r.distFactor} onDist={() => {}} />
+        </I18nProvider>,
+      );
+      const shiftB = -Number(/translate\((-?[\d.e+-]+) 0\)/.exec(container.querySelector('g.row-b')!.getAttribute('transform')!)![1]);
+      const marker = Number(container.querySelector('line[data-marker="a"]')!.getAttribute('x1'));
+      const rb = container.querySelector('rect.sharp[data-col="b"]')!;
+      const x1 = Number(rb.getAttribute('x'));
+      const w = Number(rb.getAttribute('width'));
+      expect(marker).toBeGreaterThanOrEqual(x1 - shiftB - 1e-6);
+      expect(marker).toBeLessThanOrEqual(x1 + w - shiftB + 1e-6);
+      // Même cadrage : la zone de B, remise dans le repère d'A, finit au même endroit que celle d'A
+      // (à 30 m, far de B ≈ 122 m > 100 m : sans la correction elle serait écrêtée et plus courte)
+      const ra = container.querySelector('rect.sharp[data-col="a"]')!;
+      const endA = Number(ra.getAttribute('x')) + Number(ra.getAttribute('width'));
+      expect(x1 + w - shiftB).toBeCloseTo(endA, 0);
+      expect(rb.getAttribute('data-open')).toBe(ra.getAttribute('data-open'));
+      if (dist === Infinity) expect(rb.getAttribute('data-open')).toBe('true');
+      unmount();
+    }
   });
 
   it('seul le bouton principal du pointeur déplace le sujet', () => {

@@ -3,8 +3,8 @@
    puis tonalité AgX. Chargée à la demande par SceneFrame (jamais
    importée directement par les tests : WebGL est absent de jsdom).
    ===================================================================== */
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
+import { Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { Vector2 } from 'three';
@@ -128,6 +128,35 @@ function RedrawOnResize() {
   return null;
 }
 
+/**
+ * Redemande une image quand la scène redevient dessinable après un chargement. Pendant qu'un nouveau
+ * sujet ou décor se charge, react-three-fiber masque tous les objets de la scène (visible = false) ; il
+ * les rend visibles à la fin sans demander d'image, et les images dessinées entre-temps l'ont été scène
+ * masquée : en rendu à la demande, l'écran restait noir jusqu'au réglage suivant. À chaque changement de
+ * sujet ou de décor, on surveille les objets de premier niveau à chaque rafraîchissement d'écran, sans rien
+ * dessiner, et l'on demande deux images dès qu'ils sont tous visibles (au plus tard après 15 s).
+ */
+function useRedrawAfterLoad(store: RefObject<RootState | null>, key: string) {
+  useEffect(() => {
+    const debut = performance.now();
+    let vuMasque = false;
+    let id = requestAnimationFrame(function guetter() {
+      const st = store.current;
+      const ecoule = performance.now() - debut;
+      const visibles = !!st && st.scene.children.every((c) => c.visible);
+      if (st && !visibles) vuMasque = true;
+      // sujet déjà en mémoire : rien n'est masqué, on redessine après un court délai par précaution
+      if (st && ((visibles && (vuMasque || ecoule > 300)) || ecoule > 15000)) {
+        st.invalidate();
+        id = requestAnimationFrame(() => st.invalidate());
+        return;
+      }
+      id = requestAnimationFrame(guetter);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [store, key]);
+}
+
 /** Écoute la perte du contexte WebGL sur le canevas et la signale au parent. */
 function ContextLossReporter({ onContextLost }: { onContextLost?(): void }) {
   const canvas = useThree((s) => s.gl.domElement);
@@ -145,8 +174,13 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
   const { params } = p;
   // distance de rendu : l'appareil se place à cette distance devant le sujet, fixe dans le monde
   const distance = renderDistance(p.subject, p.subjectDist);
+  const store = useRef<RootState | null>(null);
+  useRedrawAfterLoad(store, `${p.subject}|${p.decor}`);
   return (
     <Canvas
+      onCreated={(state) => {
+        store.current = state;
+      }}
       frameloop="demand"
       dpr={[1, 2]} // densité plafonnée à 2 × l'écran (1,5 avant) : netteté de la loupe, coût GPU à juger (2026-12-07)
       // En absolu dans le cadre (.scene-frame, position: relative), à la taille mesurée par le cadre, en pixels :

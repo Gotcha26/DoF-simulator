@@ -3,12 +3,33 @@
    charge la vue à la demande (three.js dans un fragment séparé) et
    affiche un message en cas d'absence de WebGL, de chargement ou d'échec.
    ===================================================================== */
-import { Component, Suspense, lazy, useCallback, useState, type JSX, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useLayoutEffect, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 import { useI18n } from '../i18n';
-import type { SceneViewProps } from './SceneView';
+import type { FrameSize, SceneViewProps } from './SceneView';
 import * as support from './support';
 
 const SceneView = lazy(() => import('./SceneView'));
+
+/**
+ * Taille rendue du cadre, suivie par ResizeObserver ; null sans ResizeObserver (jsdom) ou avant la première mesure.
+ * Le cadre mesure lui-même sa taille et l'impose en pixels à la vue 3D : la mesure automatique de react-three-fiber
+ * se faisait parfois avant que la rangée partagée de la disposition large ne soit posée (Firefox), sans notification
+ * ensuite, et le canevas de B gardait la hauteur de A.
+ */
+function useFrameSize(ref: RefObject<HTMLDivElement | null>): FrameSize | null {
+  const [size, setSize] = useState<FrameSize | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (r && r.width > 0 && r.height > 0) setSize({ w: r.width, h: r.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
 
 function Message({ children }: { children: ReactNode }) {
   return (
@@ -62,6 +83,8 @@ export function SceneFrame({
   // contexte WebGL retiré par le navigateur : définitif jusqu'au rechargement de la page
   const [lost, setLost] = useState(false);
   const onContextLost = useCallback(() => setLost(true), []);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const size = useFrameSize(frameRef);
   let content: ReactNode;
   if (!webgl) content = <Message>{t('render.unavailable')}</Message>;
   else if (lost) content = <Message>{t('render.contextLost')}</Message>;
@@ -69,14 +92,14 @@ export function SceneFrame({
     content = (
       <SceneErrorBoundary resetKey={`${view.subject}-${view.decor}`} fallback={<Message>{t('render.assetsError')}</Message>}>
         <Suspense fallback={<Message>{t('render.loading')}</Message>}>
-          <SceneView {...view} onContextLost={onContextLost} />
+          <SceneView {...view} size={size} onContextLost={onContextLost} />
         </Suspense>
       </SceneErrorBoundary>
     );
   }
   return (
     // le ratio est celui du capteur : c'est le cadre qui l'impose, le canevas en suit la taille
-    <div className="scene-frame" role="group" aria-label={label} style={{ aspectRatio: String(aspect) }}>
+    <div ref={frameRef} className="scene-frame" role="group" aria-label={label} style={{ aspectRatio: String(aspect) }}>
       {content}
     </div>
   );

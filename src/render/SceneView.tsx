@@ -4,20 +4,29 @@
    importée directement par les tests : WebGL est absent de jsdom).
    ===================================================================== */
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
+import { Vector2 } from 'three';
 import type { LookParams, SceneParams } from './params';
 import type { DecorId, SubjectId } from '../state/store';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
 
+/** Taille rendue du cadre, en px CSS, mesurée par SceneFrame. */
+export interface FrameSize {
+  w: number;
+  h: number;
+}
+
 export interface SceneViewProps {
   subject: SubjectId;
   decor: DecorId;
-  // Pas de ratio ici : le cadre parent (SceneFrame) l'impose, le canevas suit sa taille
+  // Pas de ratio ici : le cadre parent (SceneFrame) l'impose et transmet sa taille mesurée ; le canevas la suit
   params: SceneParams;
+  /** Taille du cadre en px ; null avant la première mesure ou sans ResizeObserver (repli : 100 % du cadre). */
+  size?: FrameSize | null;
   look: LookParams; // exposition et teinte du rendu
   subjectDist: number;
   onPickFocus?(distM: number): void;
@@ -42,6 +51,32 @@ function Dof(props: DofParams) {
       <primitive object={smooth} dispose={null} />
     </>
   );
+}
+
+/**
+ * Impose au moteur la taille mesurée par le cadre. La mesure automatique de react-three-fiber donnait
+ * la même taille aux deux canevas de la disposition large (celle de A à B dans Firefox, celle de B à A
+ * dans Chromium) ; on corrige après chaque rendu, seulement si la taille du moteur diverge.
+ */
+function SizeSync({ size }: { size: FrameSize | null | undefined }) {
+  const setSize = useThree((s) => s.setSize);
+  const get = useThree((s) => s.get);
+  const mesure = useMemo(() => new Vector2(), []);
+  useLayoutEffect(() => {
+    if (!size) return;
+    const s = get().size;
+    if (Math.abs(s.width - size.w) > 0.5 || Math.abs(s.height - size.h) > 0.5) setSize(size.w, size.h);
+  });
+  // Le compositeur d'effets (@react-three/postprocessing 3.x) mesure le rendu dans un Vector2 partagé
+  // entre toutes ses instances : à sa création, il peut redimensionner ce canevas à la taille de l'autre
+  // scène, sans passer par l'état (qui reste juste). On remet le canevas à la taille du cadre avant son
+  // passage (priorité 0, la sienne est 1) ; il réajuste alors ses tampons sur la bonne taille.
+  useFrame(({ gl }) => {
+    if (!size) return;
+    gl.getSize(mesure);
+    if (Math.abs(mesure.x - size.w) > 0.5 || Math.abs(mesure.y - size.h) > 0.5) gl.setSize(size.w, size.h, true);
+  });
+  return null;
 }
 
 /** Transmet le canevas WebGL au parent (loupe), puis null au démontage. */
@@ -75,12 +110,14 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
     <Canvas
       frameloop="demand"
       dpr={[1, 2]} // densité plafonnée à 2 × l'écran (1,5 avant) : netteté de la loupe, coût GPU à juger (2026-12-07)
-      // En absolu dans le cadre (.scene-frame, position: relative) : la taille mesurée est celle du cadre
-      // en aspect-ratio, pas celle d'une rangée de grille partagée (disposition large, selon le navigateur)
-      style={{ position: 'absolute', inset: 0 }}
+      // En absolu dans le cadre (.scene-frame, position: relative), à la taille mesurée par le cadre, en pixels :
+      // react-three-fiber observe ce conteneur, et un changement de style est toujours notifié, alors qu'un
+      // changement venu de la rangée partagée de la disposition large ne l'était pas dans Firefox.
+      style={{ position: 'absolute', top: 0, left: 0, width: p.size ? p.size.w : '100%', height: p.size ? p.size.h : '100%' }}
       gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
       camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
     >
+      <SizeSync size={p.size} />
       <CanvasReporter onCanvas={p.onCanvas} />
       <ContextLossReporter onContextLost={p.onContextLost} />
       <CameraRig fovDeg={params.fovDeg} />

@@ -11,6 +11,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'tete', labelKey: 'subject.tete', minDist: 0.4 },
   { id: 'echiquier', labelKey: 'subject.echiquier', minDist: 0.5 },
   { id: 'washington', labelKey: 'subject.washington', minDist: 0.5 },
+  { id: 'houdon', labelKey: 'subject.houdon', minDist: 0.4 },
   { id: 'portrait', labelKey: 'subject.portrait', minDist: 0.4 },
 ];
 
@@ -93,6 +94,12 @@ export const CREDITS: {
     author: 'Smithsonian Institution (National Portrait Gallery)',
     licence: 'CC0',
     url: 'https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71',
+  },
+  {
+    name: 'George Washington (NPG.78.1), Jean-Antoine Houdon',
+    author: 'Smithsonian Institution (National Portrait Gallery)',
+    licence: 'CC0',
+    url: 'https://3d.si.edu/object/3d/george-washington:ff28cb3a-ad00-43b3-a928-fa61ab0a288f',
   },
   {
     name: 'Photogrammetry Headscan - Jon Tojek - 2022',

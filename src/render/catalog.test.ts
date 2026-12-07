@@ -15,6 +15,22 @@ describe('sujets détaillés', () => {
     expect(c!.url).toBe('https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71');
   });
 
+  test('Washington (Houdon) : sujet déclaré, libellé et crédit CC0', () => {
+    const s = SUBJECTS.find((x) => x.id === 'houdon');
+    expect(s).toBeDefined();
+    expect(s!.labelKey).toBe('subject.houdon');
+    expect(s!.minDist).toBeGreaterThanOrEqual(0.4);
+    expect(fr['subject.houdon']).toBe('Buste de Washington (Houdon)');
+    expect(en['subject.houdon']).toBe('Washington bust (Houdon)');
+    expect(fr['subject.washington']).toBe('Buste à l\'antique (Ceracchi)');
+    expect(en['subject.washington']).toBe('Antique-style bust (Ceracchi)');
+    const c = CREDITS.find((x) => x.name === 'George Washington (NPG.78.1), Jean-Antoine Houdon');
+    expect(c).toBeDefined();
+    expect(c!.author).toBe('Smithsonian Institution (National Portrait Gallery)');
+    expect(c!.licence).toBe('CC0');
+    expect(c!.url).toBe('https://3d.si.edu/object/3d/george-washington:ff28cb3a-ad00-43b3-a928-fa61ab0a288f');
+  });
+
   test('Portrait : sujet déclaré, libellé et crédit CC BY 4.0', () => {
     const s = SUBJECTS.find((x) => x.id === 'portrait');
     expect(s).toBeDefined();

@@ -7,7 +7,7 @@ import { QUICK_PRESETS } from '../core/quick-presets';
 import { DEFAULT_SETTINGS, EV_RANGE, KELVIN_RANGE, type ExposureSettings } from '../core/exposure-model';
 import { VIDEO_SYSTEMS } from '../core/exposure';
 
-export type SubjectId = 'buste' | 'tete' | 'echiquier' | 'washington' | 'portrait';
+export type SubjectId = 'buste' | 'tete' | 'echiquier' | 'washington' | 'houdon' | 'portrait';
 export type DecorId = 'place' | 'jour';
 
 export interface AppState {

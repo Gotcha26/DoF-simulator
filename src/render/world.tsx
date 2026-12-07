@@ -160,6 +160,35 @@ function Washington() {
   );
 }
 
+// Buste de George Washington par Houdon (Smithsonian, NPG.78.1), servi tel quel, piédouche
+// d'origine compris : le fichier est déjà en mètres (0,547 m de haut), Y vers le haut, visage face à
+// l'appareil. La mise au point se fait sur l'œil le plus proche (à gauche de l'image, ≈ 2,4 cm plus
+// près que l'autre) : son iris est à 0,435 m au-dessus du bas du piédouche, et 5 cm devant le point à
+// 30 % de la profondeur (mesuré au clic : 0,9497 m pour un buste calé à 1 m). Le buste recule d'autant
+// pour que cet œil soit en z = 0 (clic sur l'iris : 0,999 à 1 m). Le support se pose sous le
+// piédouche, dont l'empreinte (≈ 16 cm de côté) est centrée en HOUDON_FOOT dans le fichier.
+const HOUDON_EYE_HEIGHT = 0.435;
+const HOUDON_EYE_AHEAD = 0.05;
+const HOUDON_FOOT = { x: 0.0177, z: 0.0033 };
+
+function Houdon() {
+  const { scene } = useGLTF(`${A}houdon/NPG_78_1-GeorgeWashington-150k-4096_std.glb`);
+  const { object, foot } = useMemo(() => {
+    const n = normalize(scene, null, 0.3);
+    const shift = n.object.children[0].position;
+    return { object: n.object, foot: { x: HOUDON_FOOT.x + shift.x, z: HOUDON_FOOT.z + shift.z } };
+  }, [scene]);
+  const top = EYE - HOUDON_EYE_HEIGHT;
+  return (
+    <group position={[0, 0, -HOUDON_EYE_AHEAD]}>
+      <group position={[foot.x, 0, foot.z]}>
+        <Pedestal top={top} radius={0.085} />
+      </group>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
 // Portrait scanné de Jon Tojek (tête, cou et naissance des épaules), préparé par
 // scripts/prepare-portrait.mjs : le nœud racine du fichier le redresse et le met à l'échelle
 // (taille réelle, ≈ 0,44 m), visage face à l'appareil, tête droite. La mise au point se fait sur
@@ -187,6 +216,7 @@ const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   tete: Tete,
   echiquier: Echiquier,
   washington: Washington,
+  houdon: Houdon,
   portrait: Portrait,
 };
 

@@ -143,7 +143,7 @@ Prérequis : Node.js récent (développé avec Node 24 et npm 11).
 
 ```sh
 npm install
-npm run assets   # télécharge les modèles 3D et les panoramas (≈ 80 Mo) dans public/assets/
+npm run assets   # télécharge les modèles 3D et les panoramas (≈ 89 Mo) dans public/assets/
 npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
@@ -249,8 +249,8 @@ démarche).
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Les ressources 3D (modèles et panoramas) pèsent environ 95 Mo au total
-  (80 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé).
+- Les ressources 3D (modèles et panoramas) pèsent environ 104 Mo au total
+  (89 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé).
 
 ## Structure du projet
 
@@ -288,7 +288,14 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   attribution obligatoire.
 - [George Washington Bust (NPG.70.4)](https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71),
   Smithsonian Institution (National Portrait Gallery) : licence CC0, fichier
-  servi tel quel (socle d’origine et textures compris).
+  servi tel quel (socle d’origine et textures compris). Washington représenté
+  en empereur romain : copie en marbre vers 1819, attribuée à Massimiliano
+  Ravenna, d’après l’original de Giuseppe Ceracchi (1792). Sujet « Buste à
+  l’antique (Ceracchi) ».
+- [George Washington (NPG.78.1), Jean-Antoine Houdon](https://3d.si.edu/object/3d/george-washington:ff28cb3a-ad00-43b3-a928-fa61ab0a288f),
+  plâtre vers 1786, Smithsonian Institution (National Portrait Gallery) :
+  licence CC0, fichier servi tel quel (piédouche d’origine et textures
+  compris). Sujet « Buste de Washington (Houdon) ».
 - "Photogrammetry Headscan - Jon Tojek - 2022" (https://skfb.ly/owxt7) by
   tojek_vfx is licensed under Creative Commons Attribution
   (http://creativecommons.org/licenses/by/4.0/). Licence

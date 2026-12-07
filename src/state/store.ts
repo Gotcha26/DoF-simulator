@@ -38,11 +38,11 @@ const DIST_FLOOR = 0.3;
 const colA: ColState = { cameraId: null, lensId: null, sensorId: 'ff', custom: { w: 36, h: 24 }, fEq: 50, N: 2.8 };
 
 export const initialState: AppState = {
-  dist: 3,
+  dist: 1,
   subjectDist: null,
-  mode: 'equiv',
+  mode: 'cadrage',
   a: colA,
-  b: { ...colA, custom: { ...colA.custom }, sensorId: 'apsc' },
+  b: { ...colA, custom: { ...colA.custom }, sensorId: 'm43' },
   subject: 'buste',
   decor: 'place',
   expo: DEFAULT_SETTINGS,

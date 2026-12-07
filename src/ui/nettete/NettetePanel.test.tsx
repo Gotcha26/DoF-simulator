@@ -46,6 +46,13 @@ const valeur = (col: 'a' | 'b', key: Parameters<typeof t>[0]) =>
 const curseur = (col: 'a' | 'b', key: 'nettete.focal' | 'nettete.aperture') =>
   within(reglages(col)).getByRole('slider', { name: t(key) });
 
+// Ancien état par défaut, désormais à construire : mode équivalent, B sur capteur APS-C (A reste plein format)
+const etatEquivApsc = { ...initialState, mode: 'equiv' as const, b: { ...initialState.b, sensorId: 'apsc' } };
+async function passerEnEquivApsc(user: ReturnType<typeof userEvent.setup>) {
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
+  await user.selectOptions(within(reglages('b')).getByRole('combobox', { name: t('gear.sensor') }), 'apsc');
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -65,8 +72,9 @@ test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hype
   }
 });
 
-test('mode équivalent : les curseurs de B sont désactivés', () => {
-  monter();
+test('mode équivalent : les curseurs de B sont désactivés', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   expect(screen.getByRole('combobox', { name: t('nettete.mode.label') })).toHaveValue('equiv');
   expect(curseur('b', 'nettete.focal')).toBeDisabled();
   expect(curseur('b', 'nettete.aperture')).toBeDisabled();
@@ -112,11 +120,12 @@ test('badge de diffraction à f/22 sur plein format', () => {
   expect(within(cartes('a')).getByText(t('nettete.badge.diffraction'))).toBeInTheDocument();
 });
 
-test('ouverture équivalente sous f/1 : avertissement belowF1', () => {
-  monter();
+test('ouverture équivalente sous f/1 : avertissement belowF1', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   // A plein format à f/1,4 : B (APS-C, mode équivalent) devrait ouvrir à f/0,92
   fireEvent.change(curseur('a', 'nettete.aperture'), { target: { value: '3' } });
-  const r = derive(selectInput({ ...initialState, a: { ...initialState.a, N: Math.pow(2, 3 / 6) } }));
+  const r = derive(selectInput({ ...etatEquivApsc, a: { ...etatEquivApsc.a, N: Math.pow(2, 3 / 6) } }));
   expect(r.b.belowF1).toBe(true);
   expect(within(cartes('b')).getByText(norm(s.belowF1(r.b.N)))).toBeInTheDocument();
   expect(within(cartes('a')).queryByText(norm(s.belowF1(r.a.N)))).not.toBeInTheDocument();
@@ -276,6 +285,7 @@ test('objectif de B dépassé en mode équivalent : badge hors de portée', asyn
   const cam = CAMERAS.find((c) => c.id === 'sony-a6700')!;
   const lens = lensesForCamera(cam).find((l) => l.name === 'E 16-55mm F2.8 G')!;
   const g = within(reglages('b'));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
   expect(within(cartes('b')).queryByText(t('nettete.badge.outOfLens'))).not.toBeInTheDocument();
   await user.selectOptions(g.getByRole('combobox', { name: t('gear.brand') }), cam.brand);
   await user.selectOptions(g.getByRole('combobox', { name: t('gear.camera') }), cam.id);
@@ -292,12 +302,22 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   monter();
   const r = derive(selectInput(initialState));
   expect(screen.getByText(norm(s.read(r.a, r.b, initialState.mode)))).toBeInTheDocument();
-  // En mode équivalent, la phrase d'exposition est ajoutée à celle de comparaison
   expect(norm(document.querySelector('.nt-compare')!.textContent ?? '')).toContain(norm(s.compare(r.a, r.b, initialState.mode)));
 });
 
-test('carte « Écart d\'exposition » : A à 0 IL, B en surexposition (f/1,9 réel)', () => {
+test('carte « Écart d\'exposition » : A et B à 0 IL en même cadrage, mêmes réglages, sans badge', () => {
   monter();
+  for (const col of ['a', 'b'] as const) {
+    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
+    expect(valeur(col, 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+    expect(within(cartes(col)).queryByText(t('expo.over'))).not.toBeInTheDocument();
+    expect(within(cartes(col)).queryByText(t('expo.under'))).not.toBeInTheDocument();
+  }
+});
+
+test('carte « Écart d\'exposition » : A à 0 IL, B (APS-C, mode équivalent) en surexposition (f/1,9 réel)', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   for (const col of ['a', 'b'] as const) {
     expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
   }
@@ -349,8 +369,9 @@ test('changer de décor après un décalage d\'EV remet le curseur EV à la vale
   expect(ev()).toHaveValue(String(DECORS.jour.ev));
 });
 
-test('mode équivalent : la phrase de comparaison précise « pas pour l\'exposition »', () => {
-  monter();
+test('mode équivalent : la phrase de comparaison précise « pas pour l\'exposition »', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   expect(document.querySelector('.nt-compare')!.textContent).toContain('pas pour l\'exposition');
 });
 

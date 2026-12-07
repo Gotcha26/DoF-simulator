@@ -9,17 +9,27 @@ import { DEFAULT_SETTINGS } from '../core/exposure-model';
 import { initialState, reducer, selectInput, type AppState } from './store';
 
 describe('store', () => {
+  test('état initial : 1 m, mode cadrage, A plein format 50 mm f/2,8, B Micro 4/3', () => {
+    expect(initialState.dist).toBe(1);
+    expect(initialState.mode).toBe('cadrage');
+    expect(initialState.a.sensorId).toBe('ff');
+    expect(initialState.a.fEq).toBe(50);
+    expect(initialState.a.N).toBe(2.8);
+    expect(initialState.b.sensorId).toBe('m43');
+    expect(derive(selectInput(initialState)).distFactor).toBeCloseTo(2, 1);
+  });
+
   test('focusAt fige le sujet à l\'ancienne distance', () => {
     const s = reducer(initialState, { type: 'focusAt', value: 8 });
     expect(s.dist).toBe(8);
-    expect(s.subjectDist).toBe(3);
+    expect(s.subjectDist).toBe(initialState.dist);
   });
 
   test('focusAt conserve un sujet déjà figé', () => {
     const s1 = reducer(initialState, { type: 'focusAt', value: 8 });
     const s2 = reducer(s1, { type: 'focusAt', value: 12 });
     expect(s2.dist).toBe(12);
-    expect(s2.subjectDist).toBe(3);
+    expect(s2.subjectDist).toBe(initialState.dist);
   });
 
   test('dist rattache le sujet', () => {

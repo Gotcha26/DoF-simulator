@@ -1,0 +1,168 @@
+import { describe, expect, test } from 'vitest';
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_SHUTTER,
+  EXPOSURE_TOL,
+  deriveExposure,
+  effectiveShutter,
+  filterStops,
+  judge,
+  type ExposureDerived,
+  type ExposureInput,
+} from './exposure-model';
+import { cameraEV } from './exposure';
+
+const base: ExposureInput = { settings: DEFAULT_SETTINGS, decorEv: 11, decorKelvin: 5200, NA: 2.8, NB: 4.2 };
+
+describe('deriveExposure', () => {
+  test('tout en auto : A exposé exactement (Δ = 0), B à f/4,2 reçoit ≈ 1,17 IL de moins', () => {
+    // EV 9 : l'ISO auto (≈ 192) n'est pas borné, la vitesse reste à DEFAULT_SHUTTER
+    // (à EV 11 et f/2,8, 1/125 s exigerait un ISO < 100 : la vitesse prend le relais)
+    const d = deriveExposure({ ...base, decorEv: 9 });
+    expect(d.a.delta).toBeCloseTo(0, 9);
+    expect(d.shutter).toBe(DEFAULT_SHUTTER);
+    expect(d.b.delta).toBeCloseTo(-2 * Math.log2(4.2 / 2.8), 6);
+    expect(d.b.verdict).toBe('under');
+  });
+
+  test('nuit EV 4 à f/16 : ISO sature à 25 600, la vitesse auto prend le relais, Δ(A) = 0', () => {
+    const d = deriveExposure({ ...base, decorEv: 4, NA: 16, NB: 16 });
+    expect(d.iso).toBe(25600);
+    expect(d.shutter).toBeGreaterThan(DEFAULT_SHUTTER);
+    expect(d.shutter).toBeLessThanOrEqual(30);
+    expect(d.shutter).toBeCloseTo(1 / 16, 9);
+    expect(d.a.delta).toBeCloseTo(0, 9);
+  });
+
+  test('vitesse manuelle 1/1000 s, ISO auto : ISO monte, Δ(A) = 0', () => {
+    const d = deriveExposure({ ...base, settings: { ...DEFAULT_SETTINGS, shutter: 1 / 1000 } });
+    expect(d.shutter).toBe(1 / 1000);
+    expect(d.shutterAuto).toBe(false);
+    expect(d.isoAuto).toBe(true);
+    expect(d.iso).toBeGreaterThan(100);
+    expect(d.iso).toBeCloseTo(100 * Math.pow(2, cameraEV(2.8, 1 / 1000, 100) - 11), 6);
+    expect(d.a.delta).toBeCloseTo(0, 9);
+  });
+
+  test('vitesse et ISO manuels : Δ(A) = effEv − cameraEV, verdict selon EXPOSURE_TOL', () => {
+    const settings = { ...DEFAULT_SETTINGS, shutter: 1 / 250, iso: 400 };
+    const d = deriveExposure({ ...base, settings });
+    expect(d.shutterAuto).toBe(false);
+    expect(d.isoAuto).toBe(false);
+    expect(d.a.delta).toBeCloseTo(11 - cameraEV(2.8, 1 / 250, 400), 9);
+    expect(d.a.delta).toBeCloseTo(2.06, 2);
+    expect(d.a.verdict).toBe('over');
+    // ISO 100 à 1/1000 : nettement sous-exposé
+    const sous = deriveExposure({ ...base, settings: { ...settings, shutter: 1 / 1000, iso: 100 } });
+    expect(sous.a.delta).toBeCloseTo(-1.94, 2);
+    expect(sous.a.verdict).toBe('under');
+    // un filtre de 3 IL sur un réglage juste : sous-exposé
+    const juste = { ...DEFAULT_SETTINGS, shutter: 1 / 125, iso: 100 };
+    const reglé = deriveExposure({ ...base, decorEv: cameraEV(2.8, 1 / 125, 100), settings: juste });
+    expect(reglé.a.verdict).toBe('ok');
+    const filtré = deriveExposure({
+      ...base,
+      decorEv: cameraEV(2.8, 1 / 125, 100),
+      settings: { ...juste, nd: 'ND8' },
+    });
+    expect(filtré.filterStops).toBe(3);
+    expect(filtré.a.delta).toBeCloseTo(-3, 9);
+    expect(filtré.a.verdict).toBe('under');
+  });
+
+  test('vidéo : vitesse auto = 180° (PAL 25 → 1/50)', () => {
+    expect(deriveExposure({ ...base, settings: { ...DEFAULT_SETTINGS, mode: 'video' } }).shutter).toBe(1 / 50);
+  });
+
+  test('vidéo en plein jour EV 15 à f/2 : ISO borné à 100, surexposé, ND conseillé', () => {
+    const d = deriveExposure({
+      ...base,
+      decorEv: 15,
+      NA: 2,
+      NB: 2,
+      settings: { ...DEFAULT_SETTINGS, mode: 'video' },
+    });
+    expect(d.iso).toBe(100);
+    expect(d.a.verdict).toBe('over');
+    expect(d.a.delta).toBeCloseTo(15 - cameraEV(2, 1 / 50, 100), 9);
+    expect(d.a.delta).toBeCloseTo(7.36, 1);
+    // Δ ≈ 7,36 IL : pickNd retient le plus petit ND d'au moins Δ − 0,15 → ND256 (ND128 = 7 IL ne suffit pas)
+    expect(d.ndSuggestion).toBe('ND256');
+  });
+
+  test('à EV 11 et f/2,8 en auto, 1/125 s exigerait un ISO < 100 : la vitesse auto s\'accélère, Δ(A) = 0', () => {
+    const d = deriveExposure(base);
+    expect(d.iso).toBe(100);
+    expect(d.shutter).toBeCloseTo(2.8 * 2.8 / 2048, 9);
+    expect(d.a.delta).toBeCloseTo(0, 9);
+  });
+
+  test('pas de ND conseillé en photo, ni en vidéo bien exposée', () => {
+    expect(deriveExposure({ ...base, decorEv: 16, NA: 1.4, NB: 1.4 }).ndSuggestion).toBeNull();
+    const v = deriveExposure({ ...base, decorEv: 8, settings: { ...DEFAULT_SETTINGS, mode: 'video' } });
+    expect(v.a.delta).toBeCloseTo(0, 9);
+    expect(v.ndSuggestion).toBeNull();
+  });
+
+  test('flickerSafe : null en photo ; vrai pour 1/50 PAL', () => {
+    expect(deriveExposure(base).flickerSafe).toBeNull();
+    const v = deriveExposure({ ...base, settings: { ...DEFAULT_SETTINGS, mode: 'video' } });
+    expect(v.flickerSafe).toBe(true);
+  });
+
+  test('sceneEv et kelvin décalés priment sur le décor ; tint = [1,1,1] à balance jour sur scène 5 500 K', () => {
+    const d = deriveExposure({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, sceneEv: 8, kelvin: 5500, wb: 'daylight' },
+    });
+    expect(d.sceneEv).toBe(8);
+    expect(d.sceneK).toBe(5500);
+    expect(d.wbK).toBe(5500);
+    d.tint.forEach((c) => expect(c).toBeCloseTo(1, 9));
+    expect(d.a.delta).toBeCloseTo(0, 9);
+    const sansDecalage = deriveExposure(base);
+    expect(sansDecalage.sceneEv).toBe(11);
+    expect(sansDecalage.sceneK).toBe(5200);
+  });
+
+  test('EV de scène à 0 et N à 64 : aucun NaN, aucun Infinity dans ExposureDerived', () => {
+    const verifie = (d: ExposureDerived) => {
+      const nombres: number[] = [
+        d.sceneEv, d.sceneK, d.wbK, ...d.tint, d.shutter, d.iso, d.filterStops,
+        d.a.delta, d.b.delta,
+      ];
+      nombres.forEach((n) => expect(Number.isFinite(n)).toBe(true));
+    };
+    verifie(deriveExposure({ ...base, decorEv: 0, NA: 64, NB: 64 }));
+    verifie(deriveExposure({ ...base, decorEv: 0, NA: 64, NB: 64, settings: { ...DEFAULT_SETTINGS, mode: 'video' } }));
+    verifie(deriveExposure({ ...base, decorEv: 16, NA: 1, NB: 1, settings: { ...DEFAULT_SETTINGS, nd: 'ND64000', cpl: true } }));
+  });
+});
+
+describe('filterStops', () => {
+  test('filtres : ND8 + polarisant = 4,5 IL ; UV = 0', () => {
+    expect(filterStops({ ...DEFAULT_SETTINGS, nd: 'ND8', cpl: true, uv: true })).toBe(4.5);
+    expect(filterStops({ ...DEFAULT_SETTINGS, uv: true })).toBe(0);
+    expect(filterStops({ ...DEFAULT_SETTINGS, nd: 'vnd' })).toBe(0);
+  });
+});
+
+describe('effectiveShutter', () => {
+  test('manuelle 1/50 interdite à 100 i/s → 1/100', () => {
+    expect(effectiveShutter({ ...DEFAULT_SETTINGS, mode: 'video', fps: 100, shutter: 1 / 50 })).toBe(1 / 100);
+  });
+  test('photo : vitesse inchangée ; auto reste auto', () => {
+    expect(effectiveShutter({ ...DEFAULT_SETTINGS, shutter: 1 / 500 })).toBe(1 / 500);
+    expect(effectiveShutter({ ...DEFAULT_SETTINGS, mode: 'video' })).toBe('auto');
+  });
+});
+
+describe('judge', () => {
+  test('seuil de EXPOSURE_TOL', () => {
+    expect(judge(0)).toBe('ok');
+    expect(judge(EXPOSURE_TOL)).toBe('ok');
+    expect(judge(-EXPOSURE_TOL)).toBe('ok');
+    expect(judge(EXPOSURE_TOL + 0.01)).toBe('over');
+    expect(judge(-EXPOSURE_TOL - 0.01)).toBe('under');
+  });
+});

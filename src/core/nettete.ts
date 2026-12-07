@@ -109,6 +109,8 @@ function column(sensor: SensorDef, f: number, N: number, dist: number, lensOut =
   };
 }
 
+const B_DIST_FLOOR = 0.3;
+
 export function derive(input: NetteteInput): { a: Column; b: Column; target: { f: number; N: number }; distFactor: number; recoil: number } {
   const dist = input.dist;
   const sensorA = input.a.sensor, sensorB = input.b.sensor;
@@ -131,7 +133,9 @@ export function derive(input: NetteteInput): { a: Column; b: Column; target: { f
   const distFactor = input.mode === 'cadrage' ? cropB / cropA : 1;
   const subject = input.subjectDist ?? dist;
   const recoil = input.mode === 'cadrage' && Number.isFinite(subject) ? (distFactor - 1) * subject : 0;
-  const b = column(sensorB, fB, NB, dist + recoil, outOfLens(input.b, fB, NB));
+  // Recul négatif (k < 1) et mise au point proche : plancher de 0,3 m, comme la distance de l'état
+  const distB = Number.isFinite(dist) ? Math.max(dist + recoil, B_DIST_FLOOR) : dist;
+  const b = column(sensorB, fB, NB, distB,outOfLens(input.b, fB, NB));
 
   return { a, b, target, distFactor, recoil };
 }

@@ -72,6 +72,8 @@ export function ProfileDiagram(p: {
   subjectDist: number;
   /** Facteur de distance de B (mode cadrage) : B est à subjectDist × distFactor. */
   distFactor?: number;
+  /** Recul réel de B (celui de `derive`) ; absent : déduit de distFactor et du sujet. */
+  recoil?: number;
   onDist(m: number): void;
 }) {
   const { t, fmt } = useI18n();
@@ -86,7 +88,7 @@ export function ProfileDiagram(p: {
   const leftMargin = MARGIN + Math.max(0, shift);
   const scaleW = viewW - leftMargin - RIGHT_PAD; // largeur confiée à la géométrie
   // Recul réel de B derrière A : ses distances se lisent sur l'axe d'A à v − recul
-  const recoil = recoilFor(k, p.subjectDist);
+  const recoil = p.recoil ?? recoilFor(k, p.subjectDist);
   const dragging = useRef(false);
   // Dernière distance transmise pendant un glissement : un déplacement qui ne la change pas n'émet rien
   const lastDist = useRef<number | null>(null);

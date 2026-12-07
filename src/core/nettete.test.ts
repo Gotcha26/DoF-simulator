@@ -62,6 +62,14 @@ describe('netteté', () => {
       expect(r.b.dist).toBe(8);
     });
 
+    test('k < 1, sujet loin et mise au point proche : B plafonné à 0,3 m, zone finie et positive', () => {
+      const r = derive({ ...base(), a: sel('m43', 50, 2.8), b: sel('ff', 50, 2.8), mode: 'cadrage', dist: 3, subjectDist: 10 });
+      expect(r.recoil).toBeLessThan(0);
+      expect(r.b.dist).toBeGreaterThanOrEqual(0.3);
+      for (const v of [r.b.near, r.b.far, r.b.hyper]) { expect(Number.isNaN(v)).toBe(false); expect(v).toBeGreaterThan(0); }
+      expect(Number.isFinite(r.b.near)).toBe(true);
+    });
+
     test('modes équivalent et libre : aucun recul, B à la distance d’A', () => {
       for (const mode of ['equiv', 'libre'] as const) {
         const r = derive({ ...base(), mode, dist: 8, subjectDist: 1 });

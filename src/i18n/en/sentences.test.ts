@@ -22,6 +22,14 @@ describe('phrases en anglais', () => {
     expect(s.compare(r.a, r.b, 'equiv')).toContain('depth of field');
   });
 
+  test('compare en cadrage, sujet détaché de la mise au point : deux facteurs, pas de conclusion', () => {
+    const d = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 8, subjectDist: 1, mode: 'cadrage' });
+    const txt = s.compare(d.a, d.b, 'cadrage');
+    expect(txt).toContain('1.1 times greater');
+    expect(txt).toContain('2 times smaller');
+    expect(txt).not.toContain('times longer');
+  });
+
   test('exposureDelta : EV, signe moins typographique', () => {
     expect(s.exposureDelta(-2)).toBe(`−2${NBSP}EV`);
   });

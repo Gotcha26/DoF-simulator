@@ -93,7 +93,8 @@ export function NettetePanel(): JSX.Element {
   // Clic dans l'image : mise au point seule ; pour B, la distance est ramenée dans le repère d'A (B est reculé de `recoil`)
   const { distFactor, recoil } = r;
   const pickA = useCallback((d: number) => dispatch({ type: 'focusAt', value: d }), []);
-  const pickB = useCallback((d: number) => dispatch({ type: 'focusAt', value: d - recoil }), [recoil]);
+  // (un point plus proche que le recul, d < recoil, est ramené à 0,3 m par le réducteur)
+  const pickB =useCallback((d: number) => dispatch({ type: 'focusAt', value: d - recoil }), [recoil]);
 
   const subjectDist = state.subjectDist ?? state.dist;
   const scenes = [
@@ -232,6 +233,7 @@ export function NettetePanel(): JSX.Element {
         b={r.b}
         subjectDist={subjectDist}
         distFactor={distFactor}
+        recoil={recoil}
         onDist={(m) => dispatch({ type: 'dist', value: m })}
       />
       <GradSlider

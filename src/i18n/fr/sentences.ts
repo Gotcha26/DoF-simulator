@@ -62,8 +62,11 @@ export function sentences(f: Format): Sentences {
 
     // Mêmes réglages, B déplacé pour garder le cadrage d'A : PdC ∝ c·d² ∝ (1/k)·k², donc k fois plus longue
     if (mode === 'cadrage' && Number.isFinite(a.dist) && Math.abs(b.dist / a.dist - 1) > EQ_TOL) {
-      const k = b.dist / a.dist, kt = f.fmt(k, 2);
-      return `À cadrage égal, B se plaçant à ${f.fmtDist(b.dist)} au lieu de ${f.fmtDist(a.dist)} avec les mêmes réglages, ${ratio}${explain(`la distance est ${kt} fois plus grande et le cercle de confusion ${kt} fois plus petit, donc une profondeur de champ ${kt} fois plus longue (et une perspective différente)`)}.`;
+      // Deux facteurs : la distance de mise au point (kd) et le cercle de confusion (kc) ; ils coïncident quand le sujet suit la mise au point
+      const kd = b.dist / a.dist, kc = a.coc / b.coc;
+      const follows = Math.abs(kd - kc) < EQ_TOL;
+      const conclusion = follows ? `, donc une profondeur de champ ${f.fmt(kd, 2)} fois plus longue (et une perspective différente)` : '';
+      return `À cadrage égal, B se plaçant à ${f.fmtDist(b.dist)} au lieu de ${f.fmtDist(a.dist)} avec les mêmes réglages, ${ratio}${explain(`la distance est ${f.fmt(kd, 2)} fois plus grande et le cercle de confusion ${f.fmt(kc, 2)} fois plus petit${conclusion}`)}.`;
     }
     if ((mode === 'focal' || mode === 'cadrage') && !framingEq) return `À focale réelle égale (cadrages différents), ${ratio}${explain(coc)}`;
     // Même cadrage (ou même focale sur deux capteurs identiques, donc même cadrage)

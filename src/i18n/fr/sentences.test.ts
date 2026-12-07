@@ -37,6 +37,13 @@ describe('phrases de lecture et de comparaison (fr)', () => {
     expect(compare.split(':').length, compare).toBe(2); // jamais deux « : »
   });
 
+  test('mode cadrage, sujet à 1 m et mise au point à 8 m : deux facteurs, pas de conclusion « plus longue »', () => {
+    const { compare } = run({ ...base(), mode: 'cadrage', a: sel('ff', 50, 2.8), dist: 8, subjectDist: 1 });
+    expect(compare).toContain('1,1 fois plus grande');
+    expect(compare).toContain('2 fois plus petit');
+    expect(compare).not.toContain('fois plus longue');
+  });
+
   test('mode équivalent : comparaison « À cadrage égal »', () => {
     const b = base(); b.a.N = 5.6;
     expect(run(b).compare).toMatch(/^À cadrage égal/);

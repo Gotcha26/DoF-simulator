@@ -61,8 +61,11 @@ export function sentences(f: Format): Sentences {
 
     // Same settings, B moved to keep A's framing: DoF ∝ c·d² ∝ (1/k)·k², so k times longer
     if (mode === 'cadrage' && Number.isFinite(a.dist) && Math.abs(b.dist / a.dist - 1) > EQ_TOL) {
-      const k = b.dist / a.dist, kt = f.fmt(k, 2);
-      return `At equal framing, with B placed at ${f.fmtDist(b.dist)} instead of ${f.fmtDist(a.dist)} with the same settings, ${ratio}${explain(`the distance is ${kt} times greater and the circle of confusion ${kt} times smaller, hence a depth of field ${kt} times longer (and a different perspective)`)}.`;
+      // Two factors: focus distance (kd) and circle of confusion (kc); they match when the subject follows the focus
+      const kd = b.dist / a.dist, kc = a.coc / b.coc;
+      const follows = Math.abs(kd - kc) < EQ_TOL;
+      const conclusion = follows ? `, hence a depth of field ${f.fmt(kd, 2)} times longer (and a different perspective)` : '';
+      return `At equal framing, with B placed at ${f.fmtDist(b.dist)} instead of ${f.fmtDist(a.dist)} with the same settings, ${ratio}${explain(`the distance is ${f.fmt(kd, 2)} times greater and the circle of confusion ${f.fmt(kc, 2)} times smaller${conclusion}`)}.`;
     }
     if ((mode === 'focal' || mode === 'cadrage') && !framingEq) return `At the same real focal length (different framings), ${ratio}${explain(coc)}`;
     // Same framing (or same focal length on two identical sensors, hence same framing)

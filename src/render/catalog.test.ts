@@ -1,5 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { DECORS, MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
+import { CREDITS, DECORS, MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
+
+describe('sujets détaillés', () => {
+  test('Washington : sujet déclaré, libellé et crédit CC0', () => {
+    const s = SUBJECTS.find((x) => x.id === 'washington');
+    expect(s).toBeDefined();
+    expect(s!.labelKey).toBe('subject.washington');
+    expect(s!.minDist).toBeGreaterThanOrEqual(0.5);
+    const c = CREDITS.find((x) => x.name === 'George Washington Bust (NPG.70.4)');
+    expect(c).toBeDefined();
+    expect(c!.licence).toBe('CC0');
+    expect(c!.url).toBe('https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71');
+  });
+});
 
 describe('décors : lumière de référence', () => {
   test.each(Object.entries(DECORS))('%s : ev dans [0 ; 16], kelvin dans [2 500 ; 10 000]', (_id, d) => {

@@ -263,6 +263,9 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [dépôt three.js](https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith) :
   licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
   attribution obligatoire.
+- [George Washington Bust (NPG.70.4)](https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71),
+  Smithsonian Institution (National Portrait Gallery) : licence CC0, fichier
+  servi tel quel (socle d’origine et textures compris).
 - Modèles et panoramas [Poly Haven](https://polyhaven.com), licence CC0 :
   [Marble Bust 01](https://polyhaven.com/a/marble_bust_01) (Rico Cilliers),
   [Chess Set](https://polyhaven.com/a/chess_set) (Riley Queen),

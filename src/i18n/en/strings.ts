@@ -49,6 +49,7 @@ export const strings: Record<StringKey, string> = {
   'subject.buste': 'Marble bust',
   'subject.tete': 'Scanned head',
   'subject.echiquier': 'Chessboard',
+  'subject.washington': 'Washington bust',
   'decor.place': 'Cobbled square at night',
   'decor.jour': 'Large square at dawn',
   'render.unavailable': '3D rendering is not available in this browser. The figures and the diagram remain accurate.',

@@ -15,14 +15,17 @@ import { DECORS, type Decor } from './catalog';
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
 
-/** Recentre un objet : base posée en y = 0, centré en x, et point d'ancrage (netteté) en z = 0. */
-function normalize(source: THREE.Object3D, targetHeight: number | null, anchorFromFront: number) {
+/**
+ * Recentre un objet : base posée en y = 0, centré en x, et point d'ancrage (netteté) en z = 0.
+ * Sans hauteur cible, `unit` convertit les unités du fichier en mètres (0,001 pour des millimètres).
+ */
+function normalize(source: THREE.Object3D, targetHeight: number | null, anchorFromFront: number, unit = 1) {
   const inner = source.clone(true);
   const holder = new THREE.Group();
   holder.add(inner);
   let box = new THREE.Box3().setFromObject(inner);
   const size = box.getSize(new THREE.Vector3());
-  const k = targetHeight ? targetHeight / size.y : 1;
+  const k = targetHeight ? targetHeight / size.y : unit;
   inner.scale.multiplyScalar(k);
   box = new THREE.Box3().setFromObject(inner);
   box.getSize(size);
@@ -123,10 +126,45 @@ function Echiquier() {
   );
 }
 
+// Buste de George Washington (Smithsonian) servi tel quel, socle d'origine compris : le fichier est
+// en millimètres, ramené ici à sa taille réelle (0,83 m, socle compris). La mise au point se fait
+// sur l'œil le plus proche (à droite de l'image, la tête est tournée vers la gauche) : son iris est
+// à 0,665 m au-dessus du bas du socle d'origine, et 0,6 mm derrière le point à 30 % de la profondeur
+// (mesuré au clic : 1,0006 m pour un buste calé à 1 m). Un support sous le socle amène l'œil à
+// hauteur d'appareil ; le buste avance d'1 mm (recul négatif) pour que le clic sur l'iris lise
+// 0,999 à 1 m.
+const WASHINGTON_EYE_HEIGHT = 0.665;
+const WASHINGTON_EYE_AHEAD = -0.001;
+
+function Washington() {
+  const { scene } = useGLTF(`${A}washington/gw_bust-150k-4096.glb`);
+  const { object, base } = useMemo(() => {
+    // le visage regarde vers −z dans le fichier : demi-tour pour le mettre face à l'appareil
+    const turned = new THREE.Group().add(scene.clone(true));
+    turned.rotation.y = Math.PI;
+    const n = normalize(turned, null, 0.3, 0.001);
+    // centre du socle d'origine, pour y poser le support
+    n.object.updateMatrixWorld(true);
+    const socle = n.object.getObjectByName('npg_70_4_base-hires_unwrapped-150k-unwrapped')!;
+    const base = new THREE.Box3().setFromObject(socle).getCenter(new THREE.Vector3());
+    return { object: n.object, base };
+  }, [scene]);
+  const top = EYE - WASHINGTON_EYE_HEIGHT;
+  return (
+    <group position={[0, 0, -WASHINGTON_EYE_AHEAD]}>
+      <group position={[base.x, 0, base.z]}>
+        <Pedestal top={top} radius={0.13} />
+      </group>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
 const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   buste: Buste,
   tete: Tete,
   echiquier: Echiquier,
+  washington: Washington,
 };
 
 const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];

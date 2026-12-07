@@ -10,6 +10,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'buste', labelKey: 'subject.buste', minDist: 0.5 },
   { id: 'tete', labelKey: 'subject.tete', minDist: 0.4 },
   { id: 'echiquier', labelKey: 'subject.echiquier', minDist: 0.5 },
+  { id: 'washington', labelKey: 'subject.washington', minDist: 0.5 },
 ];
 
 // Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
@@ -84,6 +85,12 @@ export const CREDITS: {
     author: 'Riley Queen (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/chess_set',
+  },
+  {
+    name: 'George Washington Bust (NPG.70.4)',
+    author: 'Smithsonian Institution (National Portrait Gallery)',
+    licence: 'CC0',
+    url: 'https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71',
   },
   {
     name: 'Street Lamp 01',

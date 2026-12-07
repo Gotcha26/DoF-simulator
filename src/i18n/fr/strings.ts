@@ -47,6 +47,7 @@ export const strings = {
   'subject.buste': 'Buste en marbre',
   'subject.tete': 'Tête scannée',
   'subject.echiquier': 'Échiquier',
+  'subject.washington': 'Buste de Washington',
   'decor.place': 'Place pavée de nuit',
   'decor.jour': 'Grande place au petit matin',
   'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',

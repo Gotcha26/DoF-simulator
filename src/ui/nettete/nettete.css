@@ -49,6 +49,7 @@
   .nt-col-a { grid-column: 1; border-left-color: var(--accent-a); }
   .nt-col-b { grid-column: 2; border-left-color: var(--accent-b); }
   .is-wide .nt-mode-bar { grid-column: 1 / -1; grid-row: 6; }
+  .is-wide .nt-mode-bar .nt-field { flex: 0 1 24rem; }
   .is-wide .nt-presets { grid-column: 1 / -1; grid-row: 7; }
   .is-wide .nt-compare { grid-column: 1 / -1; grid-row: 8; }
   .is-wide .rl { grid-column: 1 / -1; grid-row: 9; }

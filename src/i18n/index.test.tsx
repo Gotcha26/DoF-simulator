@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { I18nProvider, interpolate, useI18n } from './index';
 import { NBSP } from './format';
 
@@ -9,6 +9,11 @@ const wrapper = ({ children }: { children: ReactNode }) => <I18nProvider>{childr
 describe('I18nProvider', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.lang = 'fr';
   });
 
   test("t('app.title') rend la chaîne française", () => {
@@ -60,7 +65,6 @@ describe('I18nProvider', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
     const { result } = renderHook(() => useI18n(), { wrapper });
     expect(result.current.locale.id).toBe('fr');
-    vi.restoreAllMocks();
   });
 
   test('format : t avec substitutions ; un nom inconnu reste tel quel', () => {

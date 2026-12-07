@@ -14,15 +14,17 @@ import { deriveExposure } from '../../core/exposure-model';
 import { useCaseOf } from '../../core/use-case';
 import { useI18n } from '../../i18n';
 import { DECORS, SUBJECTS } from '../../render/catalog';
-import { DEFAULT_LOOK, sceneParams } from '../../render/params';
+import { lookParams, sceneParams } from '../../render/params';
 import { SceneFrame } from '../../render/SceneFrame';
 import { initialState, reducer, selectInput, type DecorId, type SubjectId } from '../../state/store';
 import { ProfileDiagram } from '../diagram/ProfileDiagram';
+import { RealismePanels } from '../realisme/RealismePanels';
 import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
 import { GradSlider, type GradStep } from './GradSlider';
 import { Loupe } from './Loupe';
 import { QuickPresets } from './QuickPresets';
+import { Viewfinder } from './Viewfinder';
 import './nettete.css';
 
 const NARROW = '(max-width: 799px)';
@@ -100,7 +102,12 @@ export function NettetePanel(): JSX.Element {
       label: t('nettete.scene.b'),
       tag: t('nettete.colB'),
     },
-  ].map((sc) => ({ ...sc, params: sceneParams(sc.col.sensor, sc.col.f, sc.col.N, sc.col.dist) }));
+  ].map((sc) => ({
+    ...sc,
+    params: sceneParams(sc.col.sensor, sc.col.f, sc.col.N, sc.col.dist),
+    exposure: ex[sc.id],
+    look: lookParams(ex[sc.id].delta, ex.tint),
+  }));
   const visible = narrow ? scenes.filter((sc) => sc.id === shown) : scenes;
 
   // --- Blocs, assemblés plus bas selon la largeur ---
@@ -135,6 +142,14 @@ export function NettetePanel(): JSX.Element {
             ))}
           </select>
         </span>
+        <button
+          type="button"
+          className="nt-btn nt-viewfinder-toggle"
+          aria-pressed={state.viewfinder}
+          onClick={() => dispatch({ type: 'viewfinder', value: !state.viewfinder })}
+        >
+          {t('viewfinder.toggle')}
+        </button>
         {narrow && (
           <div className="nt-scene-toggle" role="group" aria-label={t('nettete.sceneToggle')}>
             {scenes.map((sc) => (
@@ -154,19 +169,32 @@ export function NettetePanel(): JSX.Element {
 
       {visible.map((sc) => (
         <figure key={sc.id} className={`nt-scene nt-scene-${sc.id}`}>
-          <Loupe canvas={sc.canvas}>
-            <SceneFrame
-              label={sc.label}
-              subject={state.subject}
-              decor={state.decor}
-              aspect={sc.col.sensor.w / sc.col.sensor.h}
-              params={sc.params}
-              look={DEFAULT_LOOK}
-              subjectDist={sc.subjectDist}
-              onPickFocus={sc.pick}
-              onCanvas={sc.onCanvas}
-            />
-          </Loupe>
+          <div className="nt-scene-stage">
+            <Loupe canvas={sc.canvas}>
+              <SceneFrame
+                label={sc.label}
+                subject={state.subject}
+                decor={state.decor}
+                aspect={sc.col.sensor.w / sc.col.sensor.h}
+                params={sc.params}
+                look={sc.look}
+                subjectDist={sc.subjectDist}
+                onPickFocus={sc.pick}
+                onCanvas={sc.onCanvas}
+              />
+            </Loupe>
+            {state.viewfinder && (
+              <Viewfinder
+                id={sc.id}
+                col={sc.col}
+                shutter={ex.shutter}
+                iso={ex.iso}
+                exposure={sc.exposure}
+                subjectDist={sc.subjectDist}
+                fps={state.expo.mode === 'video' ? state.expo.fps : null}
+              />
+            )}
+          </div>
           <figcaption className="nt-reading">
             <span className="nt-tag">{sc.tag}</span> <span>{s.read(sc.col, sc.other, state.mode)}</span>
           </figcaption>
@@ -238,13 +266,30 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  const compare = <p className="nt-compare">{s.compare(r.a, r.b, state.mode)}</p>;
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.delta, ex.b.delta) : '';
+  const compare = (
+    <p className="nt-compare">
+      {s.compare(r.a, r.b, state.mode)}
+      {extra ? ' ' + extra : ''}
+    </p>
+  );
+  const realisme = (
+    <RealismePanels
+      settings={state.expo}
+      derived={ex}
+      decorEv={DECORS[state.decor].ev}
+      decorKelvin={DECORS[state.decor].kelvin}
+      onPatch={(patch) => dispatch({ type: 'expo', patch })}
+      onExposeCorrectly={() => dispatch({ type: 'exposeCorrectly' })}
+    />
+  );
 
   if (narrow) {
     return (
       <div className="nettete is-narrow">
         {sceneBlock}
         {compare}
+        {realisme}
         {settings}
         {cardsBlock}
         {profileBlock}
@@ -263,6 +308,7 @@ export function NettetePanel(): JSX.Element {
       </div>
       <div className="nt-right">{sceneBlock}</div>
       {compare}
+      {realisme}
     </div>
   );
 }

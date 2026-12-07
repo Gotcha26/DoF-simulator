@@ -5,6 +5,8 @@ import { derive } from '../../core/nettete';
 import { CAMERAS, lensesForCamera } from '../../data/gear';
 import { I18nProvider, LOCALES, useI18n } from '../../i18n';
 import { NBSP, makeFormat } from '../../i18n/format';
+import { DECORS } from '../../render/catalog';
+import * as support from '../../render/support';
 import { initialState, selectInput } from '../../state/store';
 import { NettetePanel } from './NettetePanel';
 
@@ -243,7 +245,8 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   monter();
   const r = derive(selectInput(initialState));
   expect(screen.getByText(norm(s.read(r.a, r.b, initialState.mode)))).toBeInTheDocument();
-  expect(screen.getByText(norm(s.compare(r.a, r.b, initialState.mode)))).toBeInTheDocument();
+  // En mode équivalent, la phrase d'exposition est ajoutée à celle de comparaison
+  expect(norm(document.querySelector('.nt-compare')!.textContent ?? '')).toContain(norm(s.compare(r.a, r.b, initialState.mode)));
 });
 
 test('carte « Écart d\'exposition » : A à 0 IL, B en surexposition (f/1,9 réel)', () => {
@@ -256,6 +259,59 @@ test('carte « Écart d\'exposition » : A à 0 IL, B en surexposition (f/1,9 r�
   expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
+});
+
+test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {
+  const user = monter();
+  expect(screen.queryAllByRole('group', { name: /Viseur de/ })).toHaveLength(0);
+  const bouton = screen.getByRole('button', { name: t('viewfinder.toggle') });
+  expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  await user.click(bouton);
+  expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  const groupes = screen.getAllByRole('group', { name: /Viseur de/ });
+  expect(groupes.map((g) => g.getAttribute('aria-label'))).toEqual(['Viseur de A', 'Viseur de B']);
+});
+
+test('WebGL indisponible : le viseur est quand même rendu', async () => {
+  const spy = vi.spyOn(support, 'webglAvailable').mockReturnValue(false);
+  try {
+    const user = monter();
+    await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
+    expect(screen.getAllByRole('group', { name: /Viseur de/ })).toHaveLength(2);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('ISO 100 à 1/8 000 s : « sous-exposé » sur A et sur B (décor nocturne par défaut)', async () => {
+  const user = monter();
+  await user.click(screen.getByText(t('realisme.exposure')));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.shutter') }), String(1 / 8000));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.iso') }), '100');
+  expect(within(cartes('a')).getByText(t('expo.under'))).toBeInTheDocument();
+  expect(within(cartes('b')).getByText(t('expo.under'))).toBeInTheDocument();
+});
+
+test('changer de décor après un décalage d\'EV remet le curseur EV à la valeur du décor', async () => {
+  const user = monter();
+  await user.click(screen.getByText(t('realisme.lighting')));
+  const ev = () => screen.getByRole('slider', { name: t('lighting.ev') });
+  fireEvent.change(ev(), { target: { value: '7' } });
+  expect(ev()).toHaveValue('7');
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'jour');
+  expect(ev()).toHaveValue(String(DECORS.jour.ev));
+});
+
+test('mode équivalent : la phrase de comparaison précise « pas pour l\'exposition »', () => {
+  monter();
+  expect(document.querySelector('.nt-compare')!.textContent).toContain('pas pour l\'exposition');
+});
+
+test('mode « même focale réelle », capteurs identiques : pas de phrase sur l\'exposition', async () => {
+  const user = monter();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'focal');
+  await user.selectOptions(within(reglages('b')).getByRole('combobox', { name: t('gear.sensor') }), initialState.a.sensorId);
+  expect(document.querySelector('.nt-compare')!.textContent).not.toContain('pas pour l\'exposition');
 });
 
 test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () => {

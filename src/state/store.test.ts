@@ -5,6 +5,7 @@ import { cropFactor } from '../core/optics';
 import { SENSORS } from '../core/sensors';
 import { CAMERAS, lensesForCamera } from '../data/gear';
 import { QUICK_PRESETS } from '../core/quick-presets';
+import { DEFAULT_SETTINGS } from '../core/exposure-model';
 import { initialState, reducer, selectInput, type AppState } from './store';
 
 describe('store', () => {
@@ -101,5 +102,64 @@ describe('store', () => {
     const s = reducer(initialState, { type: 'scene', decor: 'jour' });
     expect(s.decor).toBe('jour');
     expect(s.subject).toBe('buste');
+  });
+});
+
+describe('store : exposition et viseur', () => {
+  test('état initial : expo = réglages par défaut, viseur éteint', () => {
+    expect(initialState.expo).toEqual(DEFAULT_SETTINGS);
+    expect(initialState.viewfinder).toBe(false);
+  });
+
+  test('expo conserve la vitesse manuelle, l\'ISO reste auto', () => {
+    const s = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500 } });
+    expect(s.expo.shutter).toBe(1 / 500);
+    expect(s.expo.iso).toBe('auto');
+  });
+
+  test('exposeCorrectly remet vitesse et ISO en auto', () => {
+    const manuel = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500, iso: 800 } });
+    const s = reducer(manuel, { type: 'exposeCorrectly' });
+    expect(s.expo.shutter).toBe('auto');
+    expect(s.expo.iso).toBe('auto');
+  });
+
+  test('scene avec décor remet sceneEv et kelvin à null', () => {
+    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
+    expect(s1.expo.sceneEv).toBe(7);
+    expect(s1.expo.kelvin).toBe(4000);
+    const s2 = reducer(s1, { type: 'scene', decor: 'jour' });
+    expect(s2.expo.sceneEv).toBeNull();
+    expect(s2.expo.kelvin).toBeNull();
+  });
+
+  test('scene avec sujet seul ne touche pas à expo', () => {
+    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
+    const s2 = reducer(s1, { type: 'scene', subject: 'tete' });
+    expect(s2.expo).toEqual(s1.expo);
+  });
+
+  test('expo borne sceneEv, kelvin et wbK', () => {
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: 40 } }).expo.sceneEv).toBe(16);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: -3 } }).expo.sceneEv).toBe(0);
+    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 99999 } }).expo.kelvin).toBe(10000);
+    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 100 } }).expo.kelvin).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: 99999 } }).expo.wbK).toBe(10000);
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: 100 } }).expo.wbK).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: null, kelvin: null } }).expo.sceneEv).toBeNull();
+  });
+
+  test('changer de système ramène fps au premier du nouveau système', () => {
+    const s = reducer(initialState, { type: 'expo', patch: { system: 'NTSC' } });
+    expect(s.expo.fps).toBe(24);
+    const ok = reducer(initialState, { type: 'expo', patch: { system: 'NTSC', fps: 60 } });
+    expect(ok.expo.fps).toBe(60);
+    expect(reducer(initialState, { type: 'expo', patch: { fps: 33 } }).expo.fps).toBe(25);
+  });
+
+  test('viewfinder bascule', () => {
+    const on = reducer(initialState, { type: 'viewfinder', value: true });
+    expect(on.viewfinder).toBe(true);
+    expect(reducer(on, { type: 'viewfinder', value: false }).viewfinder).toBe(false);
   });
 });

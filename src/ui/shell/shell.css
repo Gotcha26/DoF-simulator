@@ -22,6 +22,8 @@
   --shadow: rgb(0 0 0 / 0.5);
   --disabled-track: #8b93a1;
   --inf-zone: #5d6676;
+  --vf-sharp: #3fbf5f;
+  --vf-unsharp: #e5484d;
 }
 
 [data-theme='dark'] {
@@ -45,6 +47,8 @@
   --shadow: rgb(0 0 0 / 0.7);
   --disabled-track: #9aa3b2; /* piste et pouce désactivés encore visibles sur fond sombre */
   --inf-zone: #9aa3b2;
+  --vf-sharp: #3fbf5f;
+  --vf-unsharp: #e5484d;
 }
 
 * {

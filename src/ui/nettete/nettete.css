@@ -149,7 +149,9 @@
 .nt-scene-toggle { display: flex; gap: 0.35rem; margin-left: auto; }
 .nt-scene { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .nt-scene-stage { position: relative; }
-.nt-scene .scene-frame { width: 100%; background: var(--scene-bg); border-radius: 6px; overflow: hidden; }
+/* position: relative — le conteneur three.js est posé en absolu dedans : sa taille suit le cadre (aspect-ratio)
+   et non la rangée partagée du subgrid en disposition large (sinon le canevas de A prenait la hauteur de B) */
+.nt-scene .scene-frame { position: relative; width: 100%; background: var(--scene-bg); border-radius: 6px; overflow: hidden; }
 .nt-scene .scene-message { margin: 0; padding: 1rem; color: var(--scene-fg); }
 .nt-reading { font-size: 0.95em; }
 

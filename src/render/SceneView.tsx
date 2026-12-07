@@ -74,7 +74,10 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 2]} // densité plafonnée à 2 × l'écran (1,5 avant) : netteté de la loupe, coût GPU à juger (2026-12-07) 
+      dpr={[1, 2]} // densité plafonnée à 2 × l'écran (1,5 avant) : netteté de la loupe, coût GPU à juger (2026-12-07)
+      // En absolu dans le cadre (.scene-frame, position: relative) : la taille mesurée est celle du cadre
+      // en aspect-ratio, pas celle d'une rangée de grille partagée (disposition large, selon le navigateur)
+      style={{ position: 'absolute', inset: 0 }}
       gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
       camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
     >

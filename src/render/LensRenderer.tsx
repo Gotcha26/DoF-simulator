@@ -4,7 +4,8 @@
    (camera.setViewOffset), avec le même flou physique et la même tonalité
    AgX que l'image principale, puis copié dans le canevas 2D du médaillon.
    Chaîne propre, passes appelées à la main : rendu de la scène (couleur +
-   profondeur) → flou → lissage + tonalité → cible octets sRGB. Le canevas
+   profondeur) → flou → lissage + tonalité → cible octets sRGB (→ marquage
+   de la zone nette, s'il est actif, vers une seconde cible). Le canevas
    principal n'est jamais redimensionné (ni renderer.setSize, ni
    EffectComposer.setSize), ni redessiné par la loupe : un mouvement de
    souris ne rend que la loupe (une fois par image d'écran) ; une image
@@ -27,6 +28,8 @@ import {
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { lensDofParams, lensGeometry, visibleRect, type LensGeometry } from './lens';
 import type { LensChannel } from './lens-channel';
+import { SharpZoneEffect } from './SharpZoneEffect';
+import type { ZoneLimits } from './zone';
 
 // Échantillons du flou de la loupe. Le rayon de flou y est trois fois plus grand en pixels que
 // dans l'image principale (192 échantillons) : il en faut davantage pour que le bokeh ne soit pas
@@ -41,10 +44,13 @@ interface LensChain {
   scene: WebGLRenderTarget; // couleur + profondeur de la scène (demi-flottants, MSAA comme l'image principale)
   blurred: WebGLRenderTarget; // sortie du flou (demi-flottants)
   output: WebGLRenderTarget; // sortie finale, octets sRGB comme l'image affichée
+  marked: WebGLRenderTarget; // sortie du marquage de la zone nette (octets sRGB), lue s'il est actif
   dofPass: EffectPass;
   finalPass: EffectPass;
+  zonePass: EffectPass; // rendue seulement si le marquage est actif
   dof: PhysicalDofEffect;
   smooth: DofSmoothEffect;
+  zone: SharpZoneEffect;
   pixels: Uint8Array; // lecture du carré central
   image: ImageData | null;
   size: number; // côté actuel des cibles
@@ -65,27 +71,38 @@ function createChain(gl: WebGLRenderer): LensChain {
   const output = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
   output.texture.colorSpace = SRGBColorSpace;
   output.texture.generateMipmaps = false;
+  const marked = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
+  marked.texture.colorSpace = SRGBColorSpace;
+  marked.texture.generateMipmaps = false;
 
   const dof = new PhysicalDofEffect(LENS_SAMPLES);
   const smooth = new DofSmoothEffect();
+  const zone = new SharpZoneEffect();
   // Mêmes regroupements que @react-three/postprocessing : un effet de convolution par passe
+  // (le marquage en est une : il ne peut pas partager la passe du lissage)
   const dofPass = new EffectPass(camera, dof);
   const finalPass = new EffectPass(camera, smooth, new ToneMappingEffect({ mode: ToneMappingMode.AGX }));
+  const zonePass = new EffectPass(camera, zone);
   const alpha = gl.getContext().getContextAttributes()?.alpha ?? true;
-  for (const pass of [dofPass, finalPass]) {
+  for (const pass of [dofPass, finalPass, zonePass]) {
     pass.initialize(gl, alpha, HalfFloatType);
     pass.setDepthTexture(scene.depthTexture!);
   }
-  return { camera, scene, blurred, output, dofPass, finalPass, dof, smooth, pixels: new Uint8Array(0), image: null, size: 0, near: NaN, far: NaN };
+  return {
+    camera, scene, blurred, output, marked, dofPass, finalPass, zonePass, dof, smooth, zone,
+    pixels: new Uint8Array(0), image: null, size: 0, near: NaN, far: NaN,
+  };
 }
 
 function disposeChain(c: LensChain) {
   c.dofPass.dispose(); // libère aussi ses effets
   c.finalPass.dispose();
+  c.zonePass.dispose();
   c.scene.depthTexture?.dispose();
   c.scene.dispose();
   c.blurred.dispose();
   c.output.dispose();
+  c.marked.dispose();
 }
 
 /** Retaille cibles et passes au côté de la fenêtre rendue (jamais le canevas principal). */
@@ -95,8 +112,10 @@ function resizeChain(c: LensChain, g: LensGeometry) {
     c.scene.setSize(n, n);
     c.blurred.setSize(n, n);
     c.output.setSize(n, n);
+    c.marked.setSize(n, n);
     c.dofPass.setSize(n, n);
     c.finalPass.setSize(n, n);
+    c.zonePass.setSize(n, n);
     c.size = n;
   }
   if (c.pixels.length !== g.lensPx * g.lensPx * 4) {
@@ -105,13 +124,24 @@ function resizeChain(c: LensChain, g: LensGeometry) {
   }
 }
 
-export function LensRenderer({ channel, dof }: { channel?: LensChannel; dof: DofParams }): null {
+export function LensRenderer({
+  channel,
+  dof,
+  zone,
+}: {
+  channel?: LensChannel;
+  dof: DofParams;
+  /** Limites de la zone nette à marquer ; null ou absent : marquage coupé, passe non rendue. */
+  zone?: ZoneLimits | null;
+}): null {
   const gl = useThree((s) => s.gl);
   const get = useThree((s) => s.get);
   const chain = useRef<LensChain | null>(null);
   const raf = useRef(0); // rendu de loupe seule en attente (0 = aucun)
   const dofRef = useRef(dof);
   dofRef.current = dof;
+  const zoneRef = useRef(zone);
+  zoneRef.current = zone;
 
   useEffect(() => {
     const c = createChain(gl);
@@ -136,7 +166,7 @@ export function LensRenderer({ channel, dof }: { channel?: LensChannel; dof: Dof
         const c = chain.current;
         if (!c) return;
         const { scene, camera } = get();
-        drawLens(c, channel, gl, scene, camera, dofRef.current);
+        drawLens(c, channel, gl, scene, camera, dofRef.current, zoneRef.current ?? null);
       });
     };
     channel.invalidate = invalidate;
@@ -161,14 +191,22 @@ export function LensRenderer({ channel, dof }: { channel?: LensChannel; dof: Dof
       cancelAnimationFrame(raf.current);
       raf.current = 0;
     }
-    drawLens(c, channel, gl, scene, camera, dofRef.current);
+    drawLens(c, channel, gl, scene, camera, dofRef.current, zoneRef.current ?? null);
   }, 2);
 
   return null;
 }
 
 /** Rend la loupe et la copie dans le médaillon. Ne touche jamais au canevas principal. */
-function drawLens(c: LensChain, channel: LensChannel, gl: WebGLRenderer, scene: Scene, camera: Camera, dof: DofParams) {
+function drawLens(
+  c: LensChain,
+  channel: LensChannel,
+  gl: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  dof: DofParams,
+  zone: ZoneLimits | null,
+) {
   const pointer = channel.pointer;
   const target = channel.target;
   if (!pointer || !target) return; // loupe cachée : aucun rendu
@@ -187,8 +225,8 @@ function drawLens(c: LensChain, channel: LensChannel, gl: WebGLRenderer, scene: 
   const prevTarget = gl.getRenderTarget();
   const prevAutoClear = gl.autoClear;
   try {
-    renderLens(c, g, scene, camera, dof, gl);
-    gl.readRenderTargetPixels(c.output, g.margin, g.margin, g.lensPx, g.lensPx, c.pixels);
+    const result = renderLens(c, g, scene, camera, dof, zone, gl);
+    gl.readRenderTargetPixels(result, g.margin, g.margin, g.lensPx, g.lensPx, c.pixels);
   } finally {
     gl.autoClear = prevAutoClear;
     gl.setRenderTarget(prevTarget); // remet aussi la fenêtre d'affichage (viewport) de cette cible
@@ -223,8 +261,9 @@ function renderLens(
   scene: Scene,
   main: Camera,
   dof: DofParams,
+  zone: ZoneLimits | null,
   gl: WebGLRenderer,
-) {
+): WebGLRenderTarget {
   // Copie de la caméra principale (position, orientation, champ, near/far, aspect), puis fenêtre
   const cam = c.camera;
   cam.copy(main as PerspectiveCamera, false);
@@ -236,6 +275,7 @@ function renderLens(
   if (cam.near !== c.near || cam.far !== c.far) {
     c.dofPass.mainCamera = cam;
     c.finalPass.mainCamera = cam;
+    c.zonePass.mainCamera = cam;
     c.near = cam.near;
     c.far = cam.far;
   }
@@ -249,4 +289,9 @@ function renderLens(
   gl.render(scene, cam);
   c.dofPass.render(gl, c.scene, c.blurred, 0, false);
   c.finalPass.render(gl, c.blurred, c.output, 0, false);
+  if (!zone) return c.output;
+  // Marquage après la tonalité, comme dans l'image principale ; même profondeur, même taille
+  c.zone.setZone(zone);
+  c.zonePass.render(gl, c.output, c.marked, 0, false);
+  return c.marked;
 }

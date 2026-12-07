@@ -110,6 +110,11 @@ aussi lu aux lecteurs d’écran). La barre du bas indique la focale réelle,
 l’ouverture réelle, le temps de pose, l’ISO et l’écart d’exposition, plus la
 cadence en vidéo.
 
+Le bouton **Zone nette** (coupé par défaut) teinte légèrement en vert fluo,
+dans chaque scène et dans la loupe, ce qui se trouve dans la zone nette de sa
+colonne, et en trace les bords d’un liseré vert fluo, pixel par pixel, d’après
+la distance de chaque point ; il ne change ni le flou ni l’exposition.
+
 #### Cas d’usage
 
 Chaque carte de chiffres peut porter une étiquette de cas d’usage (Portrait,

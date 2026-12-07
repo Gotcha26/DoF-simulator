@@ -16,6 +16,7 @@ import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect'
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
 import { LensRenderer } from './LensRenderer';
+import { SharpZoneEffect } from './SharpZoneEffect';
 
 /** Taille rendue du cadre, en px CSS, mesurée par SceneFrame. */
 export interface FrameSize {
@@ -57,6 +58,30 @@ function Dof(props: DofParams) {
       <primitive object={smooth} dispose={null} />
     </>
   );
+}
+
+/**
+ * Marquage de la zone nette, monté après la tonalité seulement quand il est actif. Le compositeur
+ * reconstruit ses passes quand cet effet apparaît ou disparaît ; on demande alors une image, sans
+ * quoi (rendu à la demande) l'écran garderait l'ancienne jusqu'au prochain réglage.
+ */
+function SharpZone({ zone }: { zone: ZoneLimits }) {
+  const effect = useMemo(() => new SharpZoneEffect(), []);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    effect.setZone(zone);
+    invalidate();
+  });
+  // au démontage (marquage coupé) : nouvelle image sans l'effet, puis libération de l'effet
+  // (la passe générée par le compositeur ne libère pas ses effets)
+  useEffect(
+    () => () => {
+      invalidate();
+      effect.dispose();
+    },
+    [effect, invalidate],
+  );
+  return <primitive object={effect} dispose={null} />;
 }
 
 /**
@@ -129,9 +154,12 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
           tint={p.look.tint}
         />
         <ToneMapping mode={ToneMappingMode.AGX} />
+        {/* après la tonalité : le marquage ne modifie ni le flou ni l'exposition */}
+        {p.zone ? <SharpZone zone={p.zone} /> : null}
       </EffectComposer>
       <LensRenderer
         channel={p.lens}
+        zone={p.zone}
         dof={{
           invFocus: params.invFocus,
           blurK: params.blurK,

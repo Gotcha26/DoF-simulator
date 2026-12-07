@@ -10,6 +10,8 @@
    ===================================================================== */
 import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX } from 'react';
 import { DIST_STEPS, derive, distToSlider, sliderToDist } from '../../core/nettete';
+import { deriveExposure } from '../../core/exposure-model';
+import { useCaseOf } from '../../core/use-case';
 import { useI18n } from '../../i18n';
 import { DECORS, SUBJECTS } from '../../render/catalog';
 import { DEFAULT_LOOK, sceneParams } from '../../render/params';
@@ -47,6 +49,13 @@ export function NettetePanel(): JSX.Element {
   const { t, fmt, s } = useI18n();
   const [state, dispatch] = useReducer(reducer, initialState);
   const r = derive(selectInput(state));
+  const ex = deriveExposure({
+    settings: state.expo,
+    decorEv: DECORS[state.decor].ev,
+    decorKelvin: DECORS[state.decor].kelvin,
+    NA: r.a.N,
+    NB: r.b.N,
+  });
   const narrow = useNarrow();
   const [shown, setShown] = useState<'a' | 'b'>('a');
   const [canvasA, setCanvasA] = useState<HTMLCanvasElement | null>(null);
@@ -187,8 +196,8 @@ export function NettetePanel(): JSX.Element {
 
   const cardsBlock = (
     <div className="nt-cards-pair">
-      <Cards id="a" col={r.a} capped={scenes[0].params.capped} />
-      <Cards id="b" col={r.b} capped={scenes[1].params.capped} />
+      <Cards id="a" col={r.a} capped={scenes[0].params.capped} exposure={ex.a} useCase={useCaseOf(r.a)} />
+      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} />
     </div>
   );
 

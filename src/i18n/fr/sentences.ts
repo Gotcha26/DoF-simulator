@@ -75,6 +75,21 @@ export function sentences(f: Format): Sentences {
   // Avertissement : l'ouverture demandée (ex. cible d'équivalence) n'existe pas en pratique
   const belowF1 = (N: number): string => `${f.fmtAperture(N)}${NB}: ouverture qui n'existe pas en pratique (en dessous de f/1).`;
 
+  // Écart d'exposition : « +1,3 IL », « −2 IL », « 0 IL » sous 0,05 IL
+  function exposureDelta(delta: number): string {
+    const unit = `${NB}${strings['unit.il']}`;
+    if (Math.abs(delta) < 0.05) return `0${unit}`;
+    return `${delta > 0 ? '+' : '−'}${f.fmt(Math.abs(delta), 2)}${unit}`;
+  }
+
+  // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques
+  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
+    if (Math.abs(da - db) < 0.1) return '';
+    const il = strings['unit.il'];
+    const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${il} ${db < da ? 'de moins' : 'de plus'}`;
+    return `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
+  }
+
   // ---------------------------------------------------------------------
   // Volet Vitesse : port de simulateur-nettete/js/vitesse-calc.js (shutterLabel, verdict,
   // fmtTravel, fmtBlurPct, readSentence) et des textes de js/vitesse.js (tableau, notes, déclencheur).
@@ -142,7 +157,7 @@ export function sentences(f: Format): Sentences {
   const vitesseShootIn = (sec: number): string => `Déclenche dans ${sec}${NB}s`;
 
   return {
-    read, compare, belowF1,
+    read, compare, belowF1, exposureDelta, exposureCompare,
     vitesseRead, vitesseVerdict: verdict, shutterLabel,
     vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseAngle, vitesseBlurMm, vitesseCross,
     vitesseFocusNote, vitesseFrameNote, vitesseShootIn,

@@ -240,3 +240,21 @@ describe('volet Vitesse : phrase de lecture et étiquettes (fr)', () => {
     expect(read({ f: 50, t: at('1/125'), vKmh: 50 })).toMatch(/1\/125 s/);
   });
 });
+
+describe('phrases d\'exposition', () => {
+  const NBSP = ' ';
+  test('exposureDelta : signe typographique, 2 chiffres significatifs, 0 sous 0,05', () => {
+    expect(s.exposureDelta(1.33)).toBe(`+1,3${NBSP}IL`);
+    expect(s.exposureDelta(0.01)).toBe(`0${NBSP}IL`);
+    expect(s.exposureDelta(-2)).toBe(`−2${NBSP}IL`);
+  });
+
+  test('exposureCompare : ouvertures réelles différentes', () => {
+    const r = derive({ a: sel('ff', 50, 2.8), b: sel('apsc', 50, 2.8), dist: 3, mode: 'equiv' });
+    const txt = s.exposureCompare(r.a, r.b, 0, -1.17).replace(/\s/g, ' ');
+    expect(txt).toContain('1,2 IL de moins');
+    expect(txt).toContain('pas pour l\'exposition');
+    expect(s.exposureCompare(r.a, r.b, 0, 1.17).replace(/\s/g, ' ')).toContain('1,2 IL de plus');
+    expect(s.exposureCompare(r.a, r.b, 0.5, 0.55)).toBe('');
+  });
+});

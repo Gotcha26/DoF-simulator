@@ -245,3 +245,21 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   expect(screen.getByText(norm(s.read(r.a, r.b, initialState.mode)))).toBeInTheDocument();
   expect(screen.getByText(norm(s.compare(r.a, r.b, initialState.mode)))).toBeInTheDocument();
 });
+
+test('carte « Écart d\'exposition » : A à 0 IL, B en surexposition (f/1,9 réel)', () => {
+  monter();
+  for (const col of ['a', 'b'] as const) {
+    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
+  }
+  expect(valeur('a', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(valeur('b', 'nettete.card.exposure')).toMatch(/^\+1,[12]/);
+  expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
+});
+
+test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () => {
+  const user = monter();
+  await user.click(screen.getByRole('button', { name: t('preset.portrait') }));
+  expect(within(cartes('a')).getByText(t('usecase.portrait'))).toBeInTheDocument();
+});

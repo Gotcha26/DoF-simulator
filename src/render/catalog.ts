@@ -97,6 +97,8 @@ export const CREDITS: {
   {
     name: 'Photogrammetry Headscan - Jon Tojek - 2022',
     author: 'tojek_vfx (Jon Tojek)',
+    // CC BY 4.0 : indiquer que le fichier diffusé est modifié
+    authorNoteKey: 'credits.portraitModified',
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     url: 'https://skfb.ly/owxt7',

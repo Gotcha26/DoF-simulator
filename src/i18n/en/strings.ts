@@ -15,6 +15,7 @@ export const strings: Record<StringKey, string> = {
   'credits.intro': '3D models, textures and data used in this simulator:',
   'credits.by': 'by',
   'credits.viaThree': 'via the three.js repository',
+  'credits.portraitModified': 'textures converted to JPEG',
   'credits.gearBase': 'Camera and lens database',
 
   'app.title': 'Simulator: sharpness and speed',

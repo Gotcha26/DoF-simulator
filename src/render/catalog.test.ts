@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { strings as en } from '../i18n/en/strings';
+import { strings as fr } from '../i18n/fr/strings';
 import { CREDITS, DECORS, MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
 
 describe('sujets détaillés', () => {
@@ -23,6 +25,13 @@ describe('sujets détaillés', () => {
     expect(c!.licence).toBe('CC BY 4.0');
     expect(c!.licenceUrl).toBe('https://creativecommons.org/licenses/by/4.0/');
     expect(c!.url).toBe('https://skfb.ly/owxt7');
+  });
+
+  test('Portrait : le crédit signale la modification (CC BY 4.0), en français et en anglais', () => {
+    const c = CREDITS.find((x) => x.name === 'Photogrammetry Headscan - Jon Tojek - 2022');
+    expect(c!.authorNoteKey).toBe('credits.portraitModified');
+    expect(fr['credits.portraitModified']).toBe('textures converties en JPEG');
+    expect(en['credits.portraitModified']).toBe('textures converted to JPEG');
   });
 });
 

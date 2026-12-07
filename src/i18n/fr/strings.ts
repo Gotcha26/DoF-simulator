@@ -13,6 +13,7 @@ export const strings = {
   'credits.intro': 'Modèles 3D, textures et données utilisés dans ce simulateur :',
   'credits.by': 'par',
   'credits.viaThree': 'via le dépôt three.js',
+  'credits.portraitModified': 'textures converties en JPEG',
   'credits.gearBase': "Base de boîtiers et d'objectifs",
 
   'app.title': 'Simulateur : netteté et vitesse',

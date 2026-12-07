@@ -1,0 +1,258 @@
+/* =====================================================================
+   Écran Netteté : possède l'état (useReducer) et assemble schéma de
+   profil, cartes, scènes A et B, phrases, réglages et préréglages.
+   Bureau (≥ 800 px) : à gauche schéma, distance, cartes, réglages A/B
+   et préréglages ; à droite les deux scènes ; la phrase de comparaison
+   en pleine largeur dessous.
+   Sous 800 px : une seule scène montée (bascule A/B), puis les réglages
+   de la colonne affichée, les cartes, le schéma et les préréglages. Ce
+   sont l'ordre du DOM et celui de lecture (pas de propriété CSS order).
+   ===================================================================== */
+import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX } from 'react';
+import { DIST_STEPS, derive, distToSlider, sliderToDist } from '../../core/nettete';
+import { useI18n } from '../../i18n';
+import { DECORS, SUBJECTS } from '../../render/catalog';
+import { sceneParams } from '../../render/params';
+import { SceneFrame } from '../../render/SceneFrame';
+import { initialState, reducer, selectInput, type DecorId, type SubjectId } from '../../state/store';
+import { ProfileDiagram } from '../diagram/ProfileDiagram';
+import { Cards } from './Cards';
+import { ColumnControls, ModeBar } from './ColumnControls';
+import { GradSlider, type GradStep } from './GradSlider';
+import { Loupe } from './Loupe';
+import { QuickPresets } from './QuickPresets';
+import './nettete.css';
+
+const NARROW = '(max-width: 799px)';
+// Crans gradués du curseur de distance (30 m omis : son étiquette touchait celle de ∞)
+const MAJOR_DIST = [0.5, 1, 2, 5, 10, Infinity];
+
+/** Vrai sous 800 px de large ; suit les changements de taille ; faux sans matchMedia (jsdom). */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(NARROW);
+    const update = () => setNarrow(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+  return narrow;
+}
+
+export function NettetePanel(): JSX.Element {
+  const { t, fmt, s } = useI18n();
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const r = derive(selectInput(state));
+  const narrow = useNarrow();
+  const [shown, setShown] = useState<'a' | 'b'>('a');
+  const [canvasA, setCanvasA] = useState<HTMLCanvasElement | null>(null);
+  const [canvasB, setCanvasB] = useState<HTMLCanvasElement | null>(null);
+  const ids = { subject: useId(), decor: useId() };
+
+  const distSteps = useMemo<GradStep[]>(
+    () =>
+      Array.from({ length: DIST_STEPS + 1 }, (_, i) => {
+        const v = sliderToDist(i);
+        return { value: v, label: fmt.fmtDist(v), tick: fmt.fmtTick(v), major: MAJOR_DIST.includes(v) };
+      }),
+    [fmt],
+  );
+
+  // Clic dans l'image : mise au point seule ; pour B, la distance est ramenée dans le repère d'A
+  const { distFactor } = r;
+  const pickA = useCallback((d: number) => dispatch({ type: 'focusAt', value: d }), []);
+  const pickB = useCallback((d: number) => dispatch({ type: 'focusAt', value: d / distFactor }), [distFactor]);
+
+  const subjectDist = state.subjectDist ?? state.dist;
+  const scenes = [
+    {
+      id: 'a' as const,
+      col: r.a,
+      other: r.b,
+      subjectDist,
+      pick: pickA,
+      canvas: canvasA,
+      onCanvas: setCanvasA,
+      label: t('nettete.scene.a'),
+      tag: t('nettete.colA'),
+    },
+    {
+      id: 'b' as const,
+      col: r.b,
+      other: r.a,
+      subjectDist: subjectDist * distFactor,
+      pick: pickB,
+      canvas: canvasB,
+      onCanvas: setCanvasB,
+      label: t('nettete.scene.b'),
+      tag: t('nettete.colB'),
+    },
+  ].map((sc) => ({ ...sc, params: sceneParams(sc.col.sensor, sc.col.f, sc.col.N, sc.col.dist) }));
+  const visible = narrow ? scenes.filter((sc) => sc.id === shown) : scenes;
+
+  // --- Blocs, assemblés plus bas selon la largeur ---
+  const sceneBlock = (
+    <div className="nt-scenes">
+      <div className="nt-scene-tools">
+        <span className="nt-field">
+          <label htmlFor={ids.subject}>{t('nettete.subject')}</label>
+          <select
+            id={ids.subject}
+            value={state.subject}
+            onChange={(e) => dispatch({ type: 'scene', subject: e.currentTarget.value as SubjectId })}
+          >
+            {SUBJECTS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {t(x.labelKey)}
+              </option>
+            ))}
+          </select>
+        </span>
+        <span className="nt-field">
+          <label htmlFor={ids.decor}>{t('nettete.decor')}</label>
+          <select
+            id={ids.decor}
+            value={state.decor}
+            onChange={(e) => dispatch({ type: 'scene', decor: e.currentTarget.value as DecorId })}
+          >
+            {(Object.keys(DECORS) as DecorId[]).map((id) => (
+              <option key={id} value={id}>
+                {t(DECORS[id].labelKey)}
+              </option>
+            ))}
+          </select>
+        </span>
+        {narrow && (
+          <div className="nt-scene-toggle" role="group" aria-label={t('nettete.sceneToggle')}>
+            {scenes.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                className={`nt-btn nt-toggle-${sc.id}`}
+                aria-pressed={shown === sc.id}
+                onClick={() => setShown(sc.id)}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {visible.map((sc) => (
+        <figure key={sc.id} className={`nt-scene nt-scene-${sc.id}`}>
+          <Loupe canvas={sc.canvas}>
+            <SceneFrame
+              label={sc.label}
+              subject={state.subject}
+              decor={state.decor}
+              aspect={sc.col.sensor.w / sc.col.sensor.h}
+              params={sc.params}
+              subjectDist={sc.subjectDist}
+              onPickFocus={sc.pick}
+              onCanvas={sc.onCanvas}
+            />
+          </Loupe>
+          <figcaption className="nt-reading">
+            <span className="nt-tag">{sc.tag}</span> <span>{s.read(sc.col, sc.other, state.mode)}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+
+  const profileBlock = (
+    <div className="nt-profile">
+      <ProfileDiagram
+        a={r.a}
+        b={r.b}
+        subjectDist={subjectDist}
+        distFactor={distFactor}
+        onDist={(m) => dispatch({ type: 'dist', value: m })}
+      />
+      <GradSlider
+        label={t('nettete.dist')}
+        steps={distSteps}
+        index={distToSlider(state.dist)}
+        onIndex={(i) => dispatch({ type: 'dist', value: sliderToDist(i) })}
+        current={fmt.fmtDist(state.dist)}
+      />
+    </div>
+  );
+
+  const cardsBlock = (
+    <div className="nt-cards-pair">
+      <Cards id="a" col={r.a} capped={scenes[0].params.capped} />
+      <Cards id="b" col={r.b} capped={scenes[1].params.capped} />
+    </div>
+  );
+
+  const controlsA = (
+    <ColumnControls
+      id="a"
+      state={state.a}
+      col={r.a}
+      follows={false}
+      onPatch={(patch) => dispatch({ type: 'col', col: 'a', patch })}
+      onHyperfocal={() => dispatch({ type: 'hyperfocal', col: 'a' })}
+    />
+  );
+  const controlsB = (
+    <ColumnControls
+      id="b"
+      state={state.b}
+      col={r.b}
+      follows={state.mode !== 'libre'}
+      onPatch={(patch) => dispatch({ type: 'col', col: 'b', patch })}
+      onHyperfocal={() => dispatch({ type: 'hyperfocal', col: 'b' })}
+    />
+  );
+  const modeBar = (
+    <ModeBar
+      mode={state.mode}
+      onMode={(m) => dispatch({ type: 'mode', value: m })}
+      onSwap={() => dispatch({ type: 'swap' })}
+    />
+  );
+  // Sous 800 px, seuls les réglages de la colonne affichée ; la barre des modes reste entre A et B
+  const settings = (
+    <div className="nt-settings">
+      {(!narrow || shown === 'a') && controlsA}
+      {modeBar}
+      {(!narrow || shown === 'b') && controlsB}
+    </div>
+  );
+
+  const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
+  const compare = <p className="nt-compare">{s.compare(r.a, r.b, state.mode)}</p>;
+
+  if (narrow) {
+    return (
+      <div className="nettete is-narrow">
+        {sceneBlock}
+        {compare}
+        {settings}
+        {cardsBlock}
+        {profileBlock}
+        {presets}
+      </div>
+    );
+  }
+
+  return (
+    <div className="nettete">
+      <div className="nt-left">
+        {profileBlock}
+        {cardsBlock}
+        {settings}
+        {presets}
+      </div>
+      <div className="nt-right">{sceneBlock}</div>
+      {compare}
+    </div>
+  );
+}

@@ -1,0 +1,38 @@
+/* Géométrie pure du schéma de profil : échelle logarithmique 0,3 m → 100 m sur [0, 90 % de la
+   largeur] ; la zone ∞ occupe les 6 % de droite (son bord gauche est à 94 %). L'écart entre
+   100 m et ce bord garantit xOf(∞) > xOf(100). */
+import type { Column } from '../../core/nettete';
+
+export const D_MIN = 0.3;
+export const D_MAX = 100;
+// Fin de l'échelle graduée (100 m) et début de la zone ∞, en part de la largeur
+const SCALE_SHARE = 0.9;
+const INF_SHARE = 0.94;
+
+const LOG_RANGE = Math.log(D_MAX / D_MIN);
+
+/** Abscisse du bord gauche de la zone ∞. */
+export const infX = (width: number): number => width * INF_SHARE;
+
+/** Distance (m) → abscisse. Infinity ou > 100 m → bord de la zone ∞ ; ≤ 0,3 m → bord gauche. */
+export function xOf(distM: number, width: number): number {
+  if (Number.isNaN(distM)) return 0;
+  if (distM > D_MAX) return infX(width);
+  if (distM <= D_MIN) return 0;
+  return (Math.log(distM / D_MIN) / LOG_RANGE) * width * SCALE_SHARE;
+}
+
+/** Abscisse → distance (m). x ≥ bord ∞ → Infinity ; à gauche de l'échelle → 0,3 m ; entre 100 m et le bord ∞ → 100 m. */
+export function distAt(x: number, width: number): number {
+  if (x >= infX(width)) return Infinity;
+  const u = Math.min(1, Math.max(0, x) / (width * SCALE_SHARE));
+  return D_MIN * Math.exp(u * LOG_RANGE);
+}
+
+/** Étendue de la zone nette d'une colonne. */
+export function zoneSpan(col: Column, width: number): { x1: number; x2: number; open: boolean } {
+  // Garde-fou : un near NaN est traité comme 0,3 m, un far NaN comme l'infini (aucun NaN en sortie)
+  const near = Number.isNaN(col.near) ? D_MIN : col.near;
+  const far = Number.isNaN(col.far) ? Infinity : col.far;
+  return { x1: xOf(near, width), x2: xOf(far, width), open: !Number.isFinite(far) };
+}

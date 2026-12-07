@@ -1,0 +1,107 @@
+/* Volet Vitesse : réglages, puis viseur + vue de dessus côte à côte (≥ 1000 px), tableau dessous ; couleurs de la coque */
+.vitesse {
+  --vitesse-flou: #dc2626;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--fg, #1d1d1f);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+.vitesse h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+
+.vitesse-box {
+  background: var(--card-bg, #f3f4f6);
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+/* Ligne de réglage : intitulé, curseur, valeur sur une ligne ; sous 600 px, intitulé et valeur au-dessus du curseur */
+.vitesse-line {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 6rem;
+  grid-template-areas: 'label slider value';
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  margin-bottom: 0.5rem;
+}
+.vitesse-line label { grid-area: label; font-weight: 700; min-width: 0; }
+.vitesse-line input[type='range'] { grid-area: slider; width: 100%; min-width: 0; margin: 0; accent-color: var(--accent-a, #2563eb); }
+.vitesse-value {
+  grid-area: value;
+  font-weight: 700;
+  color: var(--accent-a, #2563eb);
+  text-align: right;
+  white-space: nowrap; /* « 1/500 s » ne se coupe jamais */
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+  .vitesse-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label value' 'slider slider';
+  }
+}
+
+.vitesse-note { color: var(--muted, #6b7280); font-size: 13px; margin: 0.4rem 0 0; }
+
+.vitesse-shoot {
+  font: inherit;
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border, #d1d5db);
+  background: var(--bg, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+.vitesse-shoot:disabled { cursor: default; opacity: 0.7; }
+
+/* Canevas : taille interne fixe (960 × 640, 480 × 300), mis à l'échelle par le CSS dans leur cellule.
+   Fond blanc comme l'original ; liseré fin pour qu'ils se lisent comme des images, surtout sur fond sombre. */
+.vitesse canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--border, #d1d5db);
+  box-sizing: border-box;
+}
+/* Thème sombre : le viseur garde ses couleurs (c'est une « photo »), la vue de dessus suit le thème
+   (ses traits prennent les couleurs claires de la coque, illisibles sur du blanc) */
+[data-theme='dark'] .vitesse-topview canvas { background: var(--bg, #12151c); }
+
+/* Noir d'obturateur : recouvre tout le cadre du viseur pendant 120 ms (cf. #panel-vitesse .panneau de l'original) */
+.vitesse-viewfinder { position: relative; }
+.vitesse-blackout { position: absolute; inset: 0; background: #000; border-radius: 8px; }
+.vitesse-blackout[hidden] { display: none; }
+
+.vitesse-unavailable { margin: 0; color: var(--muted, #6b7280); }
+
+/* Une colonne sous 1000 px ; au-delà, viseur (3/5, ≤ 720 px de canevas) et vue de dessus côte à côte, tableau en dessous */
+.vitesse-stage { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) {
+  .vitesse-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .vitesse-viewfinder canvas { max-width: 720px; }
+  .vitesse-unavailable, .vitesse-figures { grid-column: 1 / -1; }
+}
+
+.vitesse-table-wrap { overflow-x: auto; max-width: 100%; }
+.vitesse-table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-variant-numeric: tabular-nums; }
+.vitesse-table td { padding: 3px 6px; border-bottom: 1px solid var(--border, #d1d5db); }
+.vitesse-table td:last-child { text-align: right; font-weight: 700; }
+.vitesse-table th { text-align: left; padding: 3px 6px; color: var(--muted, #6b7280); font-weight: 400; }
+
+.vitesse-read { font-size: 15px; margin: 0.6rem 0 0; }
+
+/* Petits écrans (360-480 px) : tableau plus compact, les verdicts (« légèrement filée ») passent à la ligne */
+@media (max-width: 480px) {
+  .vitesse-box { padding: 0.75rem 0.6rem; }
+  .vitesse-table { font-size: 12.5px; }
+  .vitesse-table td, .vitesse-table th { padding: 3px 3px; }
+  /* Coupure aux seules espaces normales (les insécables tiennent nombre et unité) ; césure des intitulés */
+  .vitesse-table thead th { hyphens: auto; }
+}

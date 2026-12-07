@@ -1,0 +1,153 @@
+/* Variables de thème : clair par défaut, sombre via <html data-theme="dark"> */
+:root {
+  color-scheme: light;
+  --fg: #1d2330;
+  --bg: #f6f7f9;
+  --muted: #5d6676;
+  --card-bg: #ffffff;
+  --accent-a: #1f6feb;
+  --accent-b: #d9480f;
+  --border: #d5d9e0;
+  /* Pastilles et étiquettes de colonne : contraste ≥ 4,5:1 sur leur fond */
+  --badge-warn: #b45309; /* 4,7:1 sur --bg */
+  --badge-alert: #b91c1c; /* 6,0:1 sur --bg */
+  --tag-fg: #ffffff;
+  --tag-a-bg: #1f6feb; /* 4,6:1 avec --tag-fg */
+  --tag-b-bg: #c2410c; /* 5,2:1 (l'accent B, #d9480f, ne donne que 4,3:1) */
+  /* Scènes 3D, loupe, curseurs désactivés, zone ∞ du schéma */
+  --scene-bg: #111418;
+  --scene-fg: #dde1e7;
+  --overlay-bg: rgb(0 0 0 / 0.6);
+  --overlay-fg: #ffffff;
+  --shadow: rgb(0 0 0 / 0.5);
+  --disabled-track: #8b93a1;
+  --inf-zone: #5d6676;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --fg: #e6e9ef;
+  --bg: #12151c;
+  --muted: #9aa3b2;
+  --card-bg: #1b2029;
+  --accent-a: #5aa2ff;
+  --accent-b: #ff9a5c;
+  --border: #323a48;
+  --badge-warn: #fbbf24; /* 10,9:1 sur --bg */
+  --badge-alert: #f87171; /* 6,6:1 sur --bg */
+  --tag-fg: #12151c; /* texte sombre : le blanc sur les accents clairs tombe à 2,1-2,6:1 */
+  --tag-a-bg: var(--accent-a); /* 7,0:1 */
+  --tag-b-bg: var(--accent-b); /* 8,7:1 */
+  --scene-bg: #07090c;
+  --scene-fg: #dde1e7;
+  --overlay-bg: rgb(0 0 0 / 0.7);
+  --overlay-fg: #ffffff;
+  --shadow: rgb(0 0 0 / 0.7);
+  --disabled-track: #9aa3b2; /* piste et pouce désactivés encore visibles sur fond sombre */
+  --inf-zone: #9aa3b2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+#root {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 2rem;
+}
+
+a {
+  color: var(--accent-a);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.shell-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.shell-header h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 4vw, 1.6rem);
+}
+
+.shell-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shell-header button,
+.shell-header select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+}
+
+.shell-header button[aria-pressed='true'] {
+  border-color: var(--accent-a);
+  box-shadow: inset 0 0 0 1px var(--accent-a);
+}
+
+.shell-tabs {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell-tabs button {
+  border-radius: 6px 6px 0 0;
+  border-bottom: none;
+}
+
+.shell-tabs button[aria-selected='true'] {
+  border-color: var(--accent-a);
+  background: var(--accent-a);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.shell-credits {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.shell-credits h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.shell-credits ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+@media (max-width: 480px) {
+  #root {
+    padding: 0.5rem 0.5rem 1.5rem;
+  }
+}

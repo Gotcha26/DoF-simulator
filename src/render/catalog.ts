@@ -1,0 +1,96 @@
+/* =====================================================================
+   Catalogue de la scène 3D : sujets, décors et crédits des ressources.
+   Données pures, sans three.js.
+   ===================================================================== */
+import type { StringKey } from '../i18n/types';
+import type { DecorId, SubjectId } from '../state/store';
+
+// minDist : distance de rendu la plus courte, en mètres (le sujet ne traverse pas l'appareil)
+export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[] = [
+  { id: 'buste', labelKey: 'subject.buste', minDist: 0.5 },
+  { id: 'tete', labelKey: 'subject.tete', minDist: 0.4 },
+  { id: 'echiquier', labelKey: 'subject.echiquier', minDist: 0.5 },
+];
+
+// Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
+export const MAX_SUBJECT_DIST = 40;
+
+/** Distance de rendu du sujet : bornée entre sa distance minimale et 40 m (∞ → 40 m, NaN → minimum). */
+export function renderDistance(subject: SubjectId, subjectDist: number): number {
+  const minDist = SUBJECTS.find((s) => s.id === subject)!.minDist;
+  if (Number.isNaN(subjectDist)) return minDist;
+  return Math.min(Math.max(subjectDist, minDist), MAX_SUBJECT_DIST);
+}
+
+export interface Decor {
+  url: string;
+  height: number; // hauteur de prise de vue du panorama, en mètres
+  rotation: number; // orientation, en fractions de π
+  lampLight: number; // intensité des lampadaires proches sur le sujet
+  labelKey: StringKey;
+}
+
+export const DECORS: Record<DecorId, Decor> = {
+  place: {
+    url: 'assets/hdri/st_peters_square_night.hdr',
+    height: 1.6,
+    rotation: 0,
+    lampLight: 30,
+    labelKey: 'decor.place',
+  },
+  jour: {
+    url: 'assets/hdri/piazza_san_marco.hdr',
+    height: 1.6,
+    rotation: 0.6,
+    lampLight: 0,
+    labelKey: 'decor.jour',
+  },
+};
+
+// Crédits des ressources ; la tête de Lee Perry-Smith exige une attribution (CC BY 3.0)
+// licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
+export const CREDITS: { name: string; author: string; licence: string; licenceUrl?: string; url: string }[] = [
+  {
+    name: 'Marble Bust 01',
+    author: 'Rico Cilliers (Poly Haven)',
+    licence: 'CC0',
+    url: 'https://polyhaven.com/a/marble_bust_01',
+  },
+  {
+    name: 'Infinite, 3D Head Scan',
+    author: 'Lee Perry-Smith (triplegangers.com), via le dépôt three.js',
+    licence: 'CC BY 3.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
+    url: 'https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith',
+  },
+  {
+    name: 'Chess Set',
+    author: 'Riley Queen (Poly Haven)',
+    licence: 'CC0',
+    url: 'https://polyhaven.com/a/chess_set',
+  },
+  {
+    name: 'Street Lamp 01',
+    author: 'Josh Dean (Poly Haven)',
+    licence: 'CC0',
+    url: 'https://polyhaven.com/a/street_lamp_01',
+  },
+  {
+    name: 'St. Peters Square Night',
+    author: 'Andreas Mischok (Poly Haven)',
+    licence: 'CC0',
+    url: 'https://polyhaven.com/a/st_peters_square_night',
+  },
+  {
+    name: 'Piazza San Marco',
+    author: 'Greg Zaal (Poly Haven)',
+    licence: 'CC0',
+    url: 'https://polyhaven.com/a/piazza_san_marco',
+  },
+  {
+    name: 'Base de boîtiers et d\'objectifs (src/data/gear.ts)',
+    author: 'Jack Herrington (jherr/depth-of-field)',
+    licence: 'MIT',
+    url: 'https://github.com/jherr/depth-of-field',
+  },
+];

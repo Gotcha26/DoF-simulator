@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulateur : netteté et vitesse</title>
+    <script>
+      // Thème posé avant la première peinture (pas de flash) : choix mémorisé, sinon préférence système.
+      // Même logique que src/ui/shell/useTheme.ts, qui prend ensuite le relais.
+      (function () {
+        var v = null;
+        try {
+          v = localStorage.getItem('dof-theme');
+        } catch (e) {}
+        if (v !== 'light' && v !== 'dark') {
+          v = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', v);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

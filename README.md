@@ -47,8 +47,9 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   (place pavée de nuit, grande place au petit matin). Le flou d’arrière-plan
   est **physique** : le rayon de flou de chaque pixel est calculé à partir de
   la formule du cercle de confusion, pas d’un réglage artistique. Un clic dans
-  l’image fait la mise au point à cet endroit ; à la souris, une loupe × 3
-  suit le pointeur.
+  l’image fait la mise au point à cet endroit ; à la souris, une loupe × 3
+  suit le pointeur : un second rendu × 3 avec le flou exact, et non un simple
+  agrandissement des pixels de l’image.
 - **Phrases de lecture** sous chaque scène et une phrase de comparaison A/B
   (par exemple : « À cadrage égal, A et B ont la même profondeur de
   champ… »).

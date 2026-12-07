@@ -14,6 +14,7 @@ import type { LensChannel } from './lens-channel';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
+import { LensRenderer } from './LensRenderer';
 
 /** Taille rendue du cadre, en px CSS, mesurée par SceneFrame. */
 export interface FrameSize {
@@ -126,6 +127,16 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
         />
         <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>
+      <LensRenderer
+        channel={p.lens}
+        dof={{
+          invFocus: params.invFocus,
+          blurK: params.blurK,
+          searchRadius: params.searchRadius,
+          exposure: p.look.exposure,
+          tint: p.look.tint,
+        }}
+      />
     </Canvas>
   );
 }

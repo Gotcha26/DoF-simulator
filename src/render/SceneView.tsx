@@ -110,6 +110,23 @@ function SizeSync({ size }: { size: FrameSize | null | undefined }) {
   return null;
 }
 
+/**
+ * Redemande une image dès que le tampon de dessin change de taille. Redimensionner un canevas l'efface ;
+ * en rendu à la demande, si cela arrive hors d'une image (compositeur d'effets créé après le retour d'un
+ * chargement, mesure du cadre), l'image restait noire jusqu'au réglage suivant. Les attributs width et
+ * height du canevas sont la taille réelle du tampon, quelle que soit la source du changement.
+ */
+function RedrawOnResize() {
+  const canvas = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const observer = new MutationObserver(() => invalidate());
+    observer.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+    return () => observer.disconnect();
+  }, [canvas, invalidate]);
+  return null;
+}
+
 /** Écoute la perte du contexte WebGL sur le canevas et la signale au parent. */
 function ContextLossReporter({ onContextLost }: { onContextLost?(): void }) {
   const canvas = useThree((s) => s.gl.domElement);
@@ -137,6 +154,7 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
     >
       <SizeSync size={p.size} />
+      <RedrawOnResize />
       <ContextLossReporter onContextLost={p.onContextLost} />
       <CameraRig fovDeg={params.fovDeg} />
       <World

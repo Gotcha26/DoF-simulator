@@ -12,6 +12,18 @@ describe('sujets détaillés', () => {
     expect(c!.licence).toBe('CC0');
     expect(c!.url).toBe('https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71');
   });
+
+  test('Portrait : sujet déclaré, libellé et crédit CC BY 4.0', () => {
+    const s = SUBJECTS.find((x) => x.id === 'portrait');
+    expect(s).toBeDefined();
+    expect(s!.labelKey).toBe('subject.portrait');
+    expect(s!.minDist).toBeGreaterThanOrEqual(0.4);
+    const c = CREDITS.find((x) => x.name === 'Photogrammetry Headscan - Jon Tojek - 2022');
+    expect(c).toBeDefined();
+    expect(c!.licence).toBe('CC BY 4.0');
+    expect(c!.licenceUrl).toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(c!.url).toBe('https://skfb.ly/owxt7');
+  });
 });
 
 describe('décors : lumière de référence', () => {

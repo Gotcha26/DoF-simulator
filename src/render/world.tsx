@@ -160,11 +160,34 @@ function Washington() {
   );
 }
 
+// Portrait scanné de Jon Tojek (tête, cou et naissance des épaules), préparé par
+// scripts/prepare-portrait.mjs : le nœud racine du fichier le redresse et le met à l'échelle
+// (taille réelle, ≈ 0,44 m), visage face à l'appareil, tête droite. La mise au point se fait sur
+// l'œil le plus proche (à gauche de l'image, ≈ 3 mm plus près que l'autre) : son iris est à
+// 0,298 m au-dessus du bas du scan, posé sur le socle ; il est 3,8 cm devant le point à 30 % de la
+// profondeur (mesuré au clic : 0,962 m pour un portrait calé à 1 m). Le portrait recule d'autant
+// pour que cet œil soit en z = 0 (clic sur l'iris : 0,999 à 1 m).
+const PORTRAIT_EYE_HEIGHT = 0.298;
+const PORTRAIT_EYE_AHEAD = 0.038;
+
+function Portrait() {
+  const { scene } = useGLTF(`${A}portrait/portrait.glb`);
+  const { object } = useMemo(() => normalize(scene, null, 0.3), [scene]);
+  const top = EYE - PORTRAIT_EYE_HEIGHT;
+  return (
+    <group position={[0, 0, -PORTRAIT_EYE_AHEAD]}>
+      <Pedestal top={top} radius={0.12} />
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
 const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   buste: Buste,
   tete: Tete,
   echiquier: Echiquier,
   washington: Washington,
+  portrait: Portrait,
 };
 
 const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];

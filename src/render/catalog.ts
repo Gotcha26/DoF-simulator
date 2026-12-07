@@ -11,6 +11,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'tete', labelKey: 'subject.tete', minDist: 0.4 },
   { id: 'echiquier', labelKey: 'subject.echiquier', minDist: 0.5 },
   { id: 'washington', labelKey: 'subject.washington', minDist: 0.5 },
+  { id: 'portrait', labelKey: 'subject.portrait', minDist: 0.4 },
 ];
 
 // Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
@@ -54,7 +55,8 @@ export const DECORS: Record<DecorId, Decor> = {
   },
 };
 
-// Crédits des ressources ; la tête de Lee Perry-Smith exige une attribution (CC BY 3.0)
+// Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0) et le portrait de Jon Tojek
+// (CC BY 4.0) exigent une attribution
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
 // nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
 export const CREDITS: {
@@ -91,6 +93,13 @@ export const CREDITS: {
     author: 'Smithsonian Institution (National Portrait Gallery)',
     licence: 'CC0',
     url: 'https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71',
+  },
+  {
+    name: 'Photogrammetry Headscan - Jon Tojek - 2022',
+    author: 'tojek_vfx (Jon Tojek)',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://skfb.ly/owxt7',
   },
   {
     name: 'Street Lamp 01',

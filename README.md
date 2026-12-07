@@ -143,12 +143,32 @@ Prérequis : Node.js récent (développé avec Node 24 et npm 11).
 
 ```sh
 npm install
-npm run assets   # télécharge les modèles 3D et les panoramas (≈ 60 Mo) dans public/assets/
+npm run assets   # télécharge les modèles 3D et les panoramas (≈ 80 Mo) dans public/assets/
 npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
 `npm run assets` ne retélécharge pas les fichiers déjà présents. Le dossier
 `public/assets/` n’est pas versionné.
+
+Le sujet « Portrait scanné » se prépare à part, son modèle ne pouvant être
+téléchargé que depuis un compte Sketchfab :
+
+1. Sur la page du modèle
+   [Photogrammetry Headscan - Jon Tojek - 2022](https://skfb.ly/owxt7),
+   cliquer sur « Download 3D Model » et choisir le format **glTF** (archive
+   `.zip` contenant `scene.gltf`, `scene.bin`, `textures/` et `license.txt`).
+2. Lancer :
+
+   ```sh
+   npm run assets:portrait -- <chemin de l’archive .zip>
+   ```
+
+Le script décompresse l’archive dans un dossier temporaire, convertit les
+textures 4096 × 4096 en JPEG et écrit un seul fichier,
+`public/assets/models/portrait/portrait.glb` (≈ 10 Mo), avec la licence à côté.
+Il peut être relancé : il réécrit les mêmes fichiers. Sans cette étape, ce
+sujet affiche « La scène n’a pas pu être chargée. » ; les autres ne sont pas
+concernés.
 
 Autres commandes :
 
@@ -227,7 +247,8 @@ démarche).
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Les ressources 3D (modèles et panoramas) pèsent environ 60 Mo au total.
+- Les ressources 3D (modèles et panoramas) pèsent environ 90 Mo au total
+  (80 Mo téléchargés par `npm run assets`, 10 Mo pour le portrait préparé).
 
 ## Structure du projet
 
@@ -241,7 +262,7 @@ src/state/    état de l’écran Netteté (reducer)
 src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
               (realisme/), schéma de profil, Vitesse
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
-scripts/      téléchargement des ressources 3D
+scripts/      téléchargement des ressources 3D, préparation du portrait scanné
 ```
 
 Les formules optiques reprennent celles du simulateur précédent de l’auteur,
@@ -266,6 +287,12 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
 - [George Washington Bust (NPG.70.4)](https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71),
   Smithsonian Institution (National Portrait Gallery) : licence CC0, fichier
   servi tel quel (socle d’origine et textures compris).
+- "Photogrammetry Headscan - Jon Tojek - 2022" (https://skfb.ly/owxt7) by
+  tojek_vfx is licensed under Creative Commons Attribution
+  (http://creativecommons.org/licenses/by/4.0/). Licence
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), attribution
+  obligatoire ; textures converties de PNG en JPEG par
+  `scripts/prepare-portrait.mjs`.
 - Modèles et panoramas [Poly Haven](https://polyhaven.com), licence CC0 :
   [Marble Bust 01](https://polyhaven.com/a/marble_bust_01) (Rico Cilliers),
   [Chess Set](https://polyhaven.com/a/chess_set) (Riley Queen),

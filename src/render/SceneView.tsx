@@ -161,7 +161,7 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       <RedrawOnResize />
       <ContextLossReporter onContextLost={p.onContextLost} />
       <CameraRig fovDeg={params.fovDeg} distance={distance} />
-      <World subject={p.subject} decor={p.decor} onPickFocus={p.onPickFocus} />
+      <World subject={p.subject} decor={p.decor} distance={distance} onPickFocus={p.onPickFocus} />
       <EffectComposer multisampling={4} enableNormalPass={false}>
         <Dof
           invFocus={params.invFocus}

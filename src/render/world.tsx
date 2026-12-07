@@ -323,10 +323,17 @@ function Garlands() {
   return <primitive object={mesh} />;
 }
 
-/** Photo panoramique HDR projetée sur un dôme avec sol : éclaire la scène et sert de décor. */
-function Backdrop({ decor }: { decor: Decor }) {
+/**
+ * Photo panoramique HDR projetée sur un dôme avec sol : éclaire la scène et sert de décor.
+ * Une photo panoramique est prise d'un seul point : le dôme reste centré (en x/z) sur l'appareil,
+ * `cameraAt` étant la position de l'appareil le long de l'allée. Loin de son centre, le sol du dôme
+ * montrait la partie du panorama proche de l'horizon, très étirée (traînées au-delà de ~20 m de recul).
+ * L'éclairage d'ambiance (scene.environment, carte équirectangulaire) ne dépend pas de la position.
+ */
+function Backdrop({ decor, cameraAt }: { decor: Decor; cameraAt: number }) {
   const texture = useLoader(HDRLoader, decor.url);
   const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
   const sky = useMemo(() => {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     const mesh = new GroundedSkybox(texture, decor.height, 160);
@@ -354,6 +361,11 @@ function Backdrop({ decor }: { decor: Decor }) {
       scene.environment = null;
     };
   }, [scene, texture, decor]);
+  // hauteur et orientation inchangées ; seul le centre suit l'appareil le long de l'allée
+  useLayoutEffect(() => {
+    sky.position.z = cameraAt;
+    invalidate();
+  }, [sky, cameraAt, invalidate]);
   return <primitive object={sky} />;
 }
 
@@ -381,11 +393,15 @@ export function CameraRig({ fovDeg, distance }: { fovDeg: number; distance: numb
 export interface WorldProps {
   subject: SubjectId;
   decor: DecorId;
+  distance: number; // distance de rendu (appareil → sujet), en mètres : le décor panoramique suit l'appareil
   onPickFocus?(distM: number): void;
 }
 
-/** Décor, lampadaires, guirlandes et sujet : tous fixes dans le monde (sujet en z = SUBJECT_Z). */
-export function World({ subject, decor, onPickFocus }: WorldProps) {
+/**
+ * Lampadaires, guirlandes et sujet : fixes dans le monde (sujet en z = SUBJECT_Z). Le dôme panoramique,
+ * lui, reste centré sur l'appareil.
+ */
+export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   const camera = useThree((s) => s.camera);
   const Subject = SUBJECT_VIEWS[subject];
   // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
@@ -396,7 +412,7 @@ export function World({ subject, decor, onPickFocus }: WorldProps) {
   };
   return (
     <group onPointerDown={pick}>
-      <Backdrop decor={DECORS[decor]} />
+      <Backdrop decor={DECORS[decor]} cameraAt={cameraZ(distance)} />
       <Lamps light={DECORS[decor].lampLight} />
       <Garlands />
       <group position={[0, 0, SUBJECT_Z]}>

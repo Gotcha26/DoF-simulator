@@ -5,7 +5,8 @@
    et préréglages ; à droite les deux scènes ; la phrase de comparaison
    en pleine largeur dessous.
    Sous 800 px : une seule scène montée (bascule A/B), puis les réglages
-   de la colonne affichée, les cartes, le schéma et les préréglages. Ce
+   de la colonne affichée, les cartes, le schéma, les préréglages et les
+   panneaux de réalisme (en bas, comme sur bureau). Ce
    sont l'ordre du DOM et celui de lecture (pas de propriété CSS order).
    ===================================================================== */
 import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX } from 'react';
@@ -289,11 +290,11 @@ export function NettetePanel(): JSX.Element {
       <div className="nettete is-narrow">
         {sceneBlock}
         {compare}
-        {realisme}
         {settings}
         {cardsBlock}
         {profileBlock}
         {presets}
+        {realisme}
       </div>
     );
   }

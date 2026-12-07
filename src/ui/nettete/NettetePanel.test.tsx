@@ -198,6 +198,7 @@ test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, 
       cartes('a'),
       screen.getByRole('slider', { name: t('diagram.subject') }),
       screen.getByRole('button', { name: t('preset.tele') }),
+      document.querySelector('details')!, // panneaux de réalisme, en bas comme sur bureau
     ];
     for (let i = 1; i < ordre.length; i++) {
       expect(ordre[i - 1].compareDocumentPosition(ordre[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

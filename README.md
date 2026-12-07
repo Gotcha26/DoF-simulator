@@ -157,7 +157,9 @@ téléchargé que depuis un compte Sketchfab :
    [Photogrammetry Headscan - Jon Tojek - 2022](https://skfb.ly/owxt7),
    cliquer sur « Download 3D Model » et choisir le format **glTF** (archive
    `.zip` contenant `scene.gltf`, `scene.bin`, `textures/` et `license.txt`).
-2. Lancer :
+2. Lancer, sous Windows depuis PowerShell ou cmd (le script décompresse avec
+   `tar`, qui lit les zip sous Windows et macOS ; celui de Git Bash ne les lit
+   pas), ailleurs avec `tar` ou `unzip` installé :
 
    ```sh
    npm run assets:portrait -- <chemin de l’archive .zip>
@@ -165,7 +167,7 @@ téléchargé que depuis un compte Sketchfab :
 
 Le script décompresse l’archive dans un dossier temporaire, convertit les
 textures 4096 × 4096 en JPEG et écrit un seul fichier,
-`public/assets/models/portrait/portrait.glb` (≈ 10 Mo), avec la licence à côté.
+`public/assets/models/portrait/portrait.glb` (≈ 15 Mo), avec la licence à côté.
 Il peut être relancé : il réécrit les mêmes fichiers. Sans cette étape, ce
 sujet affiche « La scène n’a pas pu être chargée. » ; les autres ne sont pas
 concernés.
@@ -247,8 +249,8 @@ démarche).
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Les ressources 3D (modèles et panoramas) pèsent environ 90 Mo au total
-  (80 Mo téléchargés par `npm run assets`, 10 Mo pour le portrait préparé).
+- Les ressources 3D (modèles et panoramas) pèsent environ 95 Mo au total
+  (80 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé).
 
 ## Structure du projet
 

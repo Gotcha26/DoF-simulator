@@ -9,10 +9,12 @@ export interface LensChannel {
   pointer: { x: number; y: number } | null;
   /** Canevas 2D du médaillon, posé par Loupe. */
   target: HTMLCanvasElement | null;
-  /** Posé par le rendu monté : demande une image ; null = aucun rendu disponible. */
+  /** Posé par le rendu monté : redessine la loupe seule (jamais l'image principale) ; null = aucun rendu disponible. */
   invalidate: (() => void) | null;
+  /** Posé par Loupe : cache le médaillon. Appelé par le rendu quand il disparaît (scène masquée par un chargement, ou démontée). */
+  hide: (() => void) | null;
 }
 
 export function createLensChannel(): LensChannel {
-  return { pointer: null, target: null, invalidate: null };
+  return { pointer: null, target: null, invalidate: null, hide: null };
 }

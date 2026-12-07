@@ -6,9 +6,11 @@
    Chaîne propre, passes appelées à la main : rendu de la scène (couleur +
    profondeur) → flou → lissage + tonalité → cible octets sRGB. Le canevas
    principal n'est jamais redimensionné (ni renderer.setSize, ni
-   EffectComposer.setSize).
+   EffectComposer.setSize), ni redessiné par la loupe : un mouvement de
+   souris ne rend que la loupe (une fois par image d'écran) ; une image
+   principale (réglage modifié) la rend aussi, juste après.
    ===================================================================== */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { EffectPass, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 import {
@@ -46,6 +48,8 @@ interface LensChain {
   pixels: Uint8Array; // lecture du carré central
   image: ImageData | null;
   size: number; // côté actuel des cibles
+  near: number; // near/far déjà copiés dans les passes
+  far: number;
 }
 
 function createChain(gl: WebGLRenderer): LensChain {
@@ -72,7 +76,7 @@ function createChain(gl: WebGLRenderer): LensChain {
     pass.initialize(gl, alpha, HalfFloatType);
     pass.setDepthTexture(scene.depthTexture!);
   }
-  return { camera, scene, blurred, output, dofPass, finalPass, dof, smooth, pixels: new Uint8Array(0), image: null, size: 0 };
+  return { camera, scene, blurred, output, dofPass, finalPass, dof, smooth, pixels: new Uint8Array(0), image: null, size: 0, near: NaN, far: NaN };
 }
 
 function disposeChain(c: LensChain) {
@@ -103,8 +107,9 @@ function resizeChain(c: LensChain, g: LensGeometry) {
 
 export function LensRenderer({ channel, dof }: { channel?: LensChannel; dof: DofParams }): null {
   const gl = useThree((s) => s.gl);
-  const invalidate = useThree((s) => s.invalidate);
+  const get = useThree((s) => s.get);
   const chain = useRef<LensChain | null>(null);
+  const raf = useRef(0); // rendu de loupe seule en attente (0 = aucun)
   const dofRef = useRef(dof);
   dofRef.current = dof;
 
@@ -117,63 +122,99 @@ export function LensRenderer({ channel, dof }: { channel?: LensChannel; dof: Dof
     };
   }, [gl]);
 
-  // Enregistrement dans le canal : le médaillon ne s'affiche que si un rendu est disponible
-  useEffect(() => {
+  // Enregistrement dans le canal : le médaillon ne s'affiche que si un rendu est disponible.
+  // Effet de mise en page : il est aussi détruit quand un chargement (Suspense) masque la scène,
+  // ce qui cache le médaillon au lieu de le laisser figé sur l'ancienne image.
+  useLayoutEffect(() => {
     if (!channel) return;
+    // Un mouvement de souris ne redessine que la loupe, jamais l'image principale (inchangée) :
+    // un seul rendu par image d'écran, quel que soit le nombre de mouvements
+    const invalidate = () => {
+      if (raf.current) return;
+      raf.current = requestAnimationFrame(() => {
+        raf.current = 0;
+        const c = chain.current;
+        if (!c) return;
+        const { scene, camera } = get();
+        drawLens(c, channel, gl, scene, camera, dofRef.current);
+      });
+    };
     channel.invalidate = invalidate;
     return () => {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
       if (channel.invalidate === invalidate) channel.invalidate = null;
       channel.pointer = null;
-      // sinon le médaillon garderait sa dernière image jusqu'au prochain mouvement
+      channel.hide?.();
+      // sinon le médaillon garderait sa dernière image jusqu'au prochain affichage
       const t = channel.target;
       t?.getContext('2d')?.clearRect(0, 0, t.width, t.height);
     };
-  }, [channel, invalidate]);
+  }, [channel, gl, get]);
 
-  // Priorité 2 : après le compositeur principal (priorité 1)
+  // Priorité 2 : après le compositeur principal (priorité 1) ; image causée par un réglage
   useFrame(({ scene, camera }) => {
     const c = chain.current;
-    const pointer = channel?.pointer;
-    const target = channel?.target;
-    if (!c || !pointer || !target) return; // loupe cachée : aucun rendu
-    const ctx = target.getContext('2d');
-    if (!ctx) return;
-
-    const r = gl.domElement.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return;
-    const raw = lensGeometry({ w: r.width, h: r.height }, pointer, window.devicePixelRatio || 1);
-    // Densité fractionnaire : côté impair possible, d'où un demi-pixel de décalage ; on arrondit
-    const g: LensGeometry = { ...raw, offsetX: Math.round(raw.offsetX), offsetY: Math.round(raw.offsetY) };
-    resizeChain(c, g);
-
-    renderLens(c, g, scene, camera, dofRef.current, gl);
-    gl.readRenderTargetPixels(c.output, g.margin, g.margin, g.lensPx, g.lensPx, c.pixels);
-    gl.setRenderTarget(null);
-
-    // Copie retournée verticalement (WebGL lit de bas en haut)
-    const img = c.image!;
-    const row = g.lensPx * 4;
-    for (let y = 0; y < g.lensPx; y++) {
-      img.data.set(c.pixels.subarray((g.lensPx - 1 - y) * row, (g.lensPx - y) * row), y * row);
+    if (!c || !channel) return;
+    // cette image redessine déjà la loupe : le rendu en attente devient inutile
+    if (raf.current) {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
     }
-    if (target.width !== g.lensPx || target.height !== g.lensPx) {
-      target.width = g.lensPx;
-      target.height = g.lensPx;
-    }
-    // Hors de l'image virtuelle : noir
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, g.lensPx, g.lensPx);
-    const v = visibleRect(g);
-    if (v) {
-      const x0 = Math.round(v.x);
-      const y0 = Math.round(v.y);
-      const w = Math.round(v.x + v.w) - x0;
-      const h = Math.round(v.y + v.h) - y0;
-      if (w > 0 && h > 0) ctx.putImageData(img, 0, 0, x0, y0, w, h);
-    }
+    drawLens(c, channel, gl, scene, camera, dofRef.current);
   }, 2);
 
   return null;
+}
+
+/** Rend la loupe et la copie dans le médaillon. Ne touche jamais au canevas principal. */
+function drawLens(c: LensChain, channel: LensChannel, gl: WebGLRenderer, scene: Scene, camera: Camera, dof: DofParams) {
+  const pointer = channel.pointer;
+  const target = channel.target;
+  if (!pointer || !target) return; // loupe cachée : aucun rendu
+  const ctx = target.getContext('2d');
+  if (!ctx) return;
+
+  const r = gl.domElement.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  // Densité du rendu principal (plafonnée à 2 par le Canvas) : l'image virtuelle fait 3 × le rendu
+  const raw = lensGeometry({ w: r.width, h: r.height }, pointer, gl.getPixelRatio());
+  // Densité fractionnaire : côté impair possible, d'où un demi-pixel de décalage ; on arrondit
+  const g: LensGeometry = { ...raw, offsetX: Math.round(raw.offsetX), offsetY: Math.round(raw.offsetY) };
+  resizeChain(c, g);
+
+  // État du moteur rendu tel quel : cible (le canevas, en général) et effacement automatique
+  const prevTarget = gl.getRenderTarget();
+  const prevAutoClear = gl.autoClear;
+  try {
+    renderLens(c, g, scene, camera, dof, gl);
+    gl.readRenderTargetPixels(c.output, g.margin, g.margin, g.lensPx, g.lensPx, c.pixels);
+  } finally {
+    gl.autoClear = prevAutoClear;
+    gl.setRenderTarget(prevTarget); // remet aussi la fenêtre d'affichage (viewport) de cette cible
+  }
+
+  // Copie retournée verticalement (WebGL lit de bas en haut)
+  const img = c.image!;
+  const row = g.lensPx * 4;
+  for (let y = 0; y < g.lensPx; y++) {
+    img.data.set(c.pixels.subarray((g.lensPx - 1 - y) * row, (g.lensPx - y) * row), y * row);
+  }
+  if (target.width !== g.lensPx || target.height !== g.lensPx) {
+    target.width = g.lensPx;
+    target.height = g.lensPx;
+  }
+  // Hors de l'image virtuelle : noir
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, g.lensPx, g.lensPx);
+  const v = visibleRect(g);
+  if (v) {
+    const x0 = Math.round(v.x);
+    const y0 = Math.round(v.y);
+    const w = Math.round(v.x + v.w) - x0;
+    const h = Math.round(v.y + v.h) - y0;
+    if (w > 0 && h > 0) ctx.putImageData(img, 0, 0, x0, y0, w, h);
+  }
 }
 
 function renderLens(
@@ -190,8 +231,14 @@ function renderLens(
   cam.setViewOffset(g.fullW, g.fullH, g.offsetX, g.offsetY, g.targetPx, g.targetPx);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
-  c.dofPass.mainCamera = cam; // near/far et matrices de projection pour la profondeur
-  c.finalPass.mainCamera = cam;
+  // Les passes gardent une référence aux matrices de projection de cam (mises à jour sur place) ;
+  // near/far sont copiés par valeur : on ne les recopie que s'ils changent (la copie force needsUpdate)
+  if (cam.near !== c.near || cam.far !== c.far) {
+    c.dofPass.mainCamera = cam;
+    c.finalPass.mainCamera = cam;
+    c.near = cam.near;
+    c.far = cam.far;
+  }
 
   const p = lensDofParams(dof, g);
   c.dof.setParams(p);

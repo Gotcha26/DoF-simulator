@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { I18nProvider } from '../../i18n';
 import { createLensChannel, type LensChannel } from '../../render/lens-channel';
 import { Loupe } from './Loupe';
@@ -71,6 +71,24 @@ describe('Loupe', () => {
     expect(channel.pointer).toBeNull();
     expect(figure.hasAttribute('hidden')).toBe(true);
     expect(channel.invalidate).not.toHaveBeenCalled();
+  });
+
+  it('rendu disparu (chargement d’un sujet, souris immobile) : médaillon caché', () => {
+    const channel = canalPret();
+    const { hote, figure } = monter(channel);
+    bouger(hote, 120, 80, 'mouse');
+    expect(figure.hasAttribute('hidden')).toBe(false);
+    act(() => channel.hide?.());
+    expect(figure.hasAttribute('hidden')).toBe(true);
+    expect(channel.pointer).toBeNull();
+  });
+
+  it('démontage : hide retiré du canal', () => {
+    const channel = canalPret();
+    const { unmount } = monter(channel);
+    expect(channel.hide).toBeTypeOf('function');
+    unmount();
+    expect(channel.hide).toBeNull();
   });
 
   it('sans rendu enregistré, pas de médaillon', () => {

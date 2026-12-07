@@ -170,13 +170,20 @@ function Lamps({ light }: { light: number }) {
       }),
     [lamp],
   );
+  // Une copie par emplacement, créée une seule fois : recopier à chaque rendu React (un clic de mise
+  // au point, par exemple) remplaçait les objets avant que three.js ait recalculé leur position ; la
+  // copie neuve restait à l'origine, dans l'appareil, et le clic suivant touchait ce poteau à 4 cm.
+  const copies = useMemo(
+    () => new Map(LAMP_Z.flatMap((z) => [-LAMP_X, LAMP_X].map((x) => [`${x}:${z}`, lamp.clone(true)] as const))),
+    [lamp],
+  );
 
   return (
     <group>
       {LAMP_Z.flatMap((z) =>
         [-LAMP_X, LAMP_X].map((x) => (
           <group key={`${x}:${z}`} position={[x, 0, z]}>
-            <primitive object={lamp.clone(true)} />
+            <primitive object={copies.get(`${x}:${z}`)!} />
             <mesh position={bulb} material={glowMaterial}>
               <sphereGeometry args={[0.11, 20, 14]} />
             </mesh>

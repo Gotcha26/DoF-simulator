@@ -5,7 +5,7 @@ import { derive, distToSlider, sliderToDist, type Column } from '../../core/nett
 import { SENSORS } from '../../core/sensors';
 import { I18nProvider } from '../../i18n';
 import { ProfileDiagram } from './ProfileDiagram';
-import { distAt, infX, xOf } from './geometry';
+import { distAt, infX, recoilFor, shiftFor, xOf } from './geometry';
 
 const col = (over: Partial<Column> = {}): Column =>
   ({ dist: 3, hyper: 12, near: 2.4, far: 4.1, fov: { h: 40, v: 27, d: 47 }, ...over }) as Column;
@@ -60,7 +60,7 @@ describe('ProfileDiagram', () => {
     expect(a[0]).not.toBe(b[0]);
   });
 
-  it('mode cadrage : le repère de B est à distance × distFactor, dans la zone nette de B', () => {
+  it('mode cadrage : un seul repère, la rangée B est décalée de shiftFor(distFactor) vers la gauche', () => {
     // Plein format → APS-C : B recule de cropB / cropA ≈ 1,53 (facteur calculé par derive)
     const r = derive({
       dist: 3,
@@ -75,28 +75,134 @@ describe('ProfileDiagram', () => {
       </I18nProvider>,
     );
     // jsdom sans ResizeObserver : largeur de repli 1000, échelle = 1000 − 60 − 6
-    const scaleW = 934;
+    // la marge gauche grandit exactement du décalage de B
+    const leftMargin = Number(/translate\(([\d.e+-]+) 0\)/.exec(container.querySelector('svg > g')!.getAttribute('transform')!)![1]);
+    const scaleW = 1000 - leftMargin - 6;
+    const shift = shiftFor(r.distFactor, scaleW);
+    expect(shift).toBeGreaterThan(0);
+    expect(leftMargin - 60).toBeCloseTo(shift, 9);
+    const rowB = Number(/translate\((-?[\d.e+-]+) 0\)/.exec(container.querySelector('g.row-b')!.getAttribute('transform')!)![1]);
+    expect(rowB).toBeCloseTo(-shift, 9);
+    expect(container.querySelector('line[data-marker="b"]')).toBeNull();
     const mA = container.querySelector('line[data-marker="a"]')!;
-    const mB = container.querySelector('line[data-marker="b"]')!;
     expect(Number(mA.getAttribute('x1'))).toBeCloseTo(xOf(3, scaleW), 6);
-    const xB = Number(mB.getAttribute('x1'));
-    expect(xB).toBeCloseTo(xOf(3 * r.distFactor, scaleW), 6);
-    const zone = container.querySelector('rect[data-col="b"]')!;
-    const x1 = Number(zone.getAttribute('x')), w = Number(zone.getAttribute('width'));
-    expect(xB).toBeGreaterThan(x1);
-    expect(xB).toBeLessThan(x1 + w);
+    expect(mA.getAttribute('y1')).toBe('4');
+    expect(mA.getAttribute('y2')).toBe(String(96 * 2 + 14)); // AXIS_Y
     // Le curseur clavier reste celui d'A
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '3 m');
   });
 
-  it('sans distFactor, les deux repères sont alignés', () => {
+  it('sans distFactor, la rangée B n’est pas décalée', () => {
     const { container } = render(
       <I18nProvider>
         <ProfileDiagram a={col()} b={col()} subjectDist={3} onDist={() => {}} />
       </I18nProvider>,
     );
-    const xs = ['a', 'b'].map((k) => container.querySelector(`line[data-marker="${k}"]`)!.getAttribute('x1'));
-    expect(xs[0]).toBe(xs[1]);
+    expect(container.querySelector('g.row-b')!.getAttribute('transform')).toBe('translate(0 0)');
+  });
+
+  it('recul extrême (k = 9) : l’appareil B reste à une abscisse ≥ 0 et à gauche de l’appareil A', () => {
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={col()} b={col()} subjectDist={3} distFactor={9} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const tx = (el: Element | null) => Number(/translate\((-?[\d.e+-]+) 0\)/.exec(el!.getAttribute('transform')!)![1]);
+    const leftMargin = tx(container.querySelector('svg > g'));
+    const shiftB = tx(container.querySelector('g.row-b'));
+    const camX = (row: 'a' | 'b') => Number(container.querySelector(`.row-${row} .camera rect`)!.getAttribute('x'));
+    const absA = leftMargin + camX('a');
+    const absB = leftMargin + shiftB + camX('b');
+    expect(shiftB).toBeLessThan(0);
+    // Marge exacte : la marge supplémentaire égale le décalage réel de B, et shiftFor(k, scaleW) le redonne
+    const scaleW = 1000 - leftMargin - 6;
+    expect(leftMargin - 60).toBeCloseTo(-shiftB, 9);
+    expect(shiftFor(9, scaleW)).toBeCloseTo(-shiftB, 9);
+    expect(absB).toBeGreaterThanOrEqual(0);
+    expect(absB).toBeLessThan(absA);
+  });
+
+  // A plein format 50 mm f/2,8, B Micro 4/3 en même cadrage (k = 2) : rend le schéma et renvoie ce qu'il faut lire
+  function monterCadrage(dist: number, sensorB = SENSORS.m43, sensorA = SENSORS.ff) {
+    const r = derive({
+      dist,
+      mode: 'cadrage',
+      a: { sensor: sensorA, fEq: 50, N: 2.8 },
+      b: { sensor: sensorB, fEq: 50, N: 2.8 },
+    });
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={r.a} b={r.b} subjectDist={dist} distFactor={r.distFactor} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const tx = (el: Element | null) => Number(/translate\((-?[\d.e+-]+) 0\)/.exec(el!.getAttribute('transform')!)![1]);
+    const leftMargin = tx(container.querySelector('svg > g'));
+    const scaleW = 1000 - leftMargin - 6;
+    const rowB = tx(container.querySelector('g.row-b')); // translation de la rangée B (−shift)
+    const rb = container.querySelector('rect.sharp[data-col="b"]')!;
+    const hyperB = container.querySelector('.row-b line.hyper')!;
+    return {
+      r,
+      scaleW,
+      // abscisses de B dans le repère de l'échelle (translation de la rangée appliquée)
+      x1: Number(rb.getAttribute('x')) + rowB,
+      x2: Number(rb.getAttribute('x')) + Number(rb.getAttribute('width')) + rowB,
+      hyperX: Number(hyperB.getAttribute('x1')) + rowB,
+      open: rb.getAttribute('data-open'),
+      marker: Number(container.querySelector('line[data-marker="a"]')!.getAttribute('x1')),
+      rowB,
+      leftMargin,
+    };
+  }
+
+  it('mode cadrage, B recule : l’hyperfocale de B se lit à hyper − recul sur l’axe d’A (≈ 61 m, pas 31 m)', () => {
+    const { r, scaleW, hyperX, rowB } = monterCadrage(1);
+    expect(r.distFactor).toBeCloseTo(2, 1);
+    expect(rowB).toBeLessThan(0); // l'appareil B garde sa translation symbolique
+    const recul = (r.distFactor - 1) * 1;
+    expect(r.b.hyper).toBeGreaterThan(50);
+    expect(hyperX).toBeCloseTo(xOf(r.b.hyper - recul, scaleW), 6);
+    expect(hyperX).toBeGreaterThan(xOf(55, scaleW));
+  });
+
+  it('mode cadrage, B recule : la zone de B va de near − recul à far − recul et contient le sujet', () => {
+    const { r, scaleW, x1, x2, marker } = monterCadrage(1);
+    const recul = (r.distFactor - 1) * 1;
+    expect(x1).toBeCloseTo(xOf(r.b.near - recul, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far - recul, scaleW), 6);
+    expect(marker).toBeGreaterThanOrEqual(x1 - 1e-6);
+    expect(marker).toBeLessThanOrEqual(x2 + 1e-6);
+  });
+
+  it('mode cadrage à l’infini : recul nul, zone de B ouverte et sujet dedans', () => {
+    const { x1, x2, open, marker, scaleW } = monterCadrage(Infinity);
+    expect(open).toBe('true');
+    expect(x2).toBeCloseTo(infX(scaleW), 6);
+    expect(marker).toBeGreaterThanOrEqual(x1 - 1e-6);
+    expect(marker).toBeLessThanOrEqual(x2 + 1e-6);
+  });
+
+  it('k < 1 (A Micro 4/3, B plein format) : B avance, rangée décalée vers la droite, sans marge en plus', () => {
+    const k1 = monterCadrage(1, SENSORS.ff, SENSORS.ff);
+    cleanup();
+    const { r, scaleW, x1, x2, rowB, leftMargin } = monterCadrage(1, SENSORS.ff, SENSORS.m43);
+    expect(r.distFactor).toBeCloseTo(0.5, 1);
+    expect(shiftFor(r.distFactor, scaleW)).toBeLessThan(0);
+    expect(rowB).toBeGreaterThan(0);
+    expect(leftMargin).toBeCloseTo(k1.leftMargin, 9);
+    const recul = recoilFor(r.distFactor, 1);
+    expect(recul).toBeCloseTo(-0.5, 1);
+    expect(x1).toBeCloseTo(xOf(r.b.near - recul, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far - recul, scaleW), 6);
+  });
+
+  it('k = 1 : rangée B identique à A, aucun décalage', () => {
+    const { r, scaleW, x1, x2, hyperX, rowB } = monterCadrage(1, SENSORS.ff);
+    expect(r.distFactor).toBeCloseTo(1, 6);
+    expect(rowB).toBeCloseTo(0, 9);
+    expect(x1).toBeCloseTo(xOf(r.b.near, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far, scaleW), 6);
+    expect(hyperX).toBeCloseTo(xOf(r.b.hyper, scaleW), 6);
   });
 
   it('seul le bouton principal du pointeur déplace le sujet', () => {

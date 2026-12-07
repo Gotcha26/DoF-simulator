@@ -5,13 +5,20 @@ import { derive } from '../../core/nettete';
 import { CAMERAS, lensesForCamera } from '../../data/gear';
 import { I18nProvider, LOCALES, useI18n } from '../../i18n';
 import { NBSP, makeFormat } from '../../i18n/format';
+import { DECORS } from '../../render/catalog';
+import * as support from '../../render/support';
 import { initialState, selectInput } from '../../state/store';
 import { NettetePanel } from './NettetePanel';
 
 // three.js et WebGL sont absents de jsdom : la vue 3D est remplacée
-vi.mock('../../render/SceneView', () => ({ default: () => null }));
+// Un bouton par scène : il simule le clic dans l'image (distance renvoyée : 9 m depuis l'appareil de la scène)
+vi.mock('../../render/SceneView', () => ({
+  default: (props: { onPickFocus?: (d: number) => void }) => (
+    <button onClick={() => props.onPickFocus?.(9)}>pick-scene</button>
+  ),
+}));
 // Détection de WebGL : jsdom n'a pas de getContext (avertissement sur la console) ; le cadre affiche son message
-vi.mock('../../render/support', () => ({ webglAvailable: () => false }));
+vi.mock('../../render/support', () => ({ webglAvailable: vi.fn(() => false) }));
 
 const fr = LOCALES.find((l) => l.id === 'fr')!;
 const t = (k: keyof typeof fr.strings): string => fr.strings[k];
@@ -44,23 +51,35 @@ const valeur = (col: 'a' | 'b', key: Parameters<typeof t>[0]) =>
 const curseur = (col: 'a' | 'b', key: 'nettete.focal' | 'nettete.aperture') =>
   within(reglages(col)).getByRole('slider', { name: t(key) });
 
+// Ancien état par défaut, désormais à construire : mode équivalent, B sur capteur APS-C (A reste plein format)
+const etatEquivApsc = { ...initialState, mode: 'equiv' as const, b: { ...initialState.b, sensorId: 'apsc' } };
+async function passerEnEquivApsc(user: ReturnType<typeof userEvent.setup>) {
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
+  await user.selectOptions(within(reglages('b')).getByRole('combobox', { name: t('gear.sensor') }), 'apsc');
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
 
-test('quatre cartes par appareil', () => {
+test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hyperfocale, écart", () => {
   monter();
   for (const col of ['a', 'b'] as const) {
-    const g = within(cartes(col));
-    for (const k of ['nettete.card.near', 'nettete.card.far', 'nettete.card.extent', 'nettete.card.hyper'] as const) {
-      expect(g.getByText(t(k))).toBeInTheDocument();
-    }
+    const intitules = Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
+    expect(intitules).toEqual([
+      t('nettete.card.near'),
+      t('nettete.card.extent'),
+      t('nettete.card.far'),
+      t('nettete.card.hyper'),
+      t('nettete.card.exposure'),
+    ]);
   }
 });
 
-test('mode équivalent : les curseurs de B sont désactivés', () => {
-  monter();
+test('mode équivalent : les curseurs de B sont désactivés', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   expect(screen.getByRole('combobox', { name: t('nettete.mode.label') })).toHaveValue('equiv');
   expect(curseur('b', 'nettete.focal')).toBeDisabled();
   expect(curseur('b', 'nettete.aperture')).toBeDisabled();
@@ -106,11 +125,12 @@ test('badge de diffraction à f/22 sur plein format', () => {
   expect(within(cartes('a')).getByText(t('nettete.badge.diffraction'))).toBeInTheDocument();
 });
 
-test('ouverture équivalente sous f/1 : avertissement belowF1', () => {
-  monter();
+test('ouverture équivalente sous f/1 : avertissement belowF1', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
   // A plein format à f/1,4 : B (APS-C, mode équivalent) devrait ouvrir à f/0,92
   fireEvent.change(curseur('a', 'nettete.aperture'), { target: { value: '3' } });
-  const r = derive(selectInput({ ...initialState, a: { ...initialState.a, N: Math.pow(2, 3 / 6) } }));
+  const r = derive(selectInput({ ...etatEquivApsc, a: { ...etatEquivApsc.a, N: Math.pow(2, 3 / 6) } }));
   expect(r.b.belowF1).toBe(true);
   expect(within(cartes('b')).getByText(norm(s.belowF1(r.b.N)))).toBeInTheDocument();
   expect(within(cartes('a')).queryByText(norm(s.belowF1(r.a.N)))).not.toBeInTheDocument();
@@ -196,6 +216,7 @@ test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, 
       cartes('a'),
       screen.getByRole('slider', { name: t('diagram.subject') }),
       screen.getByRole('button', { name: t('preset.tele') }),
+      document.querySelector('details')!, // panneaux de réalisme, en bas comme sur bureau
     ];
     for (let i = 1; i < ordre.length; i++) {
       expect(ordre[i - 1].compareDocumentPosition(ordre[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -222,11 +243,54 @@ test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les pr
   expect(document.querySelector('.nt-compare')!.parentElement).toBe(gauche.parentElement);
 });
 
+test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, préréglages, comparaison et panneaux après', () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('min-width: 1400px'),
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  try {
+    monter();
+    const racine = document.querySelector('.nettete')!;
+    expect(racine).toHaveClass('is-wide');
+    const haut = document.querySelector('.nt-common-top')!;
+    const colA = document.querySelector('.nt-col-a')!;
+    const colB = document.querySelector('.nt-col-b')!;
+    expect(colA).toContainElement(document.querySelector('.nt-scene-a') as HTMLElement);
+    expect(colA).toContainElement(cartes('a'));
+    expect(colA).toContainElement(reglages('a'));
+    expect(colB).toContainElement(document.querySelector('.nt-scene-b') as HTMLElement);
+    expect(colB).toContainElement(cartes('b'));
+    expect(colB).toContainElement(reglages('b'));
+    expect(colA).not.toContainElement(reglages('b'));
+    expect(colB).not.toContainElement(cartes('a'));
+    expect(haut).toContainElement(screen.getByRole('slider', { name: t('diagram.subject') }));
+    expect(haut).toContainElement(screen.getByRole('combobox', { name: t('nettete.subject') }));
+    const apres = [
+      screen.getByRole('combobox', { name: t('nettete.mode.label') }),
+      screen.getByRole('button', { name: t('preset.tele') }),
+      document.querySelector('.nt-compare')!,
+      document.querySelector('details')!,
+    ];
+    const suite = [haut, colA, colB, ...apres];
+    for (let i = 1; i < suite.length; i++) {
+      expect(suite[i - 1].compareDocumentPosition(suite[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    for (const n of apres) expect(racine).toContainElement(n as HTMLElement);
+    expect(colA).not.toContainElement(apres[0] as HTMLElement);
+    expect(colB).not.toContainElement(apres[0] as HTMLElement);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('objectif de B dépassé en mode équivalent : badge hors de portée', async () => {
   const user = monter();
   const cam = CAMERAS.find((c) => c.id === 'sony-a6700')!;
   const lens = lensesForCamera(cam).find((l) => l.name === 'E 16-55mm F2.8 G')!;
   const g = within(reglages('b'));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
   expect(within(cartes('b')).queryByText(t('nettete.badge.outOfLens'))).not.toBeInTheDocument();
   await user.selectOptions(g.getByRole('combobox', { name: t('gear.brand') }), cam.brand);
   await user.selectOptions(g.getByRole('combobox', { name: t('gear.camera') }), cam.id);
@@ -243,5 +307,107 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   monter();
   const r = derive(selectInput(initialState));
   expect(screen.getByText(norm(s.read(r.a, r.b, initialState.mode)))).toBeInTheDocument();
-  expect(screen.getByText(norm(s.compare(r.a, r.b, initialState.mode)))).toBeInTheDocument();
+  expect(norm(document.querySelector('.nt-compare')!.textContent ?? '')).toContain(norm(s.compare(r.a, r.b, initialState.mode)));
+});
+
+test('carte « Écart d\'exposition » : A et B à 0 IL en même cadrage, mêmes réglages, sans badge', () => {
+  monter();
+  for (const col of ['a', 'b'] as const) {
+    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
+    expect(valeur(col, 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+    expect(within(cartes(col)).queryByText(t('expo.over'))).not.toBeInTheDocument();
+    expect(within(cartes(col)).queryByText(t('expo.under'))).not.toBeInTheDocument();
+  }
+});
+
+test('carte « Écart d\'exposition » : A à 0 IL, B (APS-C, mode équivalent) en surexposition (f/1,9 réel)', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
+  for (const col of ['a', 'b'] as const) {
+    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
+  }
+  expect(valeur('a', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(valeur('b', 'nettete.card.exposure')).toMatch(/^\+1,[12]/);
+  expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
+  expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
+});
+
+test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {
+  const user = monter();
+  expect(screen.queryAllByRole('group', { name: /Viseur de/ })).toHaveLength(0);
+  const bouton = screen.getByRole('button', { name: t('viewfinder.toggle') });
+  expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  await user.click(bouton);
+  expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  const groupes = screen.getAllByRole('group', { name: /Viseur de/ });
+  expect(groupes.map((g) => g.getAttribute('aria-label'))).toEqual(['Viseur de A', 'Viseur de B']);
+});
+
+test('WebGL indisponible : le viseur est quand même rendu', async () => {
+  const spy = vi.spyOn(support, 'webglAvailable').mockReturnValue(false);
+  try {
+    const user = monter();
+    await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
+    expect(screen.getAllByRole('group', { name: /Viseur de/ })).toHaveLength(2);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('ISO 100 à 1/8 000 s : « sous-exposé » sur A et sur B (décor nocturne par défaut)', async () => {
+  const user = monter();
+  await user.click(screen.getByText(t('realisme.exposure')));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.shutter') }), String(1 / 8000));
+  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.iso') }), '100');
+  expect(within(cartes('a')).getByText(t('expo.under'))).toBeInTheDocument();
+  expect(within(cartes('b')).getByText(t('expo.under'))).toBeInTheDocument();
+});
+
+test('changer de décor après un décalage d\'EV remet le curseur EV à la valeur du décor', async () => {
+  const user = monter();
+  await user.click(screen.getByText(t('realisme.lighting')));
+  const ev = () => screen.getByRole('slider', { name: t('lighting.ev') });
+  fireEvent.change(ev(), { target: { value: '7' } });
+  expect(ev()).toHaveValue('7');
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'jour');
+  expect(ev()).toHaveValue(String(DECORS.jour.ev));
+});
+
+test('mode équivalent : la phrase de comparaison précise « pas pour l\'exposition »', async () => {
+  const user = monter();
+  await passerEnEquivApsc(user);
+  expect(document.querySelector('.nt-compare')!.textContent).toContain('pas pour l\'exposition');
+});
+
+test('mode « même focale réelle », capteurs identiques : pas de phrase sur l\'exposition', async () => {
+  const user = monter();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'focal');
+  await user.selectOptions(within(reglages('b')).getByRole('combobox', { name: t('gear.sensor') }), initialState.a.sensorId);
+  expect(document.querySelector('.nt-compare')!.textContent).not.toContain('pas pour l\'exposition');
+});
+
+test("clic dans l'image de B : 9 m depuis B moins le recul de 1 m donnent 8 m pour A, le sujet restant à 1 m", async () => {
+  vi.mocked(support.webglAvailable).mockReturnValue(true);
+  try {
+    const user = monter();
+    const boutons = await screen.findAllByRole('button', { name: 'pick-scene' });
+    expect(boutons).toHaveLength(2);
+    await user.click(boutons[1]);
+    const sortie = screen.getByRole('slider', { name: t('nettete.dist') }).parentElement!.querySelector('output')!;
+    expect(norm(sortie.textContent ?? '')).toBe(norm(makeFormat(fr.tag, 'metric').fmtDist(8)));
+    // le sujet est resté à 1 m : la scène de B est cadrée à 1 m × k
+    expect(screen.getByRole('slider', { name: t('diagram.subject') })).toHaveAttribute(
+      'aria-valuetext',
+      makeFormat(fr.tag, 'metric').fmtDist(1),
+    );
+  } finally {
+    vi.mocked(support.webglAvailable).mockReturnValue(false);
+  }
+});
+
+test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () => {
+  const user = monter();
+  await user.click(screen.getByRole('button', { name: t('preset.portrait') }));
+  expect(within(cartes('a')).getByText(t('usecase.portrait'))).toBeInTheDocument();
 });

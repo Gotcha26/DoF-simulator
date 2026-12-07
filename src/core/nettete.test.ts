@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { EQ_FOCALS, SENSORS } from './sensors';
 import type { ColumnSel } from './gear';
 import {
-  AP_STOPS, DIST_STEPS, derive, distToSlider, nearestFocalIndex, nearestStopIndex, sliderToDist,
+  AP_STOPS, DIST_STEPS, derive, distToSlider, inSharpZone, nearestFocalIndex, nearestStopIndex, sliderToDist,
   type NetteteInput,
 } from './nettete';
 
@@ -32,6 +32,51 @@ describe('netteté', () => {
     const r = derive({ ...base(), b: sel('ff', 50, 1.8), mode: 'cadrage' });
     expect(r.distFactor).toBe(1);
     expect(r.b.dist).toBe(r.a.dist);
+  });
+
+  describe('recul réel de B (mode cadrage)', () => {
+    const cadrage = (extra: Partial<NetteteInput> = {}): NetteteInput =>
+      ({ ...base(), a: sel('ff', 50, 2.8), dist: 1, mode: 'cadrage', ...extra });
+
+    test('sujet qui suit la mise au point : recul = (k − 1) × dist, comme avant', () => {
+      const r = derive(cadrage());
+      near(r.recoil, 1, 0.02); near(r.b.dist, 2, 0.03);
+      near(r.b.dist, r.a.dist * r.distFactor, 1e-9);
+    });
+
+    test('mise au point à 8 m, sujet à 1 m : B à 8 + 1 = 9 m, pas 16 m', () => {
+      const r = derive(cadrage({ dist: 8, subjectDist: 1 }));
+      near(r.recoil, 1, 0.02); near(r.b.dist, 9, 0.03);
+    });
+
+    test('mise au point à l’infini : B à l’infini, sans NaN', () => {
+      const r = derive(cadrage({ dist: Infinity, subjectDist: 1 }));
+      expect(r.b.dist).toBe(Infinity);
+      expect(Number.isNaN(r.b.near)).toBe(false);
+      expect(Number.isNaN(r.recoil)).toBe(false);
+    });
+
+    test('sujet à l’infini : pas de recul', () => {
+      const r = derive(cadrage({ dist: 8, subjectDist: Infinity }));
+      expect(r.recoil).toBe(0);
+      expect(r.b.dist).toBe(8);
+    });
+
+    test('k < 1, sujet loin et mise au point proche : B plafonné à 0,3 m, zone finie et positive', () => {
+      const r = derive({ ...base(), a: sel('m43', 50, 2.8), b: sel('ff', 50, 2.8), mode: 'cadrage', dist: 3, subjectDist: 10 });
+      expect(r.recoil).toBeLessThan(0);
+      expect(r.b.dist).toBeGreaterThanOrEqual(0.3);
+      for (const v of [r.b.near, r.b.far, r.b.hyper]) { expect(Number.isNaN(v)).toBe(false); expect(v).toBeGreaterThan(0); }
+      expect(Number.isFinite(r.b.near)).toBe(true);
+    });
+
+    test('modes équivalent et libre : aucun recul, B à la distance d’A', () => {
+      for (const mode of ['equiv', 'libre'] as const) {
+        const r = derive({ ...base(), mode, dist: 8, subjectDist: 1 });
+        expect(r.recoil).toBe(0);
+        expect(r.b.dist).toBe(8);
+      }
+    });
   });
 
   test('distToSlider / sliderToDist : log de 0,5 à 30 m puis ∞', () => {
@@ -192,5 +237,21 @@ describe('netteté', () => {
     const r = derive(s);
     expect(r.b.diffraction).toBe(true);
     expect(r.a.diffraction).toBe(false); // plein format f/1,8
+  });
+
+  test('inSharpZone : vrai dans [near, far], faux hors, ∞ admis quand far = ∞, NaN faux', () => {
+    const c = derive({ ...base(), mode: 'libre' }).a;
+    expect(Number.isFinite(c.far)).toBe(true);
+    expect(inSharpZone(c, c.dist)).toBe(true);
+    expect(inSharpZone(c, c.near)).toBe(true);
+    expect(inSharpZone(c, c.far)).toBe(true);
+    expect(inSharpZone(c, c.near * 0.9)).toBe(false);
+    expect(inSharpZone(c, c.far * 1.1)).toBe(false);
+    expect(inSharpZone(c, Infinity)).toBe(false);
+    const h = derive({ ...base(), mode: 'libre', a: sel('ff', 24, 8), dist: Infinity }).a;
+    expect(h.far).toBe(Infinity);
+    expect(inSharpZone(h, Infinity)).toBe(true);
+    expect(inSharpZone(h, h.hyper)).toBe(true);
+    expect(inSharpZone(c, NaN)).toBe(false);
   });
 });

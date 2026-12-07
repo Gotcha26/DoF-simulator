@@ -33,6 +33,4 @@
 .profile-diagram .subject-a { cursor: ew-resize; outline: none; }
 .profile-diagram .subject line { stroke: var(--fg); stroke-width: 2; }
 .profile-diagram .subject circle { fill: var(--bg); stroke: var(--fg); stroke-width: 3; }
-.profile-diagram .subject-b line { stroke-dasharray: 5 3; }
-.profile-diagram .subject-b circle { stroke: var(--accent-b); stroke-width: 2; }
 .profile-diagram .subject-a:focus-visible circle { stroke: var(--accent-a); stroke-width: 5; }

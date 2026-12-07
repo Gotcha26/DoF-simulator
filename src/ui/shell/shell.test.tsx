@@ -1,4 +1,4 @@
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider } from '../../i18n';
@@ -158,14 +158,16 @@ test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itiné
   expect(vitesse).toHaveFocus();
 });
 
-test("sélecteur de langue absent tant qu'il n'y a qu'une langue", async () => {
+test('sélecteur de langue présent avec deux options', async () => {
   const user = userEvent.setup();
   render(
     <I18nProvider>
       <Header tabs={TABS} active="nettete" onTab={() => {}} theme="light" onToggleTheme={() => {}} />
     </I18nProvider>,
   );
-  expect(screen.queryByLabelText('Langue')).not.toBeInTheDocument();
+  const select = screen.getByLabelText('Langue');
+  expect(select.tagName).toBe('SELECT');
+  expect(within(select).getAllByRole('option')).toHaveLength(2);
   expect(screen.getAllByRole('tab')).toHaveLength(2);
   // l'en-tête reste fonctionnel : les unités se basculent
   await user.click(screen.getByRole('button', { name: 'Impérial' }));
@@ -181,4 +183,30 @@ test('crédits : la licence CC BY 3.0 renvoie à son texte', () => {
   const lien = screen.getByRole('link', { name: 'CC BY 3.0' });
   expect(lien).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
   expect(lien.closest('li')).toHaveTextContent(/Lee Perry-Smith.*\(CC BY 3\.0\)/);
+});
+
+test('crédits en anglais : base de matériel traduite, aucune prose française', () => {
+  localStorage.setItem('dof-locale', 'en');
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  const liste = screen.getByRole('list');
+  expect(liste).toHaveTextContent('Camera and lens database');
+  expect(liste).toHaveTextContent('(src/data/gear.ts)');
+  expect(liste).toHaveTextContent('via the three.js repository');
+  expect(liste).not.toHaveTextContent('via le dépôt');
+  expect(liste).not.toHaveTextContent('Base de boîtiers');
+});
+
+test('crédits en français : prose française', () => {
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  const liste = screen.getByRole('list');
+  expect(liste).toHaveTextContent("Base de boîtiers et d'objectifs (src/data/gear.ts)");
+  expect(liste).toHaveTextContent('Lee Perry-Smith (triplegangers.com), via le dépôt three.js');
 });

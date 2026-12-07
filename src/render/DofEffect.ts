@@ -1,4 +1,4 @@
-import { Uniform } from 'three';
+import { Uniform, Vector3 } from 'three';
 import { Effect, EffectAttribute } from 'postprocessing';
 
 // Flou de profondeur de champ « physique » : le rayon de flou de chaque pixel vient de la
@@ -10,6 +10,7 @@ uniform float invFocus;      // 1/m ; 0 = mise au point à l'infini
 uniform float blurK;         // rayon de flou = blurK * |1/s - 1/d|, en fraction de la hauteur d'image
 uniform float searchRadius;  // rayon maximal exploré, en fraction de la hauteur d'image
 uniform float exposure;
+uniform vec3 tint;           // gain par canal (dominante de la lumière), 1 = neutre
 
 const float GOLDEN_ANGLE = 2.39996323;
 
@@ -53,7 +54,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
       total += 1.0;
     }
   }
-  outputColor = vec4(color / total * exposure, inputColor.a);
+  outputColor = vec4(color / total * exposure * tint, inputColor.a);
 }
 `;
 
@@ -62,6 +63,7 @@ export interface DofParams {
   blurK: number;
   searchRadius: number;
   exposure: number;
+  tint: [number, number, number];
 }
 
 export class PhysicalDofEffect extends Effect {
@@ -74,12 +76,14 @@ export class PhysicalDofEffect extends Effect {
         ['blurK', new Uniform(0)],
         ['searchRadius', new Uniform(0)],
         ['exposure', new Uniform(1)],
+        ['tint', new Uniform(new Vector3(1, 1, 1))],
       ]),
     });
   }
 
   setParams(p: DofParams) {
     this.uniforms.get('exposure')!.value = p.exposure;
+    (this.uniforms.get('tint')!.value as Vector3).set(...p.tint);
     this.uniforms.get('invFocus')!.value = p.invFocus;
     this.uniforms.get('blurK')!.value = p.blurK;
     this.uniforms.get('searchRadius')!.value = p.searchRadius;

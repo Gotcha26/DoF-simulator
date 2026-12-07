@@ -16,6 +16,24 @@ const NEAR_M = 0.3;
 // Défini ici pour garder ce module autonome (nombres purs).
 const NEAR_LAMP_M = 3;
 
+// Exposition fixe de l'étape 1 : par convention, l'exposition correcte
+export const BASE_EXPOSURE = 1.2;
+// Écart d'exposition maximal rendu, en IL (au-delà, l'image ne change plus)
+export const DELTA_CLAMP = 5;
+
+export interface LookParams {
+  exposure: number; // multiplicateur linéaire appliqué avant la tonalité
+  tint: [number, number, number]; // gain par canal rouge, vert, bleu
+}
+
+export const DEFAULT_LOOK: LookParams = { exposure: BASE_EXPOSURE, tint: [1, 1, 1] };
+
+/** Apparence du rendu pour un écart d'exposition (IL, borné à ± DELTA_CLAMP) et une teinte. */
+export function lookParams(deltaEv: number, tint: [number, number, number]): LookParams {
+  const d = Math.min(DELTA_CLAMP, Math.max(-DELTA_CLAMP, deltaEv));
+  return { exposure: BASE_EXPOSURE * 2 ** d, tint };
+}
+
 export interface SceneParams {
   fovDeg: number;
   invFocus: number; // 1/m ; 0 = mise au point à l'infini

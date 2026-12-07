@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { sentences as sentencesEn } from './en/sentences';
+import { strings as stringsEn } from './en/strings';
 import { makeFormat, type Format, type Units } from './format';
 import { sentences } from './fr/sentences';
 import { strings } from './fr/strings';
@@ -15,8 +17,16 @@ const FR: Locale = {
   sentences,
 };
 
-// Une seule langue à l'étape 1
-export const LOCALES: Locale[] = [FR];
+const EN: Locale = {
+  id: 'en',
+  label: 'English',
+  tag: 'en-US',
+  strings: stringsEn,
+  sentences: sentencesEn,
+};
+
+// Français par défaut ; pas de détection de la langue du navigateur
+export const LOCALES: Locale[] = [FR, EN];
 
 // localStorage peut être absent ou lever une exception (navigation privée, iframe sandboxée)
 function lire(cle: string): string | null {
@@ -68,6 +78,10 @@ const I18nContext = createContext<I18n | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(langueInitiale);
   const [units, setUnitsState] = useState<Units>(unitesInitiales);
+
+  useEffect(() => {
+    document.documentElement.lang = locale.id;
+  }, [locale.id]);
 
   const setLocale = useCallback((id: string) => {
     const l = LOCALES.find((x) => x.id === id);

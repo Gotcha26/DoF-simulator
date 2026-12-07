@@ -29,6 +29,33 @@ export function distAt(x: number, width: number): number {
   return D_MIN * Math.exp(u * LOG_RANGE);
 }
 
+/** Décalage (px) de la rangée B pour un facteur de recul k : constant sur l'échelle log ; 0 si k ≤ 0, NaN ou 1. */
+export function shiftFor(k: number, width: number): number {
+  if (!(k > 0) || !Number.isFinite(k)) return 0;
+  return (Math.log(k) / LOG_RANGE) * width * SCALE_SHARE;
+}
+
+/** Recul réel de B (m) : (k − 1) × d ; 0 si d non fini, k non fini ou k ≤ 0. */
+export function recoilFor(k: number, subjectDist: number): number {
+  if (!(k > 0) || !Number.isFinite(k) || !Number.isFinite(subjectDist)) return 0;
+  return (k - 1) * subjectDist;
+}
+
+/** Abscisse, sur l'axe d'A, d'une distance v mesurée depuis l'appareil B : xOf(v − recul).
+    v = ∞ → bord ∞ ; v − recul ≤ 0,3 → bord gauche ; NaN → bord gauche. */
+export function xFromB(v: number, recoil: number, width: number): number {
+  if (Number.isNaN(v)) return 0;
+  if (!Number.isFinite(v)) return infX(width);
+  return xOf(v - recoil, width);
+}
+
+/** Étendue de la zone nette d'une colonne de B, lue sur l'axe d'A (recul déduit). */
+export function zoneSpanFromB(col: Column, recoil: number, width: number): { x1: number; x2: number; open: boolean } {
+  const near = Number.isNaN(col.near) ? D_MIN : col.near;
+  const far = Number.isNaN(col.far) ? Infinity : col.far;
+  return { x1: xFromB(near, recoil, width), x2: xFromB(far, recoil, width), open: !Number.isFinite(far) };
+}
+
 /** Étendue de la zone nette d'une colonne. */
 export function zoneSpan(col: Column, width: number): { x1: number; x2: number; open: boolean } {
   // Garde-fou : un near NaN est traité comme 0,3 m, un far NaN comme l'infini (aucun NaN en sortie)

@@ -5,20 +5,31 @@ import { cropFactor } from '../core/optics';
 import { SENSORS } from '../core/sensors';
 import { CAMERAS, lensesForCamera } from '../data/gear';
 import { QUICK_PRESETS } from '../core/quick-presets';
+import { DEFAULT_SETTINGS } from '../core/exposure-model';
 import { initialState, reducer, selectInput, type AppState } from './store';
 
 describe('store', () => {
+  test('état initial : 1 m, mode cadrage, A plein format 50 mm f/2,8, B Micro 4/3', () => {
+    expect(initialState.dist).toBe(1);
+    expect(initialState.mode).toBe('cadrage');
+    expect(initialState.a.sensorId).toBe('ff');
+    expect(initialState.a.fEq).toBe(50);
+    expect(initialState.a.N).toBe(2.8);
+    expect(initialState.b.sensorId).toBe('m43');
+    expect(derive(selectInput(initialState)).distFactor).toBeCloseTo(2, 1);
+  });
+
   test('focusAt fige le sujet à l\'ancienne distance', () => {
     const s = reducer(initialState, { type: 'focusAt', value: 8 });
     expect(s.dist).toBe(8);
-    expect(s.subjectDist).toBe(3);
+    expect(s.subjectDist).toBe(initialState.dist);
   });
 
   test('focusAt conserve un sujet déjà figé', () => {
     const s1 = reducer(initialState, { type: 'focusAt', value: 8 });
     const s2 = reducer(s1, { type: 'focusAt', value: 12 });
     expect(s2.dist).toBe(12);
-    expect(s2.subjectDist).toBe(3);
+    expect(s2.subjectDist).toBe(initialState.dist);
   });
 
   test('dist rattache le sujet', () => {
@@ -26,6 +37,19 @@ describe('store', () => {
     const s2 = reducer(s1, { type: 'dist', value: 5 });
     expect(s2.dist).toBe(5);
     expect(s2.subjectDist).toBeNull();
+  });
+
+  test('selectInput transmet le sujet (null : il suit la mise au point)', () => {
+    expect(selectInput(initialState).subjectDist).toBe(initialState.dist);
+    const s = reducer(initialState, { type: 'focusAt', value: 8 });
+    expect(selectInput(s).subjectDist).toBe(1);
+  });
+
+  test('après focusAt à 8 m depuis 1 m en cadrage Micro 4/3, B est à 9 m', () => {
+    const s = reducer(initialState, { type: 'focusAt', value: 8 });
+    const d = derive(selectInput(s));
+    expect(d.b.dist).toBeCloseTo(9, 1);
+    expect(d.recoil).toBeCloseTo(1, 1);
   });
 
   test('swap échange A et B', () => {
@@ -101,5 +125,69 @@ describe('store', () => {
     const s = reducer(initialState, { type: 'scene', decor: 'jour' });
     expect(s.decor).toBe('jour');
     expect(s.subject).toBe('buste');
+  });
+});
+
+describe('store : exposition et viseur', () => {
+  test('état initial : expo = réglages par défaut, viseur éteint', () => {
+    expect(initialState.expo).toEqual(DEFAULT_SETTINGS);
+    expect(initialState.viewfinder).toBe(false);
+  });
+
+  test('expo conserve la vitesse manuelle, l\'ISO reste auto', () => {
+    const s = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500 } });
+    expect(s.expo.shutter).toBe(1 / 500);
+    expect(s.expo.iso).toBe('auto');
+  });
+
+  test('exposeCorrectly remet vitesse et ISO en auto', () => {
+    const manuel = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500, iso: 800 } });
+    const s = reducer(manuel, { type: 'exposeCorrectly' });
+    expect(s.expo.shutter).toBe('auto');
+    expect(s.expo.iso).toBe('auto');
+  });
+
+  test('scene avec décor remet sceneEv et kelvin à null', () => {
+    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
+    expect(s1.expo.sceneEv).toBe(7);
+    expect(s1.expo.kelvin).toBe(4000);
+    const s2 = reducer(s1, { type: 'scene', decor: 'jour' });
+    expect(s2.expo.sceneEv).toBeNull();
+    expect(s2.expo.kelvin).toBeNull();
+  });
+
+  test('scene avec sujet seul ne touche pas à expo', () => {
+    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
+    const s2 = reducer(s1, { type: 'scene', subject: 'tete' });
+    expect(s2.expo).toEqual(s1.expo);
+  });
+
+  test('expo borne sceneEv, kelvin et wbK', () => {
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: 40 } }).expo.sceneEv).toBe(16);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: -3 } }).expo.sceneEv).toBe(0);
+    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 99999 } }).expo.kelvin).toBe(10000);
+    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 100 } }).expo.kelvin).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: 99999 } }).expo.wbK).toBe(10000);
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: 100 } }).expo.wbK).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: null, kelvin: null } }).expo.sceneEv).toBeNull();
+  });
+
+  test('expo : un nombre non fini est ramené à la borne basse', () => {
+    expect(reducer(initialState, { type: 'expo', patch: { wbK: NaN } }).expo.wbK).toBe(2500);
+    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: NaN } }).expo.sceneEv).toBe(0);
+  });
+
+  test('changer de système ramène fps au premier du nouveau système', () => {
+    const s = reducer(initialState, { type: 'expo', patch: { system: 'NTSC' } });
+    expect(s.expo.fps).toBe(24);
+    const ok = reducer(initialState, { type: 'expo', patch: { system: 'NTSC', fps: 60 } });
+    expect(ok.expo.fps).toBe(60);
+    expect(reducer(initialState, { type: 'expo', patch: { fps: 33 } }).expo.fps).toBe(25);
+  });
+
+  test('viewfinder bascule', () => {
+    const on = reducer(initialState, { type: 'viewfinder', value: true });
+    expect(on.viewfinder).toBe(true);
+    expect(reducer(on, { type: 'viewfinder', value: false }).viewfinder).toBe(false);
   });
 });

@@ -23,9 +23,10 @@ SOFTWARE.
 
 ---
 
-Portions (src/data/gear.ts) : base de boîtiers et d'objectifs issue de
-https://github.com/jherr/depth-of-field (fichier src/gear.ts), distribuée sous
-la licence MIT suivante.
+Portions (src/data/gear.ts, src/core/exposure.ts) : base de boîtiers et
+d'objectifs et maths d'exposition issues de
+https://github.com/jherr/depth-of-field (fichiers src/gear.ts et
+src/lighting.ts), distribuées sous la licence MIT suivante.
 
 MIT License
 

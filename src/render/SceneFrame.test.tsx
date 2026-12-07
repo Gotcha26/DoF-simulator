@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider, LOCALES } from '../i18n';
-import type { SceneParams } from './params';
+import { DEFAULT_LOOK, lookParams, type SceneParams } from './params';
 import type { DecorId } from '../state/store';
 import { SceneFrame } from './SceneFrame';
 import * as support from './support';
@@ -35,6 +35,7 @@ const props = {
   aspect: 1.5,
   params,
   subjectDist: 2,
+  look: DEFAULT_LOOK,
   label: 'Scène A',
 };
 
@@ -88,6 +89,13 @@ test('le cadre respecte le ratio demandé, sans le transmettre à la vue', async
   expect(await screen.findByTestId('scene-view')).toBeInTheDocument();
   expect(screen.getByLabelText('Scène A')).toHaveStyle({ aspectRatio: '1.5' });
   expect(sim.lastProps).not.toHaveProperty('aspect');
+});
+
+test('le look est relayé à la vue', async () => {
+  const look = lookParams(-2, [1.2, 1, 0.8]);
+  render(cadre({ look }));
+  expect(await screen.findByTestId('scene-view')).toBeInTheDocument();
+  expect(sim.lastProps).toHaveProperty('look', look);
 });
 
 test("après un échec, changer de décor relance la scène", async () => {

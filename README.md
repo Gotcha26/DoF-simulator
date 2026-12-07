@@ -4,7 +4,8 @@ Simulateur de profondeur de champ et de flou de bougé, pour comprendre ce que
 change un capteur, une focale, une ouverture ou un temps de pose. Les chiffres
 viennent de formules optiques testées ; l’image 3D les montre.
 
-Interface en français, unités métriques ou impériales, thème clair ou sombre.
+Interface en français ou en anglais, unités métriques ou impériales, thème
+clair ou sombre.
 
 ## Ce que fait le simulateur
 
@@ -30,12 +31,17 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
     pour retrouver le cadrage d’A ;
   - *Libre* : B se règle indépendamment.
 
-  Un bouton intervertit A et B.
-- **Cartes de chiffres** pour chaque colonne : limite proche, limite
-  lointaine, profondeur de champ, hyperfocale ; badge « Diffraction » quand
-  l’ouverture commence à adoucir l’image sur ce capteur.
+  Un bouton intervertit A et B. Au chargement : mise au point à 1 m, A plein
+  format 24 × 36 à 50 mm f/2,8, B Micro 4/3, mode « Même cadrage, B recule ».
+- **Cartes de chiffres** pour chaque colonne, dans cet ordre : limite proche,
+  profondeur de champ, limite lointaine, hyperfocale, écart d’exposition ;
+  badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce
+  capteur.
 - **Schéma de profil** (SVG, échelle logarithmique) : la zone nette de A et de
   B selon la distance, avec l’hyperfocale ; on y déplace la mise au point.
+  Dans « Même cadrage, B recule », le sujet reste en place et c’est
+  l’appareil B qui recule (ou avance) sur le schéma ; les limites et
+  l’hyperfocale de B se lisent sur les graduations d’A, recul déduit.
 - **Scène 3D en temps réel** pour A et pour B : un sujet (buste en marbre,
   tête scannée, échiquier) dans une allée de lampadaires, sur deux décors
   (place pavée de nuit, grande place au petit matin). Le flou d’arrière-plan
@@ -50,7 +56,65 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   plein format 50 mm f/1,8, portrait 85 mm f/1,8, paysage 24 mm f/8 à
   l’hyperfocale, téléobjectif 200 mm f/2,8.
 
-Sous 800 px de large, une seule scène est affichée, avec une bascule A/B.
+À partir de 1 400 px de large, A et B occupent deux colonnes distinctes (scène, cartes,
+réglages), chacune soulignée de sa couleur ; le schéma, la distance et les outils de scène
+sont au-dessus, la barre des modes, les préréglages, la comparaison et les panneaux de
+réalisme en dessous. Sous 800 px de large, une seule scène est affichée, avec une bascule A/B.
+
+#### Réalisme : éclairage, exposition, filtres
+
+Sous la page, trois panneaux repliables (fermés par défaut, donc une seule
+ligne de titres de plus) règlent ce que « voit » l’appareil. Ils changent
+l’image des deux scènes, pas les chiffres de netteté.
+
+- **Éclairage** : luminosité de la scène (en IL, indice de lumination) et
+  température de couleur (en K). Par défaut, ce sont les valeurs du décor
+  choisi ; un bouton y revient. Changer de décor remet aussi ces valeurs à
+  celles du décor.
+- **Exposition** : mode photo ou vidéo (systèmes de cadence et cadences en
+  vidéo, règle des 180 ° et avertissement de scintillement), temps de pose,
+  sensibilité ISO et balance des blancs (auto, lumière du jour, nuageux,
+  tungstène ou température manuelle). Temps de pose et ISO sont communs aux
+  deux colonnes.
+- **Filtres** : densité neutre (ND fixe ou variable), polarisant (−1,5 IL) et
+  UV (sans effet). En vidéo, quand l’image reste surexposée même à l’ISO
+  minimal, un ND est conseillé.
+
+Convention : **l’exposition correcte est l’image de l’étape 1.** Quand une
+colonne est correctement exposée, son image est celle qu’on voyait sans ces
+réglages ; seul l’écart par rapport à l’exposition correcte la rend plus
+sombre ou plus claire.
+
+- **A est exposée automatiquement par défaut** : temps de pose et ISO sont
+  sur « Auto » et suivent l’ouverture réelle de A. Le bouton « Exposer
+  correctement » remet temps de pose et ISO en auto.
+- **B montre son écart** par rapport à sa propre ouverture **réelle**, jamais
+  l’ouverture équivalente : à temps de pose et ISO communs, une ouverture
+  réelle plus petite donne une image plus sombre. L’écart (en IL, avec la
+  mention « sous-exposé » ou « surexposé ») est affiché sur la carte de
+  chaque colonne.
+- Le rendu limite l’écart à ±5 IL ; au-delà, l’image ne s’assombrit ni ne
+  s’éclaircit plus, mais l’écart affiché reste exact.
+- La température de couleur de la scène, comparée à la balance des blancs,
+  teinte l’image.
+- Il n’y a ni grain d’ISO ni flou de bougé : le simulateur ne dessine pas ces
+  effets (le flou de bougé est l’objet de l’onglet Vitesse).
+
+#### Viseur
+
+Le bouton **Viseur** (au-dessus de la scène) superpose à chaque image un cadre
+d’appareil. Le repère central est **vert** quand le sujet est dans la zone
+nette de la colonne, **rouge** sinon (le texte « net » ou « flou » est
+aussi lu aux lecteurs d’écran). La barre du bas indique la focale réelle,
+l’ouverture réelle, le temps de pose, l’ISO et l’écart d’exposition, plus la
+cadence en vidéo.
+
+#### Cas d’usage
+
+Chaque carte de chiffres peut porter une étiquette de cas d’usage (Portrait,
+Paysage, Rue, Macro, Sport), déduite de la focale équivalente, de
+l’ouverture et de la distance de mise au point. Elle est absente quand aucun
+cas n’est net.
 
 Le cercle de confusion vaut diagonale du capteur / 1 500 (tirage 20 × 30 cm vu
 à 25 cm). L’ouverture équivalente vaut pour la profondeur de champ, pas pour
@@ -119,8 +183,31 @@ Exemple côté page parente :
 ```
 
 Le thème choisi est mémorisé dans `localStorage` (clé `dof-theme`), comme les
-unités (clé `dof-units`) ; sans choix enregistré, le thème suit la préférence
-du système.
+unités (clé `dof-units`) et la langue (clé `dof-locale`) ; sans choix
+enregistré, le thème suit la préférence du système. Les réglages d’exposition
+ne sont pas mémorisés.
+
+## Langues
+
+L’interface est en **français** par défaut (le navigateur n’est pas sondé).
+L’**anglais** est disponible dans le sélecteur de langue de l’en-tête ; le
+choix est mémorisé. Tous les textes visibles, les phrases de lecture et le
+formatage des nombres suivent la langue.
+
+Ajouter une langue tient en deux fichiers, plus une ligne d’enregistrement :
+
+1. copier `src/i18n/en/strings.ts` vers `src/i18n/<code>/strings.ts` et
+   traduire les valeurs (les clés ne changent pas) ;
+2. copier `src/i18n/en/sentences.ts` vers `src/i18n/<code>/sentences.ts` et
+   traduire les phrases de lecture ;
+3. déclarer la langue dans `LOCALES` (`src/i18n/index.tsx`) avec son code, son
+   nom, son étiquette de locale (par exemple `de-DE`), ses textes et ses
+   phrases.
+
+Le test de complétude `src/i18n/locales.test.ts` échoue si une langue
+déclarée n’a pas exactement les mêmes clés que le français (il attend aussi
+la liste exacte des langues : l’ajouter à ce test fait partie de la
+démarche).
 
 ## Limites connues
 
@@ -139,12 +226,15 @@ du système.
 ## Structure du projet
 
 ```
-src/core/     formules pures (optique, netteté, vitesse, capteurs, préréglages), sans DOM ni React
+src/core/     formules pures (optique, netteté, vitesse, capteurs, préréglages, exposition,
+              cas d’usage), sans DOM ni React
 src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-field)
-src/render/   scène three.js (React Three Fiber) et effet de flou de profondeur de champ
+src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
+              paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
-src/ui/       composants React : coque, Netteté, schéma de profil, Vitesse
-src/i18n/     textes, phrases de lecture et formatage des nombres et des unités
+src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
+              (realisme/), schéma de profil, Vitesse
+src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D
 ```
 
@@ -159,6 +249,9 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
 - **Base de boîtiers et d’objectifs** (`src/data/gear.ts`) : issue de
   [jherr/depth-of-field](https://github.com/jherr/depth-of-field),
   © Jack Herrington, licence MIT (avis reproduit dans [LICENSE](LICENSE)).
+- **Calculs d’exposition** (`src/core/exposure.ts`) : portés de
+  `lighting.ts` de [jherr/depth-of-field](https://github.com/jherr/depth-of-field),
+  © Jack Herrington, licence MIT (même avis, reproduit dans [LICENSE](LICENSE)).
 - **Infinite, 3D Head Scan**, Lee Perry-Smith
   ([triplegangers.com](https://triplegangers.com)), via le
   [dépôt three.js](https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith) :
@@ -173,7 +266,11 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
 
 Ces crédits sont aussi affichés en bas de l’application.
 
-## Étape 2
+## Hors périmètre
 
-Prévu pour la suite : viseur, éclairage, exposition, vidéo, filtres, et
-d’autres langues que le français.
+Ce que le simulateur ne fait pas encore :
+
+- d’autres langues que le français et l’anglais (voir « Langues » pour en
+  ajouter une) ;
+- le placement et l’ergonomie des panneaux de réalisme et du viseur, à décider
+  à l’usage, sur la version réelle.

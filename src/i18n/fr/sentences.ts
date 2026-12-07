@@ -62,8 +62,11 @@ export function sentences(f: Format): Sentences {
 
     // Mêmes réglages, B déplacé pour garder le cadrage d'A : PdC ∝ c·d² ∝ (1/k)·k², donc k fois plus longue
     if (mode === 'cadrage' && Number.isFinite(a.dist) && Math.abs(b.dist / a.dist - 1) > EQ_TOL) {
-      const k = b.dist / a.dist, kt = f.fmt(k, 2);
-      return `À cadrage égal, B se plaçant à ${f.fmtDist(b.dist)} au lieu de ${f.fmtDist(a.dist)} avec les mêmes réglages, ${ratio}${explain(`la distance est ${kt} fois plus grande et le cercle de confusion ${kt} fois plus petit, donc une profondeur de champ ${kt} fois plus longue (et une perspective différente)`)}.`;
+      // Deux facteurs : la distance de mise au point (kd) et le cercle de confusion (kc) ; ils coïncident quand le sujet suit la mise au point
+      const kd = b.dist / a.dist, kc = a.coc / b.coc;
+      const follows = Math.abs(kd - kc) < EQ_TOL;
+      const conclusion = follows ? `, donc une profondeur de champ ${f.fmt(kd, 2)} fois plus longue (et une perspective différente)` : '';
+      return `À cadrage égal, B se plaçant à ${f.fmtDist(b.dist)} au lieu de ${f.fmtDist(a.dist)} avec les mêmes réglages, ${ratio}${explain(`la distance est ${f.fmt(kd, 2)} fois plus grande et le cercle de confusion ${f.fmt(kc, 2)} fois plus petit${conclusion}`)}.`;
     }
     if ((mode === 'focal' || mode === 'cadrage') && !framingEq) return `À focale réelle égale (cadrages différents), ${ratio}${explain(coc)}`;
     // Même cadrage (ou même focale sur deux capteurs identiques, donc même cadrage)
@@ -74,6 +77,21 @@ export function sentences(f: Format): Sentences {
 
   // Avertissement : l'ouverture demandée (ex. cible d'équivalence) n'existe pas en pratique
   const belowF1 = (N: number): string => `${f.fmtAperture(N)}${NB}: ouverture qui n'existe pas en pratique (en dessous de f/1).`;
+
+  // Écart d'exposition : « +1,3 IL », « −2 IL », « 0 IL » sous 0,05 IL
+  function exposureDelta(delta: number): string {
+    const unit = `${NB}${strings['unit.il']}`;
+    if (Math.abs(delta) < 0.05) return `0${unit}`;
+    return `${delta > 0 ? '+' : '−'}${f.fmt(Math.abs(delta), 2)}${unit}`;
+  }
+
+  // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques
+  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
+    if (Math.abs(da - db) < 0.1) return '';
+    const il = strings['unit.il'];
+    const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${il} ${db < da ? 'de moins' : 'de plus'}`;
+    return `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
+  }
 
   // ---------------------------------------------------------------------
   // Volet Vitesse : port de simulateur-nettete/js/vitesse-calc.js (shutterLabel, verdict,
@@ -142,7 +160,7 @@ export function sentences(f: Format): Sentences {
   const vitesseShootIn = (sec: number): string => `Déclenche dans ${sec}${NB}s`;
 
   return {
-    read, compare, belowF1,
+    read, compare, belowF1, exposureDelta, exposureCompare,
     vitesseRead, vitesseVerdict: verdict, shutterLabel,
     vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseAngle, vitesseBlurMm, vitesseCross,
     vitesseFocusNote, vitesseFrameNote, vitesseShootIn,

@@ -166,7 +166,7 @@ export const strings = {
   'expo.wb.kelvin': 'Température manuelle',
   'expo.wbK': 'Température (K)',
   'expo.expose': 'Exposer correctement',
-  'expo.rule180': 'Règle des 180°',
+  'expo.rule180': 'Règle des 180° : {value}',
   'expo.flickerSafe': 'Pas de scintillement avec cette cadence.',
   'expo.flickerWarn': 'Risque de scintillement sous éclairage artificiel.',
   'expo.under': 'sous-exposé',
@@ -190,4 +190,5 @@ export const strings = {
   'usecase.sport': 'Sport',
   'unit.il': 'IL',
   'unit.iso': 'ISO',
+  'unit.k': 'K',
 } as const;

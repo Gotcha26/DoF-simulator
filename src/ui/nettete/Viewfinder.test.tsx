@@ -23,6 +23,15 @@ const monte = (col: Column, subjectDist: number, fps: number | null = null) =>
   );
 
 describe('Viewfinder', () => {
+  it("un ISO manuel de 50 s'affiche tel quel, sans plancher à 100", () => {
+    const { container } = render(
+      <I18nProvider>
+        <Viewfinder id="a" col={colonne(2)} shutter={1 / 125} iso={50} exposure={ok} subjectDist={2} fps={null} />
+      </I18nProvider>,
+    );
+    expect(container.querySelector('.nt-vf-bar')!.textContent).toContain(`ISO${NBSP}50`);
+  });
+
   it('est un groupe étiqueté, non interactif', () => {
     monte(colonne(2), 2);
     const g = screen.getByRole('group', { name: 'Viseur de A' });

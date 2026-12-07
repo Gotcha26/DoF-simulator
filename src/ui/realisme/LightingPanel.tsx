@@ -44,7 +44,7 @@ export function LightingPanel(p: {
             value={kelvin}
             onChange={(e) => p.onPatch({ kelvin: Number(e.currentTarget.value) })}
           />
-          <output htmlFor={kId}>{`${Math.round(kelvin)}${NBSP}K`}</output>
+          <output htmlFor={kId}>{`${Math.round(kelvin)}${NBSP}${t('unit.k')}`}</output>
         </div>
       </div>
       <button

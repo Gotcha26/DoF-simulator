@@ -32,7 +32,7 @@ export function Viewfinder({
     `${fmt.fmt(col.f)}${NBSP}${t('unit.mm')}`,
     fmt.fmtAperture(col.N),
     fmt.fmtShutter(shutter),
-    `${t('unit.iso')}${NBSP}${nearestIso(iso)}`,
+    `${t('unit.iso')}${NBSP}${nearestIso(iso, 50)}`,
     s.exposureDelta(exposure.delta),
   ];
   if (fps !== null) items.push(format('viewfinder.fps', { fps: String(fps) }));

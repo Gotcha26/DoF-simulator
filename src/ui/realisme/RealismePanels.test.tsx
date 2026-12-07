@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { videoShutters } from '../../core/exposure';
 import { DEFAULT_SETTINGS, deriveExposure, type ExposureSettings } from '../../core/exposure-model';
 import { I18nProvider } from '../../i18n';
+import { NBSP } from '../../i18n/format';
 import { RealismePanels } from './RealismePanels';
 
 afterEach(cleanup);
@@ -84,6 +85,7 @@ describe('RealismePanels', () => {
   it('en vidéo, affiche la règle des 180° et l’avertissement de scintillement', () => {
     monter({ mode: 'video', system: 'PAL', fps: 25 }, { flickerSafe: false });
     expect(screen.getByText(/Règle des 180°/)).toBeTruthy();
+    expect(screen.getByText(/Règle des 180°/).textContent).toBe(`Règle des 180°${NBSP}: 1/50${NBSP}s`);
     expect(screen.getByText('Risque de scintillement sous éclairage artificiel.')).toBeTruthy();
   });
 

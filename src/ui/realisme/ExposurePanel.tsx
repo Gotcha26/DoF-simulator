@@ -155,7 +155,7 @@ export function ExposurePanel(p: {
 
       {video && (
         <>
-          <p className="rl-note">{`${t('expo.rule180')}${NBSP}: ${fmt.fmtShutter(shutter180(s.system, s.fps))}`}</p>
+          <p className="rl-note">{format('expo.rule180', { value: fmt.fmtShutter(shutter180(s.system, s.fps)) })}</p>
           {d.flickerSafe !== null && (
             <p className="rl-note">{d.flickerSafe ? t('expo.flickerSafe') : t('expo.flickerWarn')}</p>
           )}

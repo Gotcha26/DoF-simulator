@@ -184,3 +184,29 @@ test('crédits : la licence CC BY 3.0 renvoie à son texte', () => {
   expect(lien).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/');
   expect(lien.closest('li')).toHaveTextContent(/Lee Perry-Smith.*\(CC BY 3\.0\)/);
 });
+
+test('crédits en anglais : base de matériel traduite, aucune prose française', () => {
+  localStorage.setItem('dof-locale', 'en');
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  const liste = screen.getByRole('list');
+  expect(liste).toHaveTextContent('Camera and lens database');
+  expect(liste).toHaveTextContent('(src/data/gear.ts)');
+  expect(liste).toHaveTextContent('via the three.js repository');
+  expect(liste).not.toHaveTextContent('via le dépôt');
+  expect(liste).not.toHaveTextContent('Base de boîtiers');
+});
+
+test('crédits en français : prose française', () => {
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  const liste = screen.getByRole('list');
+  expect(liste).toHaveTextContent("Base de boîtiers et d'objectifs (src/data/gear.ts)");
+  expect(liste).toHaveTextContent('Lee Perry-Smith (triplegangers.com), via le dépôt three.js');
+});

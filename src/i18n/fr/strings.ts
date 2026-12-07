@@ -12,6 +12,8 @@ export const strings = {
   'credits.title': 'Crédits',
   'credits.intro': 'Modèles 3D, textures et données utilisés dans ce simulateur :',
   'credits.by': 'par',
+  'credits.viaThree': 'via le dépôt three.js',
+  'credits.gearBase': "Base de boîtiers et d'objectifs",
 
   'app.title': 'Simulateur : netteté et vitesse',
 

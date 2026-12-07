@@ -55,7 +55,16 @@ export const DECORS: Record<DecorId, Decor> = {
 
 // Crédits des ressources ; la tête de Lee Perry-Smith exige une attribution (CC BY 3.0)
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
-export const CREDITS: { name: string; author: string; licence: string; licenceUrl?: string; url: string }[] = [
+// nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
+export const CREDITS: {
+  name: string;
+  nameKey?: StringKey;
+  author: string;
+  authorNoteKey?: StringKey;
+  licence: string;
+  licenceUrl?: string;
+  url: string;
+}[] = [
   {
     name: 'Marble Bust 01',
     author: 'Rico Cilliers (Poly Haven)',
@@ -64,7 +73,8 @@ export const CREDITS: { name: string; author: string; licence: string; licenceUr
   },
   {
     name: 'Infinite, 3D Head Scan',
-    author: 'Lee Perry-Smith (triplegangers.com), via le dépôt three.js',
+    author: 'Lee Perry-Smith (triplegangers.com)',
+    authorNoteKey: 'credits.viaThree',
     licence: 'CC BY 3.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
     url: 'https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith',
@@ -94,7 +104,8 @@ export const CREDITS: { name: string; author: string; licence: string; licenceUr
     url: 'https://polyhaven.com/a/piazza_san_marco',
   },
   {
-    name: 'Base de boîtiers et d\'objectifs (src/data/gear.ts)',
+    name: '(src/data/gear.ts)',
+    nameKey: 'credits.gearBase',
     author: 'Jack Herrington (jherr/depth-of-field)',
     licence: 'MIT',
     url: 'https://github.com/jherr/depth-of-field',

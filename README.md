@@ -32,11 +32,14 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   - *Libre* : B se règle indépendamment.
 
   Un bouton intervertit A et B.
-- **Cartes de chiffres** pour chaque colonne : limite proche, limite
-  lointaine, profondeur de champ, hyperfocale ; badge « Diffraction » quand
-  l’ouverture commence à adoucir l’image sur ce capteur.
+- **Cartes de chiffres** pour chaque colonne, dans cet ordre : limite proche,
+  profondeur de champ, limite lointaine, hyperfocale, écart d’exposition ;
+  badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce
+  capteur.
 - **Schéma de profil** (SVG, échelle logarithmique) : la zone nette de A et de
   B selon la distance, avec l’hyperfocale ; on y déplace la mise au point.
+  Dans « Même cadrage, B recule », le sujet reste en place et c’est
+  l’appareil B qui recule (ou avance) sur le schéma.
 - **Scène 3D en temps réel** pour A et pour B : un sujet (buste en marbre,
   tête scannée, échiquier) dans une allée de lampadaires, sur deux décors
   (place pavée de nuit, grande place au petit matin). Le flou d’arrière-plan

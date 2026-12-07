@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { EQ_FOCALS, SENSORS } from './sensors';
 import type { ColumnSel } from './gear';
 import {
-  AP_STOPS, DIST_STEPS, derive, distToSlider, nearestFocalIndex, nearestStopIndex, sliderToDist,
+  AP_STOPS, DIST_STEPS, derive, distToSlider, inSharpZone, nearestFocalIndex, nearestStopIndex, sliderToDist,
   type NetteteInput,
 } from './nettete';
 
@@ -192,5 +192,21 @@ describe('netteté', () => {
     const r = derive(s);
     expect(r.b.diffraction).toBe(true);
     expect(r.a.diffraction).toBe(false); // plein format f/1,8
+  });
+
+  test('inSharpZone : vrai dans [near, far], faux hors, ∞ admis quand far = ∞, NaN faux', () => {
+    const c = derive({ ...base(), mode: 'libre' }).a;
+    expect(Number.isFinite(c.far)).toBe(true);
+    expect(inSharpZone(c, c.dist)).toBe(true);
+    expect(inSharpZone(c, c.near)).toBe(true);
+    expect(inSharpZone(c, c.far)).toBe(true);
+    expect(inSharpZone(c, c.near * 0.9)).toBe(false);
+    expect(inSharpZone(c, c.far * 1.1)).toBe(false);
+    expect(inSharpZone(c, Infinity)).toBe(false);
+    const h = derive({ ...base(), mode: 'libre', a: sel('ff', 24, 8), dist: Infinity }).a;
+    expect(h.far).toBe(Infinity);
+    expect(inSharpZone(h, Infinity)).toBe(true);
+    expect(inSharpZone(h, h.hyper)).toBe(true);
+    expect(inSharpZone(c, NaN)).toBe(false);
   });
 });

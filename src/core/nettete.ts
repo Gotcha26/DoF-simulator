@@ -72,6 +72,9 @@ export interface Column {
 }
 
 export const focalGap = (col: Column, other: Column): number => col.f / other.f - 1;
+// Le sujet à la distance d est-il dans la zone nette ? far = ∞ et d = ∞ admis ; NaN → faux.
+export const inSharpZone = (col: Column, distM: number): boolean => col.near <= distM && distM <= col.far;
+
 export const framingGap = (col: Column, other: Column): number => (col.f * col.crop) / (other.f * other.crop) - 1;
 
 export interface NetteteInput {

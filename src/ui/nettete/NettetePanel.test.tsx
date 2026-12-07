@@ -51,13 +51,17 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test('quatre cartes par appareil', () => {
+test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hyperfocale, écart", () => {
   monter();
   for (const col of ['a', 'b'] as const) {
-    const g = within(cartes(col));
-    for (const k of ['nettete.card.near', 'nettete.card.far', 'nettete.card.extent', 'nettete.card.hyper'] as const) {
-      expect(g.getByText(t(k))).toBeInTheDocument();
-    }
+    const intitules = Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
+    expect(intitules).toEqual([
+      t('nettete.card.near'),
+      t('nettete.card.extent'),
+      t('nettete.card.far'),
+      t('nettete.card.hyper'),
+      t('nettete.card.exposure'),
+    ]);
   }
 });
 

@@ -98,6 +98,7 @@
 /* --- Cartes --- */
 .nt-cards-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--nt-gap); }
 .nt-cards-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+@media (min-width: 800px) { .nt-cards-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .nt-card { padding: 0.5rem 0.6rem; background: var(--card-bg); border-radius: 6px; border-top: 3px solid var(--nt-accent, var(--muted)); }
 .nt-cards-a .nt-card { --nt-accent: var(--accent-a); }
 .nt-cards-b .nt-card { --nt-accent: var(--accent-b); }

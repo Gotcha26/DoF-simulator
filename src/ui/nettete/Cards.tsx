@@ -25,9 +25,9 @@ export function Cards({
   const { t, fmt, s } = useI18n();
   const items: { key: StringKey; value: number }[] = [
     { key: 'nettete.card.near', value: col.near },
-    { key: 'nettete.card.far', value: col.far },
     // far = ∞ donne extent = ∞ : fmtDist l'affiche « ∞ »
     { key: 'nettete.card.extent', value: col.extent },
+    { key: 'nettete.card.far', value: col.far },
     { key: 'nettete.card.hyper', value: col.hyper },
   ];
   return (

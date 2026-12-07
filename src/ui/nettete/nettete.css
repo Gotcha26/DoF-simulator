@@ -25,6 +25,45 @@
   .nettete .rl { grid-area: realisme; }
 }
 
+/* Large : schéma et outils en haut, colonnes A | B séparées (liseré de couleur), puis mode, préréglages,
+   comparaison et panneaux. Les deux colonnes partagent leurs rangées (subgrid) : scène, cartes, réglages
+   ont la même hauteur des deux côtés, et le cadre le plus bas est centré face à l'autre. */
+@media (min-width: 1400px) {
+  .nettete.is-wide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(8, auto);
+    grid-template-areas:
+      'top top'
+      'cola colb'
+      'cola colb'
+      'cola colb'
+      'mode mode'
+      'presets presets'
+      'compare compare'
+      'realisme realisme';
+  }
+  .nt-common-top { grid-area: top; display: flex; flex-direction: column; gap: var(--nt-gap); min-width: 0; }
+  .nt-col-a { grid-area: cola; }
+  .nt-col-b { grid-area: colb; }
+  .nt-col {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    row-gap: var(--nt-gap);
+    min-width: 0;
+    padding-left: 0.75rem;
+    border-left: 4px solid var(--muted);
+  }
+  .nt-col-a { border-left-color: var(--accent-a); }
+  .nt-col-b { border-left-color: var(--accent-b); }
+  .is-wide .nt-mode-bar { grid-area: mode; }
+  .is-wide .nt-presets { grid-area: presets; }
+  .is-wide .nt-compare { grid-area: compare; }
+  .is-wide .rl { grid-area: realisme; }
+  /* Cadre centré dans la hauteur commune ; la légende reste sous lui */
+  .is-wide .nt-scene { display: grid; grid-template-rows: 1fr auto; align-items: center; }
+}
+
 .nt-left,
 .nt-right,
 .nt-scenes,

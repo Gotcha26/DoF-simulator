@@ -229,6 +229,48 @@ test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les pr
   expect(document.querySelector('.nt-compare')!.parentElement).toBe(gauche.parentElement);
 });
 
+test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, préréglages, comparaison et panneaux après', () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: q.includes('min-width: 1400px'),
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  try {
+    monter();
+    const racine = document.querySelector('.nettete')!;
+    expect(racine).toHaveClass('is-wide');
+    const haut = document.querySelector('.nt-common-top')!;
+    const colA = document.querySelector('.nt-col-a')!;
+    const colB = document.querySelector('.nt-col-b')!;
+    expect(colA).toContainElement(document.querySelector('.nt-scene-a') as HTMLElement);
+    expect(colA).toContainElement(cartes('a'));
+    expect(colA).toContainElement(reglages('a'));
+    expect(colB).toContainElement(document.querySelector('.nt-scene-b') as HTMLElement);
+    expect(colB).toContainElement(cartes('b'));
+    expect(colB).toContainElement(reglages('b'));
+    expect(colA).not.toContainElement(reglages('b'));
+    expect(colB).not.toContainElement(cartes('a'));
+    expect(haut).toContainElement(screen.getByRole('slider', { name: t('diagram.subject') }));
+    expect(haut).toContainElement(screen.getByRole('combobox', { name: t('nettete.subject') }));
+    const apres = [
+      screen.getByRole('combobox', { name: t('nettete.mode.label') }),
+      screen.getByRole('button', { name: t('preset.tele') }),
+      document.querySelector('.nt-compare')!,
+      document.querySelector('details')!,
+    ];
+    const suite = [haut, colA, colB, ...apres];
+    for (let i = 1; i < suite.length; i++) {
+      expect(suite[i - 1].compareDocumentPosition(suite[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    for (const n of apres) expect(racine).toContainElement(n as HTMLElement);
+    expect(colA).not.toContainElement(apres[0] as HTMLElement);
+    expect(colB).not.toContainElement(apres[0] as HTMLElement);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('objectif de B dépassé en mode équivalent : badge hors de portée', async () => {
   const user = monter();
   const cam = CAMERAS.find((c) => c.id === 'sony-a6700')!;

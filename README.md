@@ -51,7 +51,10 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   plein format 50 mm f/1,8, portrait 85 mm f/1,8, paysage 24 mm f/8 à
   l’hyperfocale, téléobjectif 200 mm f/2,8.
 
-Sous 800 px de large, une seule scène est affichée, avec une bascule A/B.
+À partir de 1 400 px de large, A et B occupent deux colonnes distinctes (scène, cartes,
+réglages), chacune soulignée de sa couleur ; le schéma, la distance et les outils de scène
+sont au-dessus, la barre des modes, les préréglages, la comparaison et les panneaux de
+réalisme en dessous. Sous 800 px de large, une seule scène est affichée, avec une bascule A/B.
 
 #### Réalisme : éclairage, exposition, filtres
 

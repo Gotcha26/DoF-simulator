@@ -139,6 +139,10 @@ export function deriveExposure(input: ExposureInput): ExposureDerived {
   let iso: number;
   if (!isoAuto) {
     iso = s.iso as number;
+    // photo : ISO manuel et vitesse auto, la vitesse compense pour exposer juste
+    if (!video && shutterAuto) {
+      shutter = clamp(correctShutter(effEv, NA, iso), SHUTTER_MIN, SHUTTER_MAX);
+    }
   } else {
     const exact = 100 * Math.pow(2, cameraEV(NA, shutter, 100) - effEv);
     iso = clamp(exact, AUTO_ISO_MIN, AUTO_ISO_MAX);

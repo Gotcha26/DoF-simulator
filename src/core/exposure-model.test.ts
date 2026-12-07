@@ -110,6 +110,56 @@ describe('deriveExposure', () => {
     expect(v.flickerSafe).toBe(true);
   });
 
+  test('flickerSafe faux : 1/200 s en PAL ; vrai en NTSC 30 i/s (180° = 1/60)', () => {
+    // 1/60 n'est pas un cran PAL : une vitesse manuelle y serait ramenée à 1/50 (sûr)
+    const pal = deriveExposure({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, mode: 'video', shutter: 1 / 200 },
+    });
+    expect(pal.shutter).toBe(1 / 200);
+    expect(pal.flickerSafe).toBe(false);
+    const ntsc = deriveExposure({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, mode: 'video', system: 'NTSC', fps: 30 },
+    });
+    expect(ntsc.shutter).toBe(1 / 60);
+    expect(ntsc.flickerSafe).toBe(true);
+  });
+
+  test('photo, ISO manuel 800 et vitesse auto, nuit EV 4 : la vitesse compense, Δ(A) = 0', () => {
+    const d = deriveExposure({
+      ...base,
+      decorEv: 4,
+      settings: { ...DEFAULT_SETTINGS, iso: 800 },
+    });
+    expect(d.shutterAuto).toBe(true);
+    expect(d.isoAuto).toBe(false);
+    expect(d.iso).toBe(800);
+    expect(d.shutter).toBeGreaterThan(DEFAULT_SHUTTER);
+    expect(d.a.delta).toBeCloseTo(0, 9);
+  });
+
+  test('photo, vitesse manuelle et ISO auto : l\'ISO compense (ISO ≠ 100 hors saturation), Δ(A) = 0', () => {
+    const d = deriveExposure({
+      ...base,
+      decorEv: 9,
+      settings: { ...DEFAULT_SETTINGS, shutter: 1 / 500 },
+    });
+    expect(d.shutter).toBe(1 / 500);
+    expect(d.isoAuto).toBe(true);
+    expect(d.a.delta).toBeCloseTo(0, 9);
+  });
+
+  test('vidéo : ISO manuel, la vitesse auto reste à 180° (1/50) et l\'écart n\'est pas compensé', () => {
+    const d = deriveExposure({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, mode: 'video', iso: 100 },
+    });
+    expect(d.shutter).toBe(1 / 50);
+    expect(d.iso).toBe(100);
+    expect(d.a.delta).not.toBeCloseTo(0, 1);
+  });
+
   test('sceneEv et kelvin décalés priment sur le décor ; tint = [1,1,1] à balance jour sur scène 5 500 K', () => {
     const d = deriveExposure({
       ...base,

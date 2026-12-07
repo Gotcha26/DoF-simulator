@@ -1,4 +1,4 @@
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider } from '../../i18n';
@@ -158,14 +158,16 @@ test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itiné
   expect(vitesse).toHaveFocus();
 });
 
-test("sélecteur de langue absent tant qu'il n'y a qu'une langue", async () => {
+test('sélecteur de langue présent avec deux options', async () => {
   const user = userEvent.setup();
   render(
     <I18nProvider>
       <Header tabs={TABS} active="nettete" onTab={() => {}} theme="light" onToggleTheme={() => {}} />
     </I18nProvider>,
   );
-  expect(screen.queryByLabelText('Langue')).not.toBeInTheDocument();
+  const select = screen.getByLabelText('Langue');
+  expect(select.tagName).toBe('SELECT');
+  expect(within(select).getAllByRole('option')).toHaveLength(2);
   expect(screen.getAllByRole('tab')).toHaveLength(2);
   // l'en-tête reste fonctionnel : les unités se basculent
   await user.click(screen.getByRole('button', { name: 'Impérial' }));

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { I18nProvider, interpolate, useI18n } from './index';
 import { NBSP } from './format';
 
@@ -44,6 +44,23 @@ describe('I18nProvider', () => {
     const { result } = renderHook(() => useI18n(), { wrapper });
     expect(result.current.units).toBe('imperial');
     expect(result.current.locale.id).toBe('fr');
+  });
+
+  test("setLocale('en') change les chaînes et l'attribut lang du document", () => {
+    const { result } = renderHook(() => useI18n(), { wrapper });
+    const avant = result.current.t('tab.nettete');
+    expect(document.documentElement.lang).toBe('fr');
+    act(() => result.current.setLocale('en'));
+    expect(result.current.t('tab.nettete')).not.toBe(avant);
+    expect(document.documentElement.lang).toBe('en');
+    expect(result.current.fmt.fmt(1.5)).toBe('1.5');
+  });
+
+  test('sans préférence mémorisée, la langue reste fr même si le navigateur est en anglais', () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
+    const { result } = renderHook(() => useI18n(), { wrapper });
+    expect(result.current.locale.id).toBe('fr');
+    vi.restoreAllMocks();
   });
 
   test('format : t avec substitutions ; un nom inconnu reste tel quel', () => {

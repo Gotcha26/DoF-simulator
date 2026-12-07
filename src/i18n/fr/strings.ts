@@ -164,7 +164,6 @@ export const strings = {
   'expo.wb.kelvin': 'Température manuelle',
   'expo.wbK': 'Température (K)',
   'expo.expose': 'Exposer correctement',
-  'expo.correct':'Correction d\'exposition (IL)',
   'expo.rule180': 'Règle des 180°',
   'expo.flickerSafe': 'Pas de scintillement avec cette cadence.',
   'expo.flickerWarn': 'Risque de scintillement sous éclairage artificiel.',

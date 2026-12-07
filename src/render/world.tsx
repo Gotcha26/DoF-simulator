@@ -11,6 +11,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS, type Decor } from './catalog';
+import { SUBJECT_Z, cameraZ } from './rig';
 
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
@@ -356,29 +357,35 @@ function Backdrop({ decor }: { decor: Decor }) {
   return <primitive object={sky} />;
 }
 
-export function CameraRig({ fovDeg }: { fovDeg: number }) {
+/**
+ * Place l'appareil à `distance` (distance de rendu, en mètres) devant le sujet fixe, regard vers −z.
+ * Rendu à la demande : chaque changement de distance ou de champ redemande une image.
+ */
+export function CameraRig({ fovDeg, distance }: { fovDeg: number; distance: number }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
-    camera.position.set(0, EYE, 0);
+    camera.position.set(0, EYE, cameraZ(distance));
     camera.rotation.set(0, 0, 0);
     camera.fov = fovDeg;
     camera.near = 0.08;
     camera.far = 400;
     camera.updateProjectionMatrix();
+    // matrices à jour tout de suite : le clic de mise au point les lit avant l'image suivante
+    camera.updateMatrixWorld();
     invalidate();
-  }, [camera, fovDeg, invalidate]);
+  }, [camera, fovDeg, distance, invalidate]);
   return null;
 }
 
 export interface WorldProps {
   subject: SubjectId;
   decor: DecorId;
-  subjectDistance: number; // distance de rendu du sujet, en mètres
   onPickFocus?(distM: number): void;
 }
 
-export function World({ subject, decor, subjectDistance, onPickFocus }: WorldProps) {
+/** Décor, lampadaires, guirlandes et sujet : tous fixes dans le monde (sujet en z = SUBJECT_Z). */
+export function World({ subject, decor, onPickFocus }: WorldProps) {
   const camera = useThree((s) => s.camera);
   const Subject = SUBJECT_VIEWS[subject];
   // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
@@ -392,7 +399,7 @@ export function World({ subject, decor, subjectDistance, onPickFocus }: WorldPro
       <Backdrop decor={DECORS[decor]} />
       <Lamps light={DECORS[decor].lampLight} />
       <Garlands />
-      <group position={[0, 0, -subjectDistance]}>
+      <group position={[0, 0, SUBJECT_Z]}>
         <Subject />
         <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} />
       </group>

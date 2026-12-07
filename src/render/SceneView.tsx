@@ -15,6 +15,7 @@ import type { ZoneLimits } from './zone';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
 import { renderDistance } from './catalog';
 import { CameraRig, EYE, World } from './world';
+import { cameraZ } from './rig';
 import { LensRenderer } from './LensRenderer';
 import { SharpZoneEffect } from './SharpZoneEffect';
 
@@ -142,6 +143,8 @@ function ContextLossReporter({ onContextLost }: { onContextLost?(): void }) {
 
 export default function SceneView(p: SceneViewProps): JSX.Element {
   const { params } = p;
+  // distance de rendu : l'appareil se place à cette distance devant le sujet, fixe dans le monde
+  const distance = renderDistance(p.subject, p.subjectDist);
   return (
     <Canvas
       frameloop="demand"
@@ -151,18 +154,14 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
       // changement venu de la rangée partagée de la disposition large ne l'était pas dans Firefox.
       style={{ position: 'absolute', top: 0, left: 0, width: p.size ? p.size.w : '100%', height: p.size ? p.size.h : '100%' }}
       gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
-      camera={{ position: [0, EYE, 0], fov: params.fovDeg, near: 0.08, far: 400 }}
+      // position initiale seulement (lue à la création du canevas) ; CameraRig la tient à jour ensuite
+      camera={{ position: [0, EYE, cameraZ(distance)], fov: params.fovDeg, near: 0.08, far: 400 }}
     >
       <SizeSync size={p.size} />
       <RedrawOnResize />
       <ContextLossReporter onContextLost={p.onContextLost} />
-      <CameraRig fovDeg={params.fovDeg} />
-      <World
-        subject={p.subject}
-        decor={p.decor}
-        subjectDistance={renderDistance(p.subject, p.subjectDist)}
-        onPickFocus={p.onPickFocus}
-      />
+      <CameraRig fovDeg={params.fovDeg} distance={distance} />
+      <World subject={p.subject} decor={p.decor} onPickFocus={p.onPickFocus} />
       <EffectComposer multisampling={4} enableNormalPass={false}>
         <Dof
           invFocus={params.invFocus}

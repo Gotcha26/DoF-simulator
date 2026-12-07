@@ -5,7 +5,7 @@ import { derive, distToSlider, sliderToDist, type Column } from '../../core/nett
 import { SENSORS } from '../../core/sensors';
 import { I18nProvider } from '../../i18n';
 import { ProfileDiagram } from './ProfileDiagram';
-import { distAt, infX, shiftFor, xOf } from './geometry';
+import { distAt, infX, recoilFor, shiftFor, xOf } from './geometry';
 
 const col = (over: Partial<Column> = {}): Column =>
   ({ dist: 3, hyper: 12, near: 2.4, far: 4.1, fov: { h: 40, v: 27, d: 47 }, ...over }) as Column;
@@ -123,11 +123,11 @@ describe('ProfileDiagram', () => {
   });
 
   // A plein format 50 mm f/2,8, B Micro 4/3 en même cadrage (k = 2) : rend le schéma et renvoie ce qu'il faut lire
-  function monterCadrage(dist: number, sensorB = SENSORS.m43) {
+  function monterCadrage(dist: number, sensorB = SENSORS.m43, sensorA = SENSORS.ff) {
     const r = derive({
       dist,
       mode: 'cadrage',
-      a: { sensor: SENSORS.ff, fEq: 50, N: 2.8 },
+      a: { sensor: sensorA, fEq: 50, N: 2.8 },
       b: { sensor: sensorB, fEq: 50, N: 2.8 },
     });
     const { container } = render(
@@ -151,6 +151,7 @@ describe('ProfileDiagram', () => {
       open: rb.getAttribute('data-open'),
       marker: Number(container.querySelector('line[data-marker="a"]')!.getAttribute('x1')),
       rowB,
+      leftMargin,
     };
   }
 
@@ -179,6 +180,20 @@ describe('ProfileDiagram', () => {
     expect(x2).toBeCloseTo(infX(scaleW), 6);
     expect(marker).toBeGreaterThanOrEqual(x1 - 1e-6);
     expect(marker).toBeLessThanOrEqual(x2 + 1e-6);
+  });
+
+  it('k < 1 (A Micro 4/3, B plein format) : B avance, rangée décalée vers la droite, sans marge en plus', () => {
+    const k1 = monterCadrage(1, SENSORS.ff, SENSORS.ff);
+    cleanup();
+    const { r, scaleW, x1, x2, rowB, leftMargin } = monterCadrage(1, SENSORS.ff, SENSORS.m43);
+    expect(r.distFactor).toBeCloseTo(0.5, 1);
+    expect(shiftFor(r.distFactor, scaleW)).toBeLessThan(0);
+    expect(rowB).toBeGreaterThan(0);
+    expect(leftMargin).toBeCloseTo(k1.leftMargin, 9);
+    const recul = recoilFor(r.distFactor, 1);
+    expect(recul).toBeCloseTo(-0.5, 1);
+    expect(x1).toBeCloseTo(xOf(r.b.near - recul, scaleW), 6);
+    expect(x2).toBeCloseTo(xOf(r.b.far - recul, scaleW), 6);
   });
 
   it('k = 1 : rangée B identique à A, aucun décalage', () => {

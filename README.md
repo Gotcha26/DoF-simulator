@@ -222,11 +222,11 @@ src/core/     formules pures (optique, netteté, vitesse, capteurs, préréglage
               cas d’usage), sans DOM ni React
 src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-field)
 src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
-              paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
+              paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
-src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
+src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
               (realisme/), schéma de profil, Vitesse
-src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
+src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D
 ```
 
@@ -241,7 +241,7 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
 - **Base de boîtiers et d’objectifs** (`src/data/gear.ts`) : issue de
   [jherr/depth-of-field](https://github.com/jherr/depth-of-field),
   © Jack Herrington, licence MIT (avis reproduit dans [LICENSE](LICENSE)).
-- **Calculs d’exposition** (`src/core/exposure.ts`) : portés de
+- **Calculs d’exposition** (`src/core/exposure.ts`) : portés de
   `lighting.ts` de [jherr/depth-of-field](https://github.com/jherr/depth-of-field),
   © Jack Herrington, licence MIT (même avis, reproduit dans [LICENSE](LICENSE)).
 - **Infinite, 3D Head Scan**, Lee Perry-Smith
@@ -262,7 +262,7 @@ Ces crédits sont aussi affichés en bas de l’application.
 
 Ce que le simulateur ne fait pas encore :
 
-- d’autres langues que le français et l’anglais (voir « Langues » pour en
+- d’autres langues que le français et l’anglais (voir « Langues » pour en
   ajouter une) ;
 - le placement et l’ergonomie des panneaux de réalisme et du viseur, à décider
   à l’usage, sur la version réelle.

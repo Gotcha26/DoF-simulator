@@ -63,7 +63,7 @@ body {
 }
 
 #root {
-  max-width: 72rem;
+  max-width: 112rem; /* ≈ 1 792 px : la page occupe l'écran FHD du vidéoprojecteur (variante A validée le 2026-12-07) */
   margin: 0 auto;
   padding: 0.75rem 1rem 2rem;
 }

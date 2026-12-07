@@ -31,7 +31,8 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
     pour retrouver le cadrage d’A ;
   - *Libre* : B se règle indépendamment.
 
-  Un bouton intervertit A et B.
+  Un bouton intervertit A et B. Au chargement : mise au point à 1 m, A plein
+  format 24 × 36 à 50 mm f/2,8, B Micro 4/3, mode « Même cadrage, B recule ».
 - **Cartes de chiffres** pour chaque colonne, dans cet ordre : limite proche,
   profondeur de champ, limite lointaine, hyperfocale, écart d’exposition ;
   badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce

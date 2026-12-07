@@ -50,12 +50,17 @@ function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
   );
 }
 
+// La mise au point se fait sur l'œil le plus proche de l'appareil (à droite de l'image, la tête
+// est tournée) : son iris est 5,6 cm devant le point à 30 % de la profondeur du buste (mesuré au
+// clic : 0,944 m pour un buste calé à 1 m). Le buste recule d'autant pour que cet œil soit en z = 0.
+const BUSTE_EYE_AHEAD = 0.056;
+
 function Buste() {
   const { scene } = useGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
   const { object, size } = useMemo(() => normalize(scene, null, 0.3), [scene]);
   const top = EYE - size.y * 0.72;
   return (
-    <group>
+    <group position={[0, 0, -BUSTE_EYE_AHEAD]}>
       <group position={[0, 0, -size.z * 0.2]}>
         <Pedestal top={top} />
       </group>

@@ -29,6 +29,12 @@ export function distAt(x: number, width: number): number {
   return D_MIN * Math.exp(u * LOG_RANGE);
 }
 
+/** Décalage (px) de la rangée B pour un facteur de recul k : constant sur l'échelle log ; 0 si k ≤ 0, NaN ou 1. */
+export function shiftFor(k: number, width: number): number {
+  if (!(k > 0) || !Number.isFinite(k)) return 0;
+  return (Math.log(k) / LOG_RANGE) * width * SCALE_SHARE;
+}
+
 /** Étendue de la zone nette d'une colonne. */
 export function zoneSpan(col: Column, width: number): { x1: number; x2: number; open: boolean } {
   // Garde-fou : un near NaN est traité comme 0,3 m, un far NaN comme l'infini (aucun NaN en sortie)

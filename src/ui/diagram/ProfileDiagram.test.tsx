@@ -5,7 +5,7 @@ import { derive, distToSlider, sliderToDist, type Column } from '../../core/nett
 import { SENSORS } from '../../core/sensors';
 import { I18nProvider } from '../../i18n';
 import { ProfileDiagram } from './ProfileDiagram';
-import { distAt, infX, xOf } from './geometry';
+import { distAt, infX, shiftFor, xOf } from './geometry';
 
 const col = (over: Partial<Column> = {}): Column =>
   ({ dist: 3, hyper: 12, near: 2.4, far: 4.1, fov: { h: 40, v: 27, d: 47 }, ...over }) as Column;
@@ -60,7 +60,7 @@ describe('ProfileDiagram', () => {
     expect(a[0]).not.toBe(b[0]);
   });
 
-  it('mode cadrage : le repère de B est à distance × distFactor, dans la zone nette de B', () => {
+  it('mode cadrage : un seul repère, la rangée B est décalée de shiftFor(distFactor) vers la gauche', () => {
     // Plein format → APS-C : B recule de cropB / cropA ≈ 1,53 (facteur calculé par derive)
     const r = derive({
       dist: 3,
@@ -75,28 +75,40 @@ describe('ProfileDiagram', () => {
       </I18nProvider>,
     );
     // jsdom sans ResizeObserver : largeur de repli 1000, échelle = 1000 − 60 − 6
-    const scaleW = 934;
+    // la marge gauche grandit du décalage de B
+    const shift0 = shiftFor(r.distFactor, 1000 - 60 - 6);
+    const scaleW = 1000 - (60 + shift0) - 6;
+    const shift = shiftFor(r.distFactor, scaleW);
+    expect(shift).toBeGreaterThan(0);
+    expect(container.querySelector('g.row-b')!.getAttribute('transform')).toBe(`translate(${-shift} 0)`);
+    expect(container.querySelector('line[data-marker="b"]')).toBeNull();
     const mA = container.querySelector('line[data-marker="a"]')!;
-    const mB = container.querySelector('line[data-marker="b"]')!;
     expect(Number(mA.getAttribute('x1'))).toBeCloseTo(xOf(3, scaleW), 6);
-    const xB = Number(mB.getAttribute('x1'));
-    expect(xB).toBeCloseTo(xOf(3 * r.distFactor, scaleW), 6);
-    const zone = container.querySelector('rect[data-col="b"]')!;
-    const x1 = Number(zone.getAttribute('x')), w = Number(zone.getAttribute('width'));
-    expect(xB).toBeGreaterThan(x1);
-    expect(xB).toBeLessThan(x1 + w);
+    expect(mA.getAttribute('y1')).toBe('4');
+    expect(mA.getAttribute('y2')).toBe(String(96 * 2 + 14)); // AXIS_Y
     // Le curseur clavier reste celui d'A
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '3 m');
   });
 
-  it('sans distFactor, les deux repères sont alignés', () => {
+  it('sans distFactor, la rangée B n’est pas décalée', () => {
     const { container } = render(
       <I18nProvider>
         <ProfileDiagram a={col()} b={col()} subjectDist={3} onDist={() => {}} />
       </I18nProvider>,
     );
-    const xs = ['a', 'b'].map((k) => container.querySelector(`line[data-marker="${k}"]`)!.getAttribute('x1'));
-    expect(xs[0]).toBe(xs[1]);
+    expect(container.querySelector('g.row-b')!.getAttribute('transform') ?? 'translate(0 0)').toMatch(/^translate\(-?0 0\)$/);
+  });
+
+  it('recul extrême (k = 9) : l’appareil B reste à une abscisse ≥ 0 dans le SVG', () => {
+    const { container } = render(
+      <I18nProvider>
+        <ProfileDiagram a={col()} b={col()} subjectDist={3} distFactor={9} onDist={() => {}} />
+      </I18nProvider>,
+    );
+    const leftMargin = 60 + shiftFor(9, 1000 - 60 - 6);
+    const shift = shiftFor(9, 1000 - leftMargin - 6);
+    expect(container.querySelector('svg > g')!.getAttribute('transform')).toBe(`translate(${leftMargin} 0)`);
+    expect(leftMargin - 60 / 2 - 14 - shift).toBeGreaterThanOrEqual(0);
   });
 
   it('seul le bouton principal du pointeur déplace le sujet', () => {

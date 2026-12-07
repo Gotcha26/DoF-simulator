@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Poin
 import { DIST_STEPS, distToSlider, sliderToDist, type Column } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import './diagram.css';
-import { distAt, infX, xOf, zoneSpan } from './geometry';
+import { distAt, infX, shiftFor, xOf, zoneSpan } from './geometry';
 
 // Le viewBox prend la largeur rendue du SVG (mesurée) : une unité = un pixel CSS, les textes gardent
 // leur taille réelle. Repli à 1000 sans ResizeObserver (jsdom) ou avant la première mesure.
@@ -77,7 +77,12 @@ export function ProfileDiagram(p: {
   const { t, fmt } = useI18n();
   const svgRef = useRef<SVGSVGElement>(null);
   const viewW = useMeasuredWidth(svgRef);
-  const scaleW = viewW - MARGIN - RIGHT_PAD; // largeur confiée à la géométrie
+  // B recule : sa rangée glisse vers la gauche de `shift` ; la marge gauche grandit d'autant (une itération)
+  const k = p.distFactor ?? 1;
+  const shift0 = shiftFor(k, viewW - MARGIN - RIGHT_PAD);
+  const leftMargin = MARGIN + Math.max(0, shift0);
+  const scaleW = viewW - leftMargin - RIGHT_PAD; // largeur confiée à la géométrie
+  const shift = shiftFor(k, scaleW);
   const dragging = useRef(false);
   // Dernière distance transmise pendant un glissement : un déplacement qui ne la change pas n'émet rien
   const lastDist = useRef<number | null>(null);
@@ -89,19 +94,16 @@ export function ProfileDiagram(p: {
   ];
 
   const idx = distToSlider(p.subjectDist);
-  // Repère du sujet par rangée : A à la distance du curseur, B à cette distance × distFactor.
+  // Un seul repère de sujet (le curseur) : la scène est fixe, c'est le photographe B qui bouge.
   // À l'infini (ou au-delà de 100 m), xOf renvoie le bord de la zone ∞.
-  const markers = [
-    { id: 'a' as const, x: xOf(p.subjectDist, scaleW) },
-    { id: 'b' as const, x: xOf(p.subjectDist * (p.distFactor ?? 1), scaleW) },
-  ];
+  const markerX = xOf(p.subjectDist, scaleW);
   const ticks = fitTicks(viewW < NARROW_W ? TICKS_NARROW : TICKS, fmt.fmtTick, scaleW, t('diagram.infinity'));
 
   // Position du pointeur dans le repère de l'échelle (unités du viewBox)
   function pointerX(e: PointerEvent<SVGSVGElement>): number | null {
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0) return null;
-    return ((e.clientX - rect.left) * viewW) / rect.width - MARGIN;
+    return ((e.clientX - rect.left) * viewW) / rect.width - leftMargin;
   }
 
   // La valeur transmise est dans le repère d'A (celui du curseur de distance)
@@ -158,7 +160,7 @@ export function ProfileDiagram(p: {
           <line className="inf-hatch" x1="0" y1="0" x2="0" y2="6" />
         </pattern>
       </defs>
-      <g transform={`translate(${MARGIN} 0)`}>
+      <g transform={`translate(${leftMargin} 0)`}>
         {/* Zone ∞ : du bord ∞ à la fin de l'échelle, hachurée, sous les rangées */}
         <rect
           className="inf-zone"
@@ -180,10 +182,16 @@ export function ProfileDiagram(p: {
           const hyperText = `${t('diagram.hyperfocal')} ${fmt.fmtDist(col.hyper)}`;
           // Étiquette d'hyperfocale centrée sur son trait, mais gardée dans le cadre
           const demiTexte = labelW(hyperText) / 2;
-          const hyperLabelX = Math.min(Math.max(hyperX, demiTexte - MARGIN), scaleW + RIGHT_PAD - demiTexte);
+          // Dans le repère de la rangée (B est décalée de -shift) : bornes gardées dans le SVG
+          const decal = id === 'b' ? shift : 0;
+          const hyperLabelX = Math.min(
+            Math.max(hyperX, demiTexte - leftMargin + decal),
+            scaleW + RIGHT_PAD - demiTexte + decal,
+          );
           return (
-            <g key={id} className={`row row-${id}`}>
-              <text className="col-label" x={-MARGIN + 6} y={y - ROW_H / 2 + 16}>{label}</text>
+            <g key={id} className={`row row-${id}`} transform={id === 'b' ? `translate(${-shift} 0)` : undefined}>
+              {/* Étiquette de colonne : compensée du décalage pour rester alignée sur celle d'A */}
+              <text className="col-label" x={-leftMargin + 6 + decal} y={y - ROW_H / 2 + 16}>{label}</text>
               <path className="cone" d={`M ${CAM_X} ${y} L ${xInf} ${y - demi} L ${xInf} ${y + demi} Z`} />
               <g className="camera" role="img" aria-label={t('diagram.camera')}>
                 <title>{t('diagram.camera')}</title>
@@ -227,13 +235,7 @@ export function ProfileDiagram(p: {
           <text className="inf-label" x={infMid(scaleW)} y={AXIS_Y + 20} textAnchor="middle">{t('diagram.infinity')}</text>
         </g>
 
-        {/* Repère de B : informatif, il suit celui d'A (× distFactor en mode cadrage) */}
-        <g className="subject subject-b" aria-hidden="true">
-          <line data-marker="b" x1={markers[1].x} x2={markers[1].x} y1={ROW_H} y2={AXIS_Y} />
-          <circle cx={markers[1].x} cy={MARKER_Y(1)} r="6" />
-        </g>
-
-        {/* Repère d'A : c'est le curseur (clavier et pointeur) */}
+        {/* Repère du sujet : c'est le curseur (clavier et pointeur), sa ligne traverse les deux rangées */}
         <g
           className="subject subject-a"
           role="slider"
@@ -245,8 +247,8 @@ export function ProfileDiagram(p: {
           aria-label={t('diagram.subject')}
           onKeyDown={onKeyDown}
         >
-          <line data-marker="a" x1={markers[0].x} x2={markers[0].x} y1="4" y2={ROW_H} />
-          <circle cx={markers[0].x} cy={MARKER_Y(0)} r="8" />
+          <line data-marker="a" x1={markerX} x2={markerX} y1="4" y2={AXIS_Y} />
+          <circle cx={markerX} cy={MARKER_Y(0)} r="8" />
         </g>
       </g>
     </svg>

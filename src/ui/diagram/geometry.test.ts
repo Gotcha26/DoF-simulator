@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from '../../core/nettete';
-import { distAt, xOf, zoneSpan } from './geometry';
+import { distAt, shiftFor, xOf, zoneSpan } from './geometry';
 
 const col = (near: number, far: number): Column => ({ near, far }) as Column;
 
@@ -30,6 +30,15 @@ describe('geometry', () => {
   it('les distances sous 0,3 m se plaquent au bord gauche', () => {
     expect(xOf(0.1, 1000)).toBe(0);
     expect(distAt(-50, 1000)).toBeCloseTo(0.3, 9);
+  });
+
+  it('shiftFor : nul pour k = 1, NaN ou ≤ 0 ; négatif pour k < 1 ; même rapport que xOf', () => {
+    expect(shiftFor(1, 1000)).toBe(0);
+    expect(shiftFor(NaN, 1000)).toBe(0);
+    expect(shiftFor(0, 1000)).toBe(0);
+    expect(shiftFor(-2, 1000)).toBe(0);
+    expect(shiftFor(0.5, 1000)).toBeLessThan(0);
+    expect(shiftFor(1.5, 1000)).toBeCloseTo(xOf(3, 1000) - xOf(2, 1000), 6);
   });
 
   it('zoneSpan : zone ouverte sans NaN', () => {

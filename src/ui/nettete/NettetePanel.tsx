@@ -90,10 +90,10 @@ export function NettetePanel(): JSX.Element {
     [fmt],
   );
 
-  // Clic dans l'image : mise au point seule ; pour B, la distance est ramenée dans le repère d'A
-  const { distFactor } = r;
+  // Clic dans l'image : mise au point seule ; pour B, la distance est ramenée dans le repère d'A (B est reculé de `recoil`)
+  const { distFactor, recoil } = r;
   const pickA = useCallback((d: number) => dispatch({ type: 'focusAt', value: d }), []);
-  const pickB = useCallback((d: number) => dispatch({ type: 'focusAt', value: d / distFactor }), [distFactor]);
+  const pickB = useCallback((d: number) => dispatch({ type: 'focusAt', value: d - recoil }), [recoil]);
 
   const subjectDist = state.subjectDist ?? state.dist;
   const scenes = [

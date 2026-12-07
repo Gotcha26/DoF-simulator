@@ -39,6 +39,19 @@ describe('store', () => {
     expect(s2.subjectDist).toBeNull();
   });
 
+  test('selectInput transmet le sujet (null : il suit la mise au point)', () => {
+    expect(selectInput(initialState).subjectDist).toBe(initialState.dist);
+    const s = reducer(initialState, { type: 'focusAt', value: 8 });
+    expect(selectInput(s).subjectDist).toBe(1);
+  });
+
+  test('après focusAt à 8 m depuis 1 m en cadrage Micro 4/3, B est à 9 m', () => {
+    const s = reducer(initialState, { type: 'focusAt', value: 8 });
+    const d = derive(selectInput(s));
+    expect(d.b.dist).toBeCloseTo(9, 1);
+    expect(d.recoil).toBeCloseTo(1, 1);
+  });
+
   test('swap échange A et B', () => {
     const s = reducer(initialState, { type: 'swap' });
     expect(s.a).toEqual(initialState.b);

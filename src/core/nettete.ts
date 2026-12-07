@@ -82,6 +82,8 @@ export interface NetteteInput {
   mode: Mode;
   a: ColumnSel;
   b: ColumnSel;
+  // Distance du sujet à l'appareil A (mode cadrage : détermine le recul de B) ; absent : le sujet est à la mise au point
+  subjectDist?: number;
 }
 
 // --- Une colonne ---
@@ -107,7 +109,7 @@ function column(sensor: SensorDef, f: number, N: number, dist: number, lensOut =
   };
 }
 
-export function derive(input: NetteteInput): { a: Column; b: Column; target: { f: number; N: number }; distFactor: number } {
+export function derive(input: NetteteInput): { a: Column; b: Column; target: { f: number; N: number }; distFactor: number; recoil: number } {
   const dist = input.dist;
   const sensorA = input.a.sensor, sensorB = input.b.sensor;
   const cropA = cropFactor(sensorA), cropB = cropFactor(sensorB);
@@ -124,9 +126,12 @@ export function derive(input: NetteteInput): { a: Column; b: Column; target: { f
   if (input.mode === 'equiv') { fB = target.f; NB = target.N; }
   else if (input.mode === 'focal' || input.mode === 'cadrage') { fB = fA; NB = NA; }   // mêmes réglages qu'A : le rendu diffère, c'est le but
   else { fB = input.b.fEq / cropB; NB = input.b.N; }
-  // Mode « cadrage » : B recule (ou avance) de cropB / cropA pour garder le cadrage d'A
+  // Mode « cadrage » : B recule (ou avance) de (k − 1) × distance du sujet pour garder le cadrage d'A ;
+  // sa mise au point est celle d'A décalée de ce recul (et non multipliée par k : le sujet n'est pas forcément au point)
   const distFactor = input.mode === 'cadrage' ? cropB / cropA : 1;
-  const b = column(sensorB, fB, NB, dist * distFactor, outOfLens(input.b, fB, NB));
+  const subject = input.subjectDist ?? dist;
+  const recoil = input.mode === 'cadrage' && Number.isFinite(subject) ? (distFactor - 1) * subject : 0;
+  const b = column(sensorB, fB, NB, dist + recoil, outOfLens(input.b, fB, NB));
 
-  return { a, b, target, distFactor };
+  return { a, b, target, distFactor, recoil };
 }

@@ -11,9 +11,14 @@ import { initialState, selectInput } from '../../state/store';
 import { NettetePanel } from './NettetePanel';
 
 // three.js et WebGL sont absents de jsdom : la vue 3D est remplacée
-vi.mock('../../render/SceneView', () => ({ default: () => null }));
+// Un bouton par scène : il simule le clic dans l'image (distance renvoyée : 9 m depuis l'appareil de la scène)
+vi.mock('../../render/SceneView', () => ({
+  default: (props: { onPickFocus?: (d: number) => void }) => (
+    <button onClick={() => props.onPickFocus?.(9)}>pick-scene</button>
+  ),
+}));
 // Détection de WebGL : jsdom n'a pas de getContext (avertissement sur la console) ; le cadre affiche son message
-vi.mock('../../render/support', () => ({ webglAvailable: () => false }));
+vi.mock('../../render/support', () => ({ webglAvailable: vi.fn(() => false) }));
 
 const fr = LOCALES.find((l) => l.id === 'fr')!;
 const t = (k: keyof typeof fr.strings): string => fr.strings[k];
@@ -380,6 +385,25 @@ test('mode « même focale réelle », capteurs identiques : pas de phrase sur l
   await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'focal');
   await user.selectOptions(within(reglages('b')).getByRole('combobox', { name: t('gear.sensor') }), initialState.a.sensorId);
   expect(document.querySelector('.nt-compare')!.textContent).not.toContain('pas pour l\'exposition');
+});
+
+test("clic dans l'image de B : 9 m depuis B moins le recul de 1 m donnent 8 m pour A, le sujet restant à 1 m", async () => {
+  vi.mocked(support.webglAvailable).mockReturnValue(true);
+  try {
+    const user = monter();
+    const boutons = await screen.findAllByRole('button', { name: 'pick-scene' });
+    expect(boutons).toHaveLength(2);
+    await user.click(boutons[1]);
+    const sortie = screen.getByRole('slider', { name: t('nettete.dist') }).parentElement!.querySelector('output')!;
+    expect(norm(sortie.textContent ?? '')).toBe(norm(makeFormat(fr.tag, 'metric').fmtDist(8)));
+    // le sujet est resté à 1 m : la scène de B est cadrée à 1 m × k
+    expect(screen.getByRole('slider', { name: t('diagram.subject') })).toHaveAttribute(
+      'aria-valuetext',
+      makeFormat(fr.tag, 'metric').fmtDist(1),
+    );
+  } finally {
+    vi.mocked(support.webglAvailable).mockReturnValue(false);
+  }
 });
 
 test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () => {

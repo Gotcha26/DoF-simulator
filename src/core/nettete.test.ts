@@ -34,6 +34,43 @@ describe('netteté', () => {
     expect(r.b.dist).toBe(r.a.dist);
   });
 
+  describe('recul réel de B (mode cadrage)', () => {
+    const cadrage = (extra: Partial<NetteteInput> = {}): NetteteInput =>
+      ({ ...base(), a: sel('ff', 50, 2.8), dist: 1, mode: 'cadrage', ...extra });
+
+    test('sujet qui suit la mise au point : recul = (k − 1) × dist, comme avant', () => {
+      const r = derive(cadrage());
+      near(r.recoil, 1, 0.02); near(r.b.dist, 2, 0.03);
+      near(r.b.dist, r.a.dist * r.distFactor, 1e-9);
+    });
+
+    test('mise au point à 8 m, sujet à 1 m : B à 8 + 1 = 9 m, pas 16 m', () => {
+      const r = derive(cadrage({ dist: 8, subjectDist: 1 }));
+      near(r.recoil, 1, 0.02); near(r.b.dist, 9, 0.03);
+    });
+
+    test('mise au point à l’infini : B à l’infini, sans NaN', () => {
+      const r = derive(cadrage({ dist: Infinity, subjectDist: 1 }));
+      expect(r.b.dist).toBe(Infinity);
+      expect(Number.isNaN(r.b.near)).toBe(false);
+      expect(Number.isNaN(r.recoil)).toBe(false);
+    });
+
+    test('sujet à l’infini : pas de recul', () => {
+      const r = derive(cadrage({ dist: 8, subjectDist: Infinity }));
+      expect(r.recoil).toBe(0);
+      expect(r.b.dist).toBe(8);
+    });
+
+    test('modes équivalent et libre : aucun recul, B à la distance d’A', () => {
+      for (const mode of ['equiv', 'libre'] as const) {
+        const r = derive({ ...base(), mode, dist: 8, subjectDist: 1 });
+        expect(r.recoil).toBe(0);
+        expect(r.b.dist).toBe(8);
+      }
+    });
+  });
+
   test('distToSlider / sliderToDist : log de 0,5 à 30 m puis ∞', () => {
     near(sliderToDist(0), 0.5, 1e-9);
     near(sliderToDist(DIST_STEPS - 1), 30, 1e-9);

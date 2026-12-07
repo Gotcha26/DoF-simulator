@@ -67,7 +67,10 @@ function clampExpo(e: ExposureSettings): ExposureSettings {
 const clampDist = (v: number): number => (Number.isNaN(v) ? DIST_FLOOR : Math.max(DIST_FLOOR, v));
 
 export function selectInput(state: AppState): NetteteInput {
-  return { dist: state.dist, mode: state.mode, a: resolveSel(state.a), b: resolveSel(state.b) };
+  return {
+    dist: state.dist, mode: state.mode, a: resolveSel(state.a), b: resolveSel(state.b),
+    subjectDist: state.subjectDist ?? state.dist,
+  };
 }
 
 export function reducer(state: AppState, action: Action): AppState {

@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/fetch-assets.mjs",
-    "assets:portrait": "node scripts/prepare-portrait.mjs"
+    "assets:portrait": "node scripts/prepare-portrait.mjs",
+    "assets:rheteur": "node scripts/prepare-rheteur.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

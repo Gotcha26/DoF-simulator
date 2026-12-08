@@ -34,8 +34,8 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   Un bouton intervertit A et B. Au chargement : mise au point à 1 m, A plein
   format 24 × 36 à 50 mm f/2,8, B Micro 4/3, mode « Même cadrage, B recule ».
 - **Cartes de chiffres** pour chaque colonne, dans cet ordre : limite proche,
-  profondeur de champ, limite lointaine, hyperfocale, écart d’exposition ;
-  badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce
+  profondeur de champ, limite lointaine, hyperfocale ; pour B, en plus,
+  l’écart avec A (voir « Exposition ») ; badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce
   capteur.
 - **Schéma de profil** (SVG, échelle logarithmique) : la zone nette de A et de
   B selon la distance, avec l’hyperfocale ; on y déplace la mise au point.
@@ -59,47 +59,27 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
 
 À partir de 1 400 px de large, A et B occupent deux colonnes distinctes (scène, cartes,
 réglages), chacune soulignée de sa couleur ; le schéma, la distance et les outils de scène
-sont au-dessus, la barre des modes, les préréglages, la comparaison et les panneaux de
-réalisme en dessous. Sous 800 px de large, une seule scène est affichée, avec une bascule A/B.
+sont au-dessus, la barre des modes, les préréglages et la comparaison en dessous. Sous
+800 px de large, une seule scène est affichée, avec une bascule A/B.
 
-#### Réalisme : éclairage, exposition, filtres
+#### Exposition
 
-Sous la page, trois panneaux repliables (fermés par défaut, donc une seule
-ligne de titres de plus) règlent ce que « voit » l’appareil. Ils changent
-l’image des deux scènes, pas les chiffres de netteté.
+L’onglet montre la profondeur de champ ; l’exposition n’y est qu’un repère
+secondaire, sans aucun réglage.
 
-- **Éclairage** : luminosité de la scène (en IL, indice de lumination) et
-  température de couleur (en K). Par défaut, ce sont les valeurs du décor
-  choisi ; un bouton y revient. Changer de décor remet aussi ces valeurs à
-  celles du décor.
-- **Exposition** : mode photo ou vidéo (systèmes de cadence et cadences en
-  vidéo, règle des 180 ° et avertissement de scintillement), temps de pose,
-  sensibilité ISO et balance des blancs (auto, lumière du jour, nuageux,
-  tungstène ou température manuelle). Temps de pose et ISO sont communs aux
-  deux colonnes.
-- **Filtres** : densité neutre (ND fixe ou variable), polarisant (−1,5 IL) et
-  UV (sans effet). En vidéo, quand l’image reste surexposée même à l’ISO
-  minimal, un ND est conseillé.
-
-Convention : **l’exposition correcte est l’image de l’étape 1.** Quand une
-colonne est correctement exposée, son image est celle qu’on voyait sans ces
-réglages ; seul l’écart par rapport à l’exposition correcte la rend plus
-sombre ou plus claire.
-
-- **A est exposée automatiquement par défaut** : temps de pose et ISO sont
-  sur « Auto » et suivent l’ouverture réelle de A. Le bouton « Exposer
-  correctement » remet temps de pose et ISO en auto.
-- **B montre son écart** par rapport à sa propre ouverture **réelle**, jamais
-  l’ouverture équivalente : à temps de pose et ISO communs, une ouverture
-  réelle plus petite donne une image plus sombre. L’écart (en IL, avec la
-  mention « sous-exposé » ou « surexposé ») est affiché sur la carte de
-  chaque colonne.
-- Le rendu limite l’écart à ±5 IL ; au-delà, l’image ne s’assombrit ni ne
-  s’éclaircit plus, mais l’écart affiché reste exact.
-- La température de couleur de la scène, comparée à la balance des blancs,
-  teinte l’image.
-- Il n’y a ni grain d’ISO ni flou de bougé : le simulateur ne dessine pas ces
-  effets (le flou de bougé est l’objet de l’onglet Vitesse).
+- **A est exposé automatiquement** d’après la lumière du décor : 1/125 s et
+  ISO automatique (100 à 25 600) ; quand l’ISO bute, le temps de pose prend
+  le relais.
+- **B garde le temps de pose et l’ISO d’A.** La carte « Écart avec A » et le
+  viseur de B donnent alors, en IL, la lumière que B reçoit en plus ou en
+  moins qu’A, du seul fait de son ouverture **réelle** (jamais l’ouverture
+  équivalente : elle vaut pour la profondeur de champ, pas pour l’exposition).
+- **Les deux images ont la même luminosité**, celle d’A : l’œil juge le flou,
+  pas l’exposition.
+- La balance des blancs est automatique : la température de couleur du décor
+  teinte légèrement l’image.
+- Il n’y a ni grain d’ISO ni flou de bougé (le flou de bougé est l’objet de
+  l’onglet Vitesse).
 
 #### Viseur
 
@@ -107,8 +87,8 @@ Le bouton **Viseur** (au-dessus de la scène) superpose à chaque image un cadre
 d’appareil. Le repère central est **vert** quand le sujet est dans la zone
 nette de la colonne, **rouge** sinon (le texte « net » ou « flou » est
 aussi lu aux lecteurs d’écran). La barre du bas indique la focale réelle,
-l’ouverture réelle, le temps de pose, l’ISO et l’écart d’exposition, plus la
-cadence en vidéo.
+l’ouverture réelle, le temps de pose, l’ISO et l’écart d’exposition (pour B,
+la lumière reçue en plus ou en moins qu’A).
 
 Le bouton **Zone nette** (coupé par défaut) teinte légèrement en vert fluo,
 dans chaque scène et dans la loupe, ce qui se trouve dans la zone nette de sa
@@ -279,8 +259,7 @@ src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-fie
 src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
               paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
-src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
-              (realisme/), schéma de profil, Vitesse
+src/ui/       composants React : coque, Netteté (dont le viseur), schéma de profil, Vitesse
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
               buste de rhéteur (outils communs dans sketchfab.mjs)
@@ -346,5 +325,5 @@ Ce que le simulateur ne fait pas encore :
 
 - d’autres langues que le français et l’anglais (voir « Langues » pour en
   ajouter une) ;
-- le placement et l’ergonomie des panneaux de réalisme et du viseur, à décider
-  à l’usage, sur la version réelle.
+- le placement et l’ergonomie du viseur, à décider à l’usage, sur la version
+  réelle.

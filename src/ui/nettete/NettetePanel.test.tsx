@@ -309,15 +309,11 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   expect(norm(document.querySelector('.nt-compare')!.textContent ?? '')).toContain(norm(s.compare(r.a, r.b, initialState.mode)));
 });
 
-const textesExpo = ['expo.under', 'expo.over', 'expo.darkerThanA', 'expo.brighterThanA'] as const;
-
 test('cartes : pas d’écart pour A, B à 0 IL en même cadrage, aucun badge d’exposition', () => {
   monter();
-  expect(within(cartes('a')).queryByText(t('nettete.card.exposure'))).toBeNull();
+  expect(cartes('a').querySelectorAll('dt')).toHaveLength(4);
   expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
-  for (const col of ['a', 'b'] as const) {
-    for (const k of textesExpo) expect(within(cartes(col)).queryByText(t(k))).toBeNull();
-  }
+  for (const col of ['a', 'b'] as const) expect(cartes(col).querySelector('.nt-badge')).toBeNull();
 });
 
 test('carte « Écart avec A » : B (APS-C, mode équivalent) reçoit l’écart d’ouverture réelle', async () => {
@@ -325,7 +321,6 @@ test('carte « Écart avec A » : B (APS-C, mode équivalent) reçoit l’écart
   await passerEnEquivApsc(user);
   const r = derive(selectInput(etatEquivApsc));
   expect(valeur('b', 'nettete.card.exposureB')).toBe(s.exposureDelta(2 * Math.log2(r.a.N / r.b.N)));
-  for (const k of textesExpo) expect(within(cartes('b')).queryByText(t(k))).toBeNull();
 });
 
 test('mode équivalent, B Micro 4/3 (f/1,4) : mêmes vitesse et ISO qu’A, B à +2 IL, même luminosité', async () => {
@@ -451,10 +446,7 @@ test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () =
 
 test('aucun panneau de réalisme ni curseur de vitesse ou d’ISO dans l’onglet', () => {
   monter();
-  for (const k of ['realisme.lighting', 'realisme.exposure', 'realisme.filters'] as const) {
-    expect(screen.queryByText(t(k))).toBeNull();
-  }
-  for (const k of ['nettete.shutterB', 'nettete.isoB'] as const) {
-    expect(within(reglages('b')).queryByRole('slider', { name: t(k) })).toBeNull();
-  }
+  expect(document.querySelector('details')).toBeNull();
+  // B n'a plus que ses curseurs de focale et d'ouverture
+  expect(within(reglages('b')).getAllByRole('slider')).toHaveLength(2);
 });

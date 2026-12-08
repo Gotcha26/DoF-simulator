@@ -12,7 +12,7 @@ import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS, type Decor } from './catalog';
 import { SUBJECT_Z, cameraZ } from './rig';
-import { disposeObject3D, disposeTextures, forgetLoaded, loadedValue, trackLoads, useReleaseOnLeave, watchRequest } from './release';
+import { disposeGLTF, disposeTextures, forgetLoaded, loadedValue, trackLoads, useReleaseOnLeave, watchRequest } from './release';
 
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
@@ -55,12 +55,20 @@ function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
   );
 }
 
-/** Libère un fichier glTF (sa scène, en main ou notée au chargement) et le retire du cache. */
-function releaseGLTF(url: string, scene = loadedValue<{ scene: THREE.Object3D }>(url)?.scene) {
-  if (scene) disposeObject3D(scene);
+type LoadedGLTF = { scene: THREE.Object3D; scenes?: THREE.Object3D[] };
+
+/** Libère un fichier glTF (toutes ses scènes ; objet en main ou noté au chargement) et le retire du cache. */
+function releaseGLTF(url: string, gltf = loadedValue<LoadedGLTF>(url)) {
+  if (gltf) disposeGLTF(gltf);
   forgetLoaded(url);
   useGLTF.clear(url);
 }
+
+// Clés de libération préfixées par le chargeur : un même chemin lu par deux chargeurs donnerait deux
+// entrées de cache distinctes, à libérer chacune avec sa propre fonction.
+const gltfKey = (url: string) => `gltf:${url}`;
+const textureKey = (urls: string[]) => `texture:${urls.join('|')}`;
+const hdrKey = (url: string) => `hdr:${url}`;
 
 /** Libère des textures chargées par `Loader` (en main ou notées au chargement) et les retire du cache. */
 function releaseTextures(Loader: typeof THREE.TextureLoader | typeof HDRLoader, urls: string[], textures?: THREE.Texture[]) {
@@ -77,9 +85,9 @@ const isLoaded = (urls: string[]) => () => urls.every((u) => loadedValue(u) !== 
  * pendant son chargement, jamais affiché, est libéré par la surveillance (watchRequest).
  */
 function useSubjectGLTF(url: string) {
-  watchRequest(url, isLoaded([url]), () => releaseGLTF(url));
+  watchRequest(gltfKey(url), isLoaded([url]), () => releaseGLTF(url));
   const gltf = useGLTF(url, true, true, trackLoads);
-  useReleaseOnLeave(url, () => releaseGLTF(url, gltf.scene));
+  useReleaseOnLeave(gltfKey(url), () => releaseGLTF(url, gltf));
   return gltf;
 }
 
@@ -103,7 +111,7 @@ function Buste() {
 }
 
 const TETE_TEXTURES = [`${A}lee_perry_smith/Map-COL.jpg`, `${A}lee_perry_smith/Infinite-Level_02_Tangent_SmoothUV.jpg`];
-const TETE_KEY = TETE_TEXTURES.join('|');
+const TETE_KEY = textureKey(TETE_TEXTURES);
 
 function Tete() {
   const gltf = useSubjectGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
@@ -363,7 +371,7 @@ function Garlands() {
  * L'éclairage d'ambiance (scene.environment, carte équirectangulaire) ne dépend pas de la position.
  */
 function Backdrop({ decor, cameraAt }: { decor: Decor; cameraAt: number }) {
-  watchRequest(decor.url, isLoaded([decor.url]), () => releaseTextures(HDRLoader, [decor.url]));
+  watchRequest(hdrKey(decor.url), isLoaded([decor.url]), () => releaseTextures(HDRLoader, [decor.url]));
   const texture = useLoader(HDRLoader, decor.url, trackLoads);
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
@@ -387,7 +395,7 @@ function Backdrop({ decor, cameraAt }: { decor: Decor; cameraAt: number }) {
   // quand aucun des deux n'affiche plus ce décor ; la libérer dès qu'un seul le quittait la faisait
   // renvoyer au GPU par l'autre, sans plus jamais la libérer.
   // Un décor abandonné pendant son chargement est libéré par la surveillance (watchRequest).
-  useReleaseOnLeave(decor.url, () => releaseTextures(HDRLoader, [decor.url], [texture]));
+  useReleaseOnLeave(hdrKey(decor.url), () => releaseTextures(HDRLoader, [decor.url], [texture]));
   useEffect(() => {
     scene.environment = texture;
     scene.environmentRotation.set(0, decor.rotation * Math.PI, 0);

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { renderHook } from '@testing-library/react';
 import * as THREE from 'three';
 import {
   RELEASE_DELAY_MS,
   WATCH_LIMIT_MS,
   WATCH_POLL_MS,
+  disposeGLTF,
   disposeObject3D,
   forgetLoaded,
   loadedValue,
@@ -149,6 +151,16 @@ describe('crochet useReleaseOnLeave', () => {
     vi.useRealTimers();
   });
 
+  test('mode strict (double montage) : rien n’est libéré tant que le composant est monté', () => {
+    const r = vi.fn();
+    const { unmount } = renderHook(() => useReleaseOnLeave('strict.glb', r), { wrapper: StrictMode });
+    vi.advanceTimersByTime(RELEASE_DELAY_MS * 3);
+    expect(r).not.toHaveBeenCalled();
+    unmount();
+    vi.advanceTimersByTime(RELEASE_DELAY_MS);
+    expect(r).toHaveBeenCalledTimes(1);
+  });
+
   test('changer de fichier sans démonter (décor) libère l’ancien avec sa propre fonction', () => {
     const libererPlace = vi.fn();
     const libererJour = vi.fn();
@@ -192,6 +204,17 @@ describe('libération d’un graphe three.js', () => {
     expect(t1).toHaveBeenCalledTimes(1);
     expect(t2).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  test('disposeGLTF libère toutes les scènes du fichier, pas seulement celle par défaut', () => {
+    const principale = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+    const texture = new THREE.Texture();
+    const autre = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: texture }));
+    const spy = vi.fn();
+    texture.addEventListener('dispose', spy);
+    const sceneA = new THREE.Group().add(principale);
+    disposeGLTF({ scene: sceneA, scenes: [sceneA, new THREE.Group().add(autre)] });
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   test('libère aussi les matériaux multiples d’un même objet', () => {

@@ -9,8 +9,13 @@
 import { useEffect } from 'react';
 import type * as THREE from 'three';
 
-/** Délai avant libération d'un fichier que plus aucun canevas n'utilise, en millisecondes. */
-export const RELEASE_DELAY_MS = 1000;
+/**
+ * Délai avant libération d'un fichier que plus aucun canevas n'utilise, en millisecondes. Couvre la
+ * bascule de A vers B en disposition étroite : A est démonté avant que B ait mesuré son cadre et créé
+ * son moteur de rendu (lent sur un portable à deux cartes graphiques) ; trop court, le sujet serait
+ * libéré puis rechargé.
+ */
+export const RELEASE_DELAY_MS = 3000;
 
 interface Entry {
   count: number;
@@ -142,6 +147,8 @@ export function forgetLoaded(url: string): void {
  * viennent du même cache : la fonction du premier rendu suffit.
  */
 export function useReleaseOnLeave(key: string, release: () => void): void {
+  // `release` volontairement absente des dépendances : une nouvelle fonction à chaque rendu
+  // libérerait et reprendrait le fichier à chaque rendu (et le décor, avec la fonction du nouveau).
   useEffect(() => retain(key, release), [key]);
 }
 
@@ -156,10 +163,22 @@ export function disposeTextures(textures: THREE.Texture[]): void {
 
 /** Libère géométries, matériaux et textures d'un graphe three.js, chacun une seule fois. */
 export function disposeObject3D(root: THREE.Object3D): void {
+  disposeRoots([root]);
+}
+
+/**
+ * Libère un fichier glTF chargé : toutes ses scènes (un fichier peut en contenir plusieurs ; seule
+ * `scene` est affichée), chaque ressource une seule fois même si elle est partagée entre scènes.
+ */
+export function disposeGLTF(gltf: { scene: THREE.Object3D; scenes?: THREE.Object3D[] }): void {
+  disposeRoots(gltf.scenes?.length ? gltf.scenes : [gltf.scene]);
+}
+
+function disposeRoots(roots: THREE.Object3D[]): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
-  root.traverse((o) => {
+  for (const root of roots) root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (mesh.geometry) geometries.add(mesh.geometry);
     if (!mesh.material) return;

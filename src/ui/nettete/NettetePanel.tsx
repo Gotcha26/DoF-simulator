@@ -298,7 +298,7 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.delta, ex.b.delta) : '';
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}

@@ -322,15 +322,15 @@ test('carte « Écart d\'exposition » : A et B à 0 IL en même cadrage, mêmes
   }
 });
 
-test('carte « Écart d\'exposition » : A à 0 IL, B (APS-C, mode équivalent) en surexposition (f/1,9 réel)', async () => {
+test('carte « Écart d\'exposition » : B (APS-C, mode équivalent, f/1,9 réel) aligné sur A par défaut, 0 IL', async () => {
   const user = monter();
   await passerEnEquivApsc(user);
   for (const col of ['a', 'b'] as const) {
     expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
   }
   expect(valeur('a', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(valeur('b', 'nettete.card.exposure')).toMatch(/^\+1,[12]/);
-  expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
+  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(within(cartes('b')).queryByText(t('expo.over'))).not.toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
 });

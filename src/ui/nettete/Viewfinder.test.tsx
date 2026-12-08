@@ -13,7 +13,7 @@ const colonne = (dist: number): Column => {
   const s = { sensor: SENSORS.ff, fEq: 50, N: 1.8 };
   return derive({ a: s, b: s, dist, mode: 'libre' }).a;
 };
-const ok: ColExposure = { delta: 0, verdict: 'ok' };
+const ok: ColExposure = { delta: 0, verdict: 'ok', iso: 100, shutter: 1 / 125, correction: 0, rawDelta: 0 };
 
 const monte = (col: Column, subjectDist: number, fps: number | null = null) =>
   render(

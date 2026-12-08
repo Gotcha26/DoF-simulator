@@ -12,6 +12,7 @@ import {
   AUTO_ISO_MAX,
   AUTO_ISO_MIN,
   CPL_LOSS,
+  ISOS,
   ND_FILTERS,
   VIDEO_SYSTEMS,
   cameraEV,
@@ -41,6 +42,7 @@ export interface ExposureSettings {
   uv: boolean;
   sceneEv: number | null; // null : valeur du décor
   kelvin: number | null; // null : valeur du décor
+  compB: 'align' | number; // correction d'exposition de B, en IL : 'align' = même rendu qu'A
 }
 
 export const DEFAULT_SETTINGS: ExposureSettings = {
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: ExposureSettings = {
   uv: false,
   sceneEv: null,
   kelvin: null,
+  compB: 'align',
 };
 
 export const DEFAULT_SHUTTER = 1 / 125; // vitesse de départ en auto (photo)
@@ -67,9 +70,16 @@ export const KELVIN_RANGE: [number, number] = [2500, 10000];
 
 export type ExposureVerdict = 'ok' | 'under' | 'over';
 
+/** Bornes de la correction d'exposition de B, en IL. */
+export const COMP_RANGE: [number, number] = [-5, 5];
+
 export interface ColExposure {
-  delta: number; // > 0 : surexposé
+  delta: number; // > 0 : surexposé ; pour B, après correction
   verdict: ExposureVerdict;
+  iso: number; // ISO de la colonne (B : corrigé)
+  shutter: number; // vitesse de la colonne (B : relais de la correction en photo)
+  correction: number; // IL réellement appliqués (0 pour A)
+  rawDelta: number; // écart sans correction, aux réglages d'A
 }
 
 export interface ExposureInput {
@@ -152,12 +162,27 @@ export function deriveExposure(input: ExposureInput): ExposureDerived {
     }
   }
 
-  const colonne = (N: number): ColExposure => {
-    const delta = effEv - cameraEV(N, shutter, iso);
-    return { delta, verdict: judge(delta) };
+  const ecart = (N: number, t: number, i: number) => effEv - cameraEV(N, t, i);
+  const aDelta = ecart(NA, shutter, iso);
+  const a: ColExposure = { delta: aDelta, verdict: judge(aDelta), iso, shutter, correction: 0, rawDelta: aDelta };
+
+  // B : correction en IL, appliquée par son ISO ; hors de la plage des ISO, la vitesse prend le
+  // relais en photo (en vidéo, elle reste celle d'A : le reste d'écart demeure). « Alignée » : même
+  // rendu qu'A, sans arrondi au cran.
+  const bRaw = ecart(NB, shutter, iso);
+  const voulue = s.compB === 'align' ? aDelta - bRaw : s.compB;
+  const isoB = clamp(iso * Math.pow(2, voulue), ISOS[0], ISOS[ISOS.length - 1]);
+  const reste = voulue - Math.log2(isoB / iso);
+  const shutterB = video ? shutter : clamp(shutter * Math.pow(2, reste), SHUTTER_MIN, SHUTTER_MAX);
+  const bDelta = ecart(NB, shutterB, isoB);
+  const b: ColExposure = {
+    delta: bDelta,
+    verdict: judge(bDelta),
+    iso: isoB,
+    shutter: shutterB,
+    correction: bDelta - bRaw,
+    rawDelta: bRaw,
   };
-  const a = colonne(NA);
-  const b = colonne(NB);
 
   const wbK = whiteBalanceKelvin(s.wb, sceneK, s.wbK);
   const tint = colorCast(sceneK, wbK);

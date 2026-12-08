@@ -9,19 +9,21 @@ import {
   judge,
   type ExposureDerived,
   type ExposureInput,
+  type ExposureSettings,
 } from './exposure-model';
 import { cameraEV } from './exposure';
 
 const base: ExposureInput = { settings: DEFAULT_SETTINGS, decorEv: 11, decorKelvin: 5200, NA: 2.8, NB: 4.2 };
 
 describe('deriveExposure', () => {
-  test('tout en auto : A exposé exactement (Δ = 0), B à f/4,2 reçoit ≈ 1,17 IL de moins', () => {
+  test('tout en auto : A exposé exactement (Δ = 0), B à f/4,2 reçoit ≈ 1,17 IL de moins (écart brut)', () => {
     // EV 9 : l'ISO auto (≈ 192) n'est pas borné, la vitesse reste à DEFAULT_SHUTTER
     // (à EV 11 et f/2,8, 1/125 s exigerait un ISO < 100 : la vitesse prend le relais)
-    const d = deriveExposure({ ...base, decorEv: 9 });
+    const d = deriveExposure({ ...base, decorEv: 9, settings: { ...DEFAULT_SETTINGS, compB: 0 } });
     expect(d.a.delta).toBeCloseTo(0, 9);
     expect(d.shutter).toBe(DEFAULT_SHUTTER);
     expect(d.b.delta).toBeCloseTo(-2 * Math.log2(4.2 / 2.8), 6);
+    expect(d.b.rawDelta).toBeCloseTo(d.b.delta, 9);
     expect(d.b.verdict).toBe('under');
   });
 
@@ -186,6 +188,74 @@ describe('deriveExposure', () => {
     verifie(deriveExposure({ ...base, decorEv: 0, NA: 64, NB: 64 }));
     verifie(deriveExposure({ ...base, decorEv: 0, NA: 64, NB: 64, settings: { ...DEFAULT_SETTINGS, mode: 'video' } }));
     verifie(deriveExposure({ ...base, decorEv: 16, NA: 1, NB: 1, settings: { ...DEFAULT_SETTINGS, nd: 'ND64000', cpl: true } }));
+  });
+});
+
+describe('correction de B', () => {
+  // nuit EV 4, tout en auto, A à f/2,8 : 1/125 s et ≈ 6100 ISO (non borné) ; B à f/1,4 : +2 IL bruts
+  const nuit: ExposureInput = { ...base, decorEv: 4, NA: 2.8, NB: 1.4 };
+  const avec = (over: Partial<ExposureSettings>, input: ExposureInput = nuit) =>
+    deriveExposure({ ...input, settings: { ...DEFAULT_SETTINGS, ...over } });
+
+  test('alignée par défaut : B à f/1,4 face à A à f/2,8 → correction −2 IL, ISO de B = ISO d’A / 4, écart 0', () => {
+    const d = deriveExposure(nuit);
+    expect(DEFAULT_SETTINGS.compB).toBe('align');
+    expect(d.b.rawDelta).toBeCloseTo(2, 9);
+    expect(d.b.correction).toBeCloseTo(-2, 9);
+    expect(d.b.iso).toBeCloseTo(d.iso / 4, 6);
+    expect(d.b.shutter).toBe(d.shutter);
+    expect(d.b.delta).toBeCloseTo(0, 9);
+    expect(d.b.verdict).toBe('ok');
+  });
+
+  test('mêmes réglages : aucune correction', () => {
+    const d = deriveExposure({ ...nuit, NB: 2.8 });
+    expect(d.b.correction).toBeCloseTo(0, 9);
+    expect(d.b.iso).toBeCloseTo(d.a.iso, 9);
+  });
+
+  test('correction manuelle 0 : écart réel de B', () => {
+    const d = avec({ compB: 0 });
+    expect(d.b.delta).toBeCloseTo(2, 9);
+    expect(d.b.iso).toBe(d.a.iso);
+    expect(d.b.verdict).toBe('over');
+  });
+
+  test('correction manuelle −1 : B garde +1 IL d’écart, ISO divisé par 2', () => {
+    const d = avec({ compB: -1 });
+    expect(d.b.correction).toBeCloseTo(-1, 9);
+    expect(d.b.iso).toBeCloseTo(d.iso / 2, 6);
+    expect(d.b.delta).toBeCloseTo(1, 9);
+  });
+
+  test('alignée sur A même quand A est mal exposé : B rejoint l’écart d’A', () => {
+    const d = avec({ shutter: 1 / 250, iso: 400 });
+    expect(Math.abs(d.a.delta)).toBeGreaterThan(0.5);
+    expect(d.b.delta).toBeCloseTo(d.a.delta, 9);
+  });
+
+  test('relais de la vitesse : ISO de B borné à 50, la vitesse s’accélère, écart 0', () => {
+    const d = avec({ iso: 100 }, { ...base, decorEv: 11, NA: 2.8, NB: 1.4 });
+    expect(d.a.delta).toBeCloseTo(0, 9);
+    expect(d.b.iso).toBe(50);
+    expect(d.b.shutter).toBeCloseTo(d.shutter / 2, 12);
+    expect(d.b.correction).toBeCloseTo(-2, 9);
+    expect(d.b.delta).toBeCloseTo(0, 9);
+  });
+
+  test('vidéo : vitesse de B = vitesse d’A, reste d’écart affiché', () => {
+    const d = avec({ mode: 'video', iso: 100 }, { ...base, decorEv: 11, NA: 2.8, NB: 1.4 });
+    expect(d.b.shutter).toBe(d.shutter);
+    expect(d.b.iso).toBe(50);
+    expect(d.b.correction).toBeCloseTo(-1, 9);
+    expect(d.b.delta - d.a.delta).toBeCloseTo(1, 9);
+  });
+
+  test('A inchangé, quelle que soit la correction de B', () => {
+    const ref = avec({ compB: 'align' }).a;
+    for (const compB of [0, -3, 5] as const) expect(avec({ compB }).a).toEqual(ref);
+    expect(ref.correction).toBe(0);
+    expect(ref.rawDelta).toBe(ref.delta);
   });
 });
 

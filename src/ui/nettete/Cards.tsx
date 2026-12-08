@@ -49,9 +49,9 @@ export function Cards({
             <dd>{fmt.fmtDist(value)}</dd>
           </div>
         ))}
+        {/* A : écart à l'exposition correcte ; B : écart avec A, sa référence (libellés distincts) */}
         <div className="nt-card">
-          <dt>{t('nettete.card.exposure')}</dt>
-          {/* A : écart à l'exposition correcte ; B : écart avec A, sa référence */}
+          <dt>{t(id === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB')}</dt>
           <dd>{s.exposureDelta(exposure.gap)}</dd>
         </div>
       </dl>
@@ -69,7 +69,13 @@ export function Cards({
           )}
           {col.belowF1 && <li className="nt-badge nt-badge-alert">{s.belowF1(col.N)}</li>}
           {exposure.verdict !== 'ok' && (
-            <li className="nt-badge nt-badge-warn">{t(exposure.verdict === 'under' ? 'expo.under' : 'expo.over')}</li>
+            <li className="nt-badge nt-badge-warn">
+              {t(
+                id === 'a'
+                  ? exposure.verdict === 'under' ? 'expo.under' : 'expo.over'
+                  : exposure.verdict === 'under' ? 'expo.darkerThanA' : 'expo.brighterThanA',
+              )}
+            </li>
           )}
           {capped && (
             <li className="nt-badge" title={t('nettete.badge.cappedHint')}>

@@ -75,7 +75,7 @@ test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hype
       t('nettete.card.extent'),
       t('nettete.card.far'),
       t('nettete.card.hyper'),
-      t('nettete.card.exposure'),
+      t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'),
     ]);
   }
 });
@@ -316,8 +316,8 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
 test('carte « Écart d\'exposition » : A et B à 0 IL en même cadrage, mêmes réglages, sans badge', () => {
   monter();
   for (const col of ['a', 'b'] as const) {
-    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
-    expect(valeur(col, 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+    expect(within(cartes(col)).getByText(t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'))).toBeInTheDocument();
+    expect(valeur(col, col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
     expect(within(cartes(col)).queryByText(t('expo.over'))).not.toBeInTheDocument();
     expect(within(cartes(col)).queryByText(t('expo.under'))).not.toBeInTheDocument();
   }
@@ -327,11 +327,11 @@ test('carte « Écart d\'exposition » : B (APS-C, mode équivalent, f/1,9 réel
   const user = monter();
   await passerEnEquivApsc(user);
   for (const col of ['a', 'b'] as const) {
-    expect(within(cartes(col)).getByText(t('nettete.card.exposure'))).toBeInTheDocument();
+    expect(within(cartes(col)).getByText(t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'))).toBeInTheDocument();
   }
   expect(valeur('a', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(within(cartes('b')).queryByText(t('expo.over'))).not.toBeInTheDocument();
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
+  expect(within(cartes('b')).queryByText(t('expo.brighterThanA'))).not.toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
   expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
 });
@@ -340,7 +340,7 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B �
   const user = monter();
   await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
   // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, garde l'ISO et passe à 1/500 s
-  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
   expect(within(cartes('b')).queryByText('Correction')).not.toBeInTheDocument();
   // les curseurs de B sont dans sa colonne, pas dans celle d'A
   expect(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') })).toBeInTheDocument();
@@ -356,8 +356,8 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B �
   fireEvent.change(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') }), {
     target: { value: String(SHUTTER_SPEEDS.indexOf(1 / 125) + 1) },
   });
-  expect(valeur('b', 'nettete.card.exposure')).toBe(`+2${NBSP}IL`);
-  expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(`+2${NBSP}IL`);
+  expect(within(cartes('b')).getByText(t('expo.brighterThanA'))).toBeInTheDocument();
   expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
 });
 
@@ -415,8 +415,14 @@ test('ISO 100 à 1/8 000 s : A « sous-exposé » ; B, en automatique, rejoint A
   await user.selectOptions(screen.getByRole('combobox', { name: t('expo.shutter') }), String(1 / 8000));
   await user.selectOptions(screen.getByRole('combobox', { name: t('expo.iso') }), '100');
   expect(within(cartes('a')).getByText(t('expo.under'))).toBeInTheDocument();
-  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(within(cartes('b')).queryByText(t('expo.under'))).not.toBeInTheDocument();
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
+  expect(within(cartes('b')).queryByText(t('expo.darkerThanA'))).not.toBeInTheDocument();
+  // B 2 IL plus lent qu'en auto : plus clair qu'A (et non « surexposé », il reste sombre dans l'absolu)
+  fireEvent.change(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') }), {
+    target: { value: String(SHUTTER_SPEEDS.indexOf(1 / 2000) + 1) },
+  });
+  expect(within(cartes('b')).getByText(t('expo.brighterThanA'))).toBeInTheDocument();
+  expect(within(cartes('b')).queryByText(t('expo.over'))).not.toBeInTheDocument();
 });
 
 test('changer de décor après un décalage d\'EV remet le curseur EV à la valeur du décor', async () => {

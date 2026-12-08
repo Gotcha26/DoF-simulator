@@ -51,9 +51,11 @@ describe('ExposureSlidersB : vitesse et ISO propres à B', () => {
     expect(onPatch2).toHaveBeenLastCalledWith({ isoB: 'asA' });
   });
 
-  it('vidéo : la vitesse de B est celle d’A (règle des 180°), curseur inactif', () => {
+  it('vidéo : vitesse « Comme A » (règle des 180°), curseur inactif ; ISO « Auto » (il s’adapte)', () => {
     monter({}, true);
     expect(vitesse()).toBeDisabled();
+    expect(vitesse()).toHaveAttribute('aria-valuetext', `Comme A · 1/500${NBSP}s`);
     expect(iso()).not.toBeDisabled();
+    expect(iso()).toHaveAttribute('aria-valuetext', 'Auto · 6400');
   });
 });

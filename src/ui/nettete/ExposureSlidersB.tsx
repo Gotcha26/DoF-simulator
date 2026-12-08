@@ -34,9 +34,12 @@ export function ExposureSlidersB(p: {
   ];
   const shutterIndex = s.shutterB === 'auto' || p.video ? 0 : SHUTTER_SPEEDS.indexOf(s.shutterB) + 1;
   const isoIndex = s.isoB === 'asA' ? 0 : ISOS.indexOf(s.isoB) + 1;
-  // En automatique, la valeur calculée suit le mode : « Auto · 1/500 s », « Comme A · 6400 »
-  const shutterText = `${shutterIndex === 0 ? `${t('nettete.auto')} · ` : ''}${fmt.fmtShutter(b.shutter)}`;
-  const isoText = `${isoIndex === 0 ? `${t('nettete.asA')} · ` : ''}${isoTxt(b.iso)}`;
+  // Au premier cran, la valeur calculée suit son origine : en photo, vitesse « Auto » et ISO « Comme A » ;
+  // en vidéo, c'est l'inverse : vitesse d'A (règle des 180°) et ISO qui s'adapte
+  const shutterMode = t(p.video ? 'nettete.asA' : 'nettete.auto');
+  const isoMode = t(p.video ? 'nettete.auto' : 'nettete.asA');
+  const shutterText = `${shutterIndex === 0 ? `${shutterMode} · ` : ''}${fmt.fmtShutter(b.shutter)}`;
+  const isoText = `${isoIndex === 0 ? `${isoMode} · ` : ''}${isoTxt(b.iso)}`;
 
   return (
     <>

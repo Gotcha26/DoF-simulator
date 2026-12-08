@@ -3,7 +3,7 @@
    sans changement de rendu : décor HDR, allée de lampadaires, guirlandes,
    sujets sur leur socle, caméra.
    ===================================================================== */
-import { useEffect, useLayoutEffect, useMemo, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,6 +12,7 @@ import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS, type Decor } from './catalog';
 import { SUBJECT_Z, cameraZ } from './rig';
+import { disposeObject3D, disposeTextures, retain } from './release';
 
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
@@ -54,13 +55,36 @@ function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
   );
 }
 
+/**
+ * Libère les ressources du fichier `key` quand plus aucun canevas ne l'utilise (voir release.ts) :
+ * A et B partagent le cache des chargeurs, donc les mêmes objets three.js.
+ */
+function useReleaseOnLeave(key: string, release: () => void) {
+  const ref = useRef(release);
+  ref.current = release;
+  useEffect(() => retain(key, () => ref.current()), [key]);
+}
+
+/**
+ * Charge le fichier glTF d'un sujet ; quitter le sujet libère tout : géométries, matériaux, textures
+ * et images décodées, et le fichier est retiré du cache (y revenir le recharge).
+ */
+function useSubjectGLTF(url: string) {
+  const gltf = useGLTF(url);
+  useReleaseOnLeave(url, () => {
+    disposeObject3D(gltf.scene);
+    useGLTF.clear(url);
+  });
+  return gltf;
+}
+
 // La mise au point se fait sur l'œil le plus proche de l'appareil (à droite de l'image, la tête
 // est tournée) : son iris est 5,6 cm devant le point à 30 % de la profondeur du buste (mesuré au
 // clic : 0,944 m pour un buste calé à 1 m). Le buste recule d'autant pour que cet œil soit en z = 0.
 const BUSTE_EYE_AHEAD = 0.056;
 
 function Buste() {
-  const { scene } = useGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
+  const { scene } = useSubjectGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
   const { object, size } = useMemo(() => normalize(scene, null, 0.3), [scene]);
   const top = EYE - size.y * 0.72;
   return (
@@ -73,12 +97,16 @@ function Buste() {
   );
 }
 
+const TETE_TEXTURES = [`${A}lee_perry_smith/Map-COL.jpg`, `${A}lee_perry_smith/Infinite-Level_02_Tangent_SmoothUV.jpg`];
+
 function Tete() {
-  const gltf = useGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
-  const [map, normalMap] = useLoader(THREE.TextureLoader, [
-    `${A}lee_perry_smith/Map-COL.jpg`,
-    `${A}lee_perry_smith/Infinite-Level_02_Tangent_SmoothUV.jpg`,
-  ]);
+  const gltf = useSubjectGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
+  const [map, normalMap] = useLoader(THREE.TextureLoader, TETE_TEXTURES);
+  // textures chargées à part : même règle, retirées du cache avec la même entrée (le tableau)
+  useReleaseOnLeave(TETE_TEXTURES.join('|'), () => {
+    disposeTextures([map, normalMap]);
+    useLoader.clear(THREE.TextureLoader, TETE_TEXTURES);
+  });
   const { object, size } = useMemo(() => {
     map.colorSpace = THREE.SRGBColorSpace;
     const src = gltf.scene.getObjectByName('LeePerrySmith') as THREE.Mesh;
@@ -113,7 +141,7 @@ function Tete() {
 }
 
 function Echiquier() {
-  const { scene } = useGLTF(`${A}chess_set/chess_set.gltf`);
+  const { scene } = useSubjectGLTF(`${A}chess_set/chess_set.gltf`);
   const { object } = useMemo(() => normalize(scene, null, 0.16), [scene]);
   const top = EYE - 0.12;
   return (
@@ -138,7 +166,7 @@ const WASHINGTON_EYE_HEIGHT = 0.665;
 const WASHINGTON_EYE_AHEAD = -0.001;
 
 function Washington() {
-  const { scene } = useGLTF(`${A}washington/gw_bust-150k-4096.glb`);
+  const { scene } = useSubjectGLTF(`${A}washington/gw_bust-150k-4096.glb`);
   const { object, base } = useMemo(() => {
     // le visage regarde vers −z dans le fichier : demi-tour pour le mettre face à l'appareil
     const turned = new THREE.Group().add(scene.clone(true));
@@ -173,7 +201,7 @@ const HOUDON_EYE_AHEAD = 0.05;
 const HOUDON_FOOT = { x: 0.0177, z: 0.0033 };
 
 function Houdon() {
-  const { scene } = useGLTF(`${A}houdon/NPG_78_1-GeorgeWashington-150k-4096_std.glb`);
+  const { scene } = useSubjectGLTF(`${A}houdon/NPG_78_1-GeorgeWashington-150k-4096_std.glb`);
   const { object, foot } = useMemo(() => {
     const n = normalize(scene, null, 0.3);
     const shift = n.object.children[0].position;
@@ -201,7 +229,7 @@ const PORTRAIT_EYE_HEIGHT = 0.298;
 const PORTRAIT_EYE_AHEAD = 0.038;
 
 function Portrait() {
-  const { scene } = useGLTF(`${A}portrait/portrait.glb`);
+  const { scene } = useSubjectGLTF(`${A}portrait/portrait.glb`);
   const { object } = useMemo(() => normalize(scene, null, 0.3), [scene]);
   const top = EYE - PORTRAIT_EYE_HEIGHT;
   return (
@@ -350,9 +378,13 @@ function Backdrop({ decor, cameraAt }: { decor: Decor; cameraAt: number }) {
     },
     [sky],
   );
-  // Texture HDR : libérée au changement de décor ou au démontage. Elle vient du cache de useLoader,
-  // éventuellement partagé par l'autre canevas : three.js la renverra au GPU s'il la réutilise.
-  useEffect(() => () => texture.dispose(), [texture]);
+  // Texture HDR : partagée par les deux canevas (cache de useLoader). Libérée, et retirée du cache,
+  // quand aucun des deux n'affiche plus ce décor ; la libérer dès qu'un seul le quittait la faisait
+  // renvoyer au GPU par l'autre, sans plus jamais la libérer.
+  useReleaseOnLeave(decor.url, () => {
+    disposeTextures([texture]);
+    useLoader.clear(HDRLoader, decor.url);
+  });
   useEffect(() => {
     scene.environment = texture;
     scene.environmentRotation.set(0, decor.rotation * Math.PI, 0);

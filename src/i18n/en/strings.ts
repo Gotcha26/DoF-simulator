@@ -16,6 +16,7 @@ export const strings: Record<StringKey, string> = {
   'credits.by': 'by',
   'credits.viaThree': 'via the three.js repository',
   'credits.portraitModified': 'textures converted to JPEG',
+  'credits.rheteurModified': 'textures reduced from 8192 to 4096 px and repacked, modified version shared under the same licence',
   'credits.gearBase': 'Camera and lens database',
 
   'app.title': 'Simulator: sharpness and speed',
@@ -53,6 +54,7 @@ export const strings: Record<StringKey, string> = {
   'subject.washington': 'Antique-style bust (Ceracchi)',
   'subject.houdon': 'Washington bust (Houdon)',
   'subject.portrait': 'Scanned portrait',
+  'subject.rheteur': 'Rhetorician bust',
   'decor.place': 'Cobbled square at night',
   'decor.jour': 'Large square at dawn',
   'render.unavailable': '3D rendering is not available in this browser. The figures and the diagram remain accurate.',

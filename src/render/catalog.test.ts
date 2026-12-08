@@ -49,6 +49,31 @@ describe('sujets détaillés', () => {
     expect(fr['credits.portraitModified']).toBe('textures converties en JPEG');
     expect(en['credits.portraitModified']).toBe('textures converted to JPEG');
   });
+
+  test('Rhéteur : sujet déclaré, libellés et distance minimale', () => {
+    const s = SUBJECTS.find((x) => x.id === 'rheteur');
+    expect(s).toBeDefined();
+    expect(s!.labelKey).toBe('subject.rheteur');
+    expect(s!.minDist).toBeGreaterThanOrEqual(0.4);
+    expect(fr['subject.rheteur']).toBe('Buste de rhéteur');
+    expect(en['subject.rheteur']).toBe('Rhetorician bust');
+  });
+
+  test('Rhéteur : crédit CC BY-NC-SA 4.0, modification et licence de la version modifiée signalées', () => {
+    const c = CREDITS.find((x) => x.name === 'Bust of a rhetorician');
+    expect(c).toBeDefined();
+    expect(c!.author).toBe('Geoffrey Marchal');
+    expect(c!.licence).toBe('CC BY-NC-SA 4.0');
+    expect(c!.licenceUrl).toBe('https://creativecommons.org/licenses/by-nc-sa/4.0/');
+    expect(c!.url).toBe('https://skfb.ly/6rxZ8');
+    expect(c!.authorNoteKey).toBe('credits.rheteurModified');
+    expect(fr['credits.rheteurModified']).toBe(
+      'textures réduites de 8192 à 4096 px et réorganisées, version modifiée diffusée sous la même licence',
+    );
+    expect(en['credits.rheteurModified']).toBe(
+      'textures reduced from 8192 to 4096 px and repacked, modified version shared under the same licence',
+    );
+  });
 });
 
 describe('décors : lumière de référence', () => {

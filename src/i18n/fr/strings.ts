@@ -14,6 +14,7 @@ export const strings = {
   'credits.by': 'par',
   'credits.viaThree': 'via le dépôt three.js',
   'credits.portraitModified': 'textures converties en JPEG',
+  'credits.rheteurModified': 'textures réduites de 8192 à 4096 px et réorganisées, version modifiée diffusée sous la même licence',
   'credits.gearBase': "Base de boîtiers et d'objectifs",
 
   'app.title': 'Simulateur : netteté et vitesse',
@@ -51,6 +52,7 @@ export const strings = {
   'subject.washington': 'Buste à l\'antique (Ceracchi)',
   'subject.houdon': 'Buste de Washington (Houdon)',
   'subject.portrait': 'Portrait scanné',
+  'subject.rheteur': 'Buste de rhéteur',
   'decor.place': 'Place pavée de nuit',
   'decor.jour': 'Grande place au petit matin',
   'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',

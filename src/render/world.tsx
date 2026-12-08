@@ -252,6 +252,35 @@ function Portrait() {
   );
 }
 
+// Buste de rhéteur (Geoffrey Marchal, marbre, Smyrne, vers 200-235, musée du Cinquantenaire,
+// Bruxelles), piédouche d'origine compris, préparé par scripts/prepare-rheteur.mjs : le nœud racine
+// du fichier le redresse et le tourne face à l'appareil (tête tournée vers la gauche de l'image). Le
+// fichier n'a pas d'unité (31,1 de haut) : il est ramené à 0,70 m, hauteur donnée par l'auteur du
+// scan (0,70 × 0,50 × 0,30 m), recoupée par l'écart entre les pupilles, 6,2 cm à cette échelle
+// (adulte : ≈ 6,3 cm). La mise au point se fait sur l'œil le plus proche (à droite de l'image,
+// ≈ 3 cm plus près que l'autre) : son iris est à 0,582 m au-dessus du bas du piédouche, et 2,3 cm
+// devant le point à 30 % de la profondeur (mesuré au clic : 0,9768 m pour un buste calé à 1 m). Le
+// buste recule d'autant pour que cet œil soit en z = 0 (clic sur l'iris : 0,999 à 1 m). Le support
+// se pose sous le piédouche, dont l'empreinte (19,7 × 17 cm) est centrée en RHETEUR_FOOT.
+const RHETEUR_HEIGHT = 0.7;
+const RHETEUR_EYE_HEIGHT = 0.582;
+const RHETEUR_EYE_AHEAD = 0.023;
+const RHETEUR_FOOT = { x: -0.005, z: -0.043 };
+
+function Rheteur() {
+  const { scene } = useSubjectGLTF(`${A}rheteur/rheteur.glb`);
+  const { object } = useMemo(() => normalize(scene, RHETEUR_HEIGHT, 0.3), [scene]);
+  const top = EYE - RHETEUR_EYE_HEIGHT;
+  return (
+    <group position={[0, 0, -RHETEUR_EYE_AHEAD]}>
+      <group position={[RHETEUR_FOOT.x, 0, RHETEUR_FOOT.z]}>
+        <Pedestal top={top} radius={0.11} />
+      </group>
+      <primitive object={object} position={[0, top, 0]} />
+    </group>
+  );
+}
+
 const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   buste: Buste,
   tete: Tete,
@@ -259,6 +288,7 @@ const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   washington: Washington,
   houdon: Houdon,
   portrait: Portrait,
+  rheteur: Rheteur,
 };
 
 const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];

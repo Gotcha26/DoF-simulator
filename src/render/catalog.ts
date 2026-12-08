@@ -13,6 +13,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'washington', labelKey: 'subject.washington', minDist: 0.5 },
   { id: 'houdon', labelKey: 'subject.houdon', minDist: 0.4 },
   { id: 'portrait', labelKey: 'subject.portrait', minDist: 0.4 },
+  { id: 'rheteur', labelKey: 'subject.rheteur', minDist: 0.5 },
 ];
 
 // Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
@@ -56,8 +57,8 @@ export const DECORS: Record<DecorId, Decor> = {
   },
 };
 
-// Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0) et le portrait de Jon Tojek
-// (CC BY 4.0) exigent une attribution
+// Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek
+// (CC BY 4.0) et le buste de rhéteur de Geoffrey Marchal (CC BY-NC-SA 4.0) exigent une attribution
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
 // nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
 export const CREDITS: {
@@ -109,6 +110,15 @@ export const CREDITS: {
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     url: 'https://skfb.ly/owxt7',
+  },
+  {
+    name: 'Bust of a rhetorician',
+    author: 'Geoffrey Marchal',
+    // CC BY-NC-SA 4.0 : modification signalée, et la version modifiée reste sous la même licence
+    authorNoteKey: 'credits.rheteurModified',
+    licence: 'CC BY-NC-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    url: 'https://skfb.ly/6rxZ8',
   },
   {
     name: 'Street Lamp 01',

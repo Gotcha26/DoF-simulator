@@ -6,6 +6,7 @@
    fichier est repris entre-temps (double montage du mode strict de React,
    retour rapide sur le même sujet).
    ===================================================================== */
+import { useEffect } from 'react';
 import type * as THREE from 'three';
 
 /** Délai avant libération d'un fichier que plus aucun canevas n'utilise, en millisecondes. */
@@ -49,6 +50,17 @@ export function retain(key: string, release: () => void): () => void {
       held.release();
     }, RELEASE_DELAY_MS);
   };
+}
+
+/**
+ * Libère les ressources du fichier `key` quand plus aucun canevas ne l'utilise :
+ * A et B partagent le cache des chargeurs, donc les mêmes objets three.js. La fonction retenue est
+ * celle fournie avec `key` : quand un composant change de fichier sans être démonté (décor), l'ancien
+ * est libéré avec sa propre fonction, pas avec celle du nouveau. Pour une même clé, les ressources
+ * viennent du même cache : la fonction du premier rendu suffit.
+ */
+export function useReleaseOnLeave(key: string, release: () => void): void {
+  useEffect(() => retain(key, release), [key]);
 }
 
 /** Libère des textures sur la carte graphique, et leur image décodée quand elle peut l'être (ImageBitmap). */

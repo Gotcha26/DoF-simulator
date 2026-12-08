@@ -3,7 +3,7 @@
    sans changement de rendu : décor HDR, allée de lampadaires, guirlandes,
    sujets sur leur socle, caméra.
    ===================================================================== */
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, type JSX } from 'react';
 import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS, type Decor } from './catalog';
 import { SUBJECT_Z, cameraZ } from './rig';
-import { disposeObject3D, disposeTextures, retain } from './release';
+import { disposeObject3D, disposeTextures, useReleaseOnLeave } from './release';
 
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
@@ -53,16 +53,6 @@ function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
       </mesh>
     </group>
   );
-}
-
-/**
- * Libère les ressources du fichier `key` quand plus aucun canevas ne l'utilise (voir release.ts) :
- * A et B partagent le cache des chargeurs, donc les mêmes objets three.js.
- */
-function useReleaseOnLeave(key: string, release: () => void) {
-  const ref = useRef(release);
-  ref.current = release;
-  useEffect(() => retain(key, () => ref.current()), [key]);
 }
 
 /**

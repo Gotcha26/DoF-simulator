@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
 import * as THREE from 'three';
-import { RELEASE_DELAY_MS, disposeObject3D, retain } from './release';
+import { RELEASE_DELAY_MS, disposeObject3D, retain, useReleaseOnLeave } from './release';
 
 describe('libération des ressources quittées', () => {
   beforeEach(() => {
@@ -62,6 +63,30 @@ describe('libération des ressources quittées', () => {
     a();
     vi.advanceTimersByTime(RELEASE_DELAY_MS);
     expect(r).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('crochet useReleaseOnLeave', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('changer de fichier sans démonter (décor) libère l’ancien avec sa propre fonction', () => {
+    const libererPlace = vi.fn();
+    const libererJour = vi.fn();
+    const { rerender, unmount } = renderHook(({ k, r }) => useReleaseOnLeave(k, r), {
+      initialProps: { k: 'place.hdr', r: libererPlace },
+    });
+    rerender({ k: 'jour.hdr', r: libererJour });
+    vi.advanceTimersByTime(RELEASE_DELAY_MS);
+    expect(libererPlace).toHaveBeenCalledTimes(1);
+    expect(libererJour).not.toHaveBeenCalled();
+    unmount();
+    vi.advanceTimersByTime(RELEASE_DELAY_MS);
+    expect(libererJour).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulateur photo — Pré tyrolien</title>
+  <link rel="stylesheet" href="simulateur.css">
+</head>
+<body>
+  <header class="page-head">
+    <h1>Simulateur photo <span>· un pré au Tyrol</span></h1>
+    <p>Réglez la focale, l'ouverture, la vitesse, la sensibilité, la correction d'exposition et la balance des blancs, puis déclenchez.
+      <kbd>Espace</kbd> déclenche · glisser dans le viseur recadre · un clic dans le viseur fait la mise au point.</p>
+  </header>
+
+  <main class="layout">
+    <section class="camera" aria-label="Appareil photo">
+      <div class="body">
+        <div class="evf" id="evf">
+          <canvas id="view" width="960" height="640" aria-label="Viseur électronique"></canvas>
+          <div class="evf-grid" aria-hidden="true"></div>
+          <div class="af" id="af" aria-hidden="true"></div>
+          <div class="evf-top">
+            <span class="badge" id="evMode">A</span>
+            <span id="evAf">AF-S</span>
+            <span id="evFocal">50 mm</span>
+            <span id="evDist">MAP 5,0 m</span>
+            <span class="badge" id="evNd" style="display:none"></span>
+            <span class="grow"></span>
+            <span id="evStab" title="Prise en main"></span>
+            <span class="batt" aria-hidden="true"><i></i></span>
+            <span id="evShots">[ 999 ]</span>
+          </div>
+          <canvas id="hist" width="128" height="56" aria-hidden="true"></canvas>
+          <div class="evf-bar">
+            <span id="evShutter" class="v">1/250</span>
+            <span id="evAperture" class="v">F5,6</span>
+            <div class="meter" id="meter"></div>
+            <span id="evIso" class="v">ISO 100</span>
+            <span id="evWb" class="wb"></span>
+          </div>
+          <div class="blackout" id="blackout"><span id="blackoutTxt"></span></div>
+        </div>
+
+        <div class="deck">
+          <div class="modes" id="modes" role="radiogroup" aria-label="Mode d'exposition">
+            <button data-mode="P" title="Programme : l'appareil choisit ouverture et vitesse">P</button>
+            <button data-mode="A" title="Priorité ouverture : vous choisissez l'ouverture, l'appareil la vitesse">A</button>
+            <button data-mode="S" title="Priorité vitesse : vous choisissez la vitesse, l'appareil l'ouverture">S</button>
+            <button data-mode="M" title="Manuel : vous choisissez tout, la cellule indique l'écart">M</button>
+          </div>
+          <button class="shutter" id="shutter" title="Déclencher (Espace)"><span>Déclencher</span></button>
+        </div>
+
+        <div class="dials" id="dials"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Vue aérienne de la scène</h2>
+        <canvas id="aerial" width="520" height="340"></canvas>
+        <p class="legend">
+          <i class="sw cone"></i> champ couvert par l'objectif
+          <i class="sw dof"></i> zone de netteté
+          <i class="sw focus"></i> plan de mise au point
+          <br><small>Distances en échelle logarithmique : 1 m, 10 m, 100 m, 1 km, 10 km.</small>
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Scène</h2>
+        <div class="row"><span class="row-l">Lumière</span><div class="seg" id="lights"></div></div>
+        <div class="row"><span class="row-l">Heure</span><input type="range" id="hour" min="4.5" max="22.5" step="0.0833" aria-label="Heure de la journée"><span class="row-v" id="hourVal"></span></div>
+        <div class="row"><span class="row-l">Nuages</span><input type="range" id="cover" min="0" max="100" step="1" aria-label="Couverture nuageuse"><span class="row-v" id="coverVal"></span></div>
+        <p class="sunline" id="sunLine"></p>
+        <div class="row"><span class="row-l">Viser</span><div class="seg" id="aims"></div></div>
+        <div class="row"><span class="row-l">Tenue</span><div class="seg" id="supports"></div></div>
+      </section>
+
+      <section class="panel">
+        <h2>Ce que la photo va montrer</h2>
+        <ul class="analysis" id="analysis"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <section class="table" aria-label="Planche des tirages">
+    <h2>Planche des tirages <small>— cliquer sur un tirage pour le revoir</small></h2>
+    <div class="prints" id="prints"><p class="empty">Aucune photo pour l'instant. Déclenchez !</p></div>
+  </section>
+
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-inner">
+      <figure class="polaroid big" id="bigPrint">
+        <div class="photo" id="bigPhoto">
+          <img id="bigImg" alt="Photo simulée" draggable="false">
+          <div class="zoombar">
+            <button type="button" data-z="out" title="Dézoomer">−</button>
+            <span id="zoomLbl">Ajusté</span>
+            <button type="button" data-z="in" title="Zoomer">+</button>
+            <button type="button" data-z="1" title="Taille réelle : 1 pixel de la photo = 1 pixel de l'écran">1:1</button>
+            <button type="button" data-z="fit" title="Ajuster à la fenêtre">⤢</button>
+          </div>
+        </div>
+        <figcaption id="bigCap"></figcaption>
+      </figure>
+      <div class="notes">
+        <h3>Lecture de la photo</h3>
+        <p class="zoomhint">🔍 Molette ou double-clic sur la photo pour zoomer, glisser pour se déplacer : flou et grain se jugent à 100 % et au-delà.</p>
+        <ul class="analysis" id="bigNotes"></ul>
+        <div class="notes-actions">
+          <button id="closeModal" class="btn">Ranger sur la planche</button>
+          <a id="dlPhoto" class="btn ghost" download="photo-simulee.jpg">Télécharger</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/scene.js"></script>
+  <script src="js/light.js"></script>
+  <script src="js/optics.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script>new ResizeObserver(function(){parent.postMessage({apg:"height",value:document.documentElement.scrollHeight},"*")}).observe(document.documentElement);</script>
+</body>
+</html>

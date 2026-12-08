@@ -9,7 +9,7 @@ import { useApgHeight } from './useApgHeight';
 import { useHashTab } from './useHashTab';
 import { useTheme } from './useTheme';
 
-const TABS: Tab[] = ['nettete', 'vitesse'];
+const TABS: Tab[] = ['programme', 'nettete', 'vitesse'];
 
 beforeEach(() => {
   window.history.replaceState(null, '', '#');
@@ -40,19 +40,25 @@ test("useHashTab : un tableau d'onglets recréé à chaque rendu ne réinscrit p
 test('hash inconnu ou vide : premier onglet, hash corrigé par replaceState', () => {
   window.history.replaceState(null, '', '#inconnu');
   const { result, unmount } = renderHook(() => useHashTab(TABS));
-  expect(result.current[0]).toBe('nettete');
-  expect(window.location.hash).toBe('#nettete');
+  expect(result.current[0]).toBe('programme');
+  expect(window.location.hash).toBe('#programme');
   unmount();
 
   window.history.replaceState(null, '', window.location.pathname);
   const vide = renderHook(() => useHashTab(TABS));
-  expect(vide.result.current[0]).toBe('nettete');
-  expect(window.location.hash).toBe('#nettete');
+  expect(vide.result.current[0]).toBe('programme');
+  expect(window.location.hash).toBe('#programme');
+});
+
+test('lien ancien #nettete : ouvre toujours Netteté', () => {
+  window.history.replaceState(null, '', '#nettete');
+  const { result } = renderHook(() => useHashTab(TABS));
+  expect(result.current[0]).toBe('nettete');
 });
 
 test("hashchange change d'onglet", () => {
   const { result } = renderHook(() => useHashTab(TABS));
-  expect(result.current[0]).toBe('nettete');
+  expect(result.current[0]).toBe('programme');
   act(() => {
     window.history.replaceState(null, '', '#vitesse');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -129,7 +135,7 @@ test('thème : un choix mémorisé l’emporte sur les changements du système',
 test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itinérant', async () => {
   const user = userEvent.setup();
   function Banc() {
-    const [actif, setActif] = useState<Tab>('nettete');
+    const [actif, setActif] = useState<Tab>('programme');
     return <Header tabs={TABS} active={actif} onTab={setActif} theme="light" onToggleTheme={() => {}} />;
   }
   render(
@@ -137,25 +143,26 @@ test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itiné
       <Banc />
     </I18nProvider>,
   );
-  const [nettete, vitesse] = screen.getAllByRole('tab');
-  expect(nettete).toHaveAttribute('tabindex', '0');
-  expect(vitesse).toHaveAttribute('tabindex', '-1');
-  nettete.focus();
-  await user.keyboard('{ArrowRight}');
-  expect(vitesse).toHaveAttribute('aria-selected', 'true');
-  expect(vitesse).toHaveFocus();
-  expect(vitesse).toHaveAttribute('tabindex', '0');
+  const [programme, nettete, vitesse] = screen.getAllByRole('tab');
+  expect(programme).toHaveAttribute('tabindex', '0');
   expect(nettete).toHaveAttribute('tabindex', '-1');
-  await user.keyboard('{ArrowRight}'); // boucle
+  programme.focus();
+  await user.keyboard('{ArrowRight}');
   expect(nettete).toHaveAttribute('aria-selected', 'true');
   expect(nettete).toHaveFocus();
-  await user.keyboard('{ArrowLeft}');
-  expect(vitesse).toHaveFocus();
-  await user.keyboard('{Home}');
-  expect(nettete).toHaveAttribute('aria-selected', 'true');
+  expect(nettete).toHaveAttribute('tabindex', '0');
+  expect(programme).toHaveAttribute('tabindex', '-1');
   await user.keyboard('{End}');
   expect(vitesse).toHaveAttribute('aria-selected', 'true');
   expect(vitesse).toHaveFocus();
+  await user.keyboard('{ArrowRight}'); // boucle
+  expect(programme).toHaveAttribute('aria-selected', 'true');
+  expect(programme).toHaveFocus();
+  await user.keyboard('{ArrowLeft}'); // boucle
+  expect(vitesse).toHaveFocus();
+  await user.keyboard('{Home}');
+  expect(programme).toHaveAttribute('aria-selected', 'true');
+  expect(programme).toHaveFocus();
 });
 
 test('sélecteur de langue présent avec deux options', async () => {
@@ -168,7 +175,7 @@ test('sélecteur de langue présent avec deux options', async () => {
   const select = screen.getByLabelText('Langue');
   expect(select.tagName).toBe('SELECT');
   expect(within(select).getAllByRole('option')).toHaveLength(2);
-  expect(screen.getAllByRole('tab')).toHaveLength(2);
+  expect(screen.getAllByRole('tab')).toHaveLength(3);
   // l'en-tête reste fonctionnel : les unités se basculent
   await user.click(screen.getByRole('button', { name: 'Impérial' }));
   expect(screen.getByRole('button', { name: 'Impérial' })).toHaveAttribute('aria-pressed', 'true');

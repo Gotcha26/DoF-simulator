@@ -2,6 +2,7 @@
 export const strings = {
   // Coque : onglets, unités, thème, crédits
   'tab.list': 'Sections du simulateur',
+  'tab.programme': 'Programme',
   'tab.nettete': 'Netteté',
   'tab.vitesse': 'Vitesse',
   'units.group': 'Unités',
@@ -17,7 +18,8 @@ export const strings = {
   'credits.rheteurModified': 'textures réduites de 8192 à 4096 px et réorganisées, version modifiée diffusée sous la même licence',
   'credits.gearBase': "Base de boîtiers et d'objectifs",
 
-  'app.title': 'Simulateur : netteté et vitesse',
+  'app.title': 'Simulateurs photo',
+  'programme.frame': 'Simulateur Programme',
 
   // Capteurs : `label` = libellé de liste, `phrase` = désignation avec article pour les phrases de lecture
   'sensor.phone.label': 'Smartphone (capteur 1/1,7″)',

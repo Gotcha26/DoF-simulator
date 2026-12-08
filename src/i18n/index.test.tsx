@@ -18,7 +18,7 @@ describe('I18nProvider', () => {
 
   test("t('app.title') rend la chaîne française", () => {
     const { result } = renderHook(() => useI18n(), { wrapper });
-    expect(result.current.t('app.title')).toBe(`Simulateur${NBSP}: netteté et vitesse`);
+    expect(result.current.t('app.title')).toBe('Simulateurs photo');
     expect(result.current.locale.id).toBe('fr');
     expect(result.current.units).toBe('metric');
   });

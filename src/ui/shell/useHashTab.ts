@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-// Onglet actif porté par le hash (`#nettete`, `#vitesse`), comme le contrat iframe APG
+// Onglet actif porté par le hash (`#programme`, `#nettete`, `#vitesse`), comme le contrat iframe APG
 export function useHashTab(tabs: string[]): [string, (t: string) => void] {
   // Clé stable : un tableau recréé à chaque rendu (non mémoïsé) ne réinscrit pas l'écouteur
   const tabsKey = tabs.join('|');

@@ -4,6 +4,7 @@ import type { StringKey } from '../types';
 export const strings: Record<StringKey, string> = {
   // Shell: tabs, units, theme, credits
   'tab.list': 'Simulator sections',
+  'tab.programme': 'Program (French)',
   'tab.nettete': 'Sharpness',
   'tab.vitesse': 'Speed',
   'units.group': 'Units',
@@ -19,7 +20,8 @@ export const strings: Record<StringKey, string> = {
   'credits.rheteurModified': 'textures reduced from 8192 to 4096 px and repacked, modified version shared under the same licence',
   'credits.gearBase': 'Camera and lens database',
 
-  'app.title': 'Simulator: sharpness and speed',
+  'app.title': 'Photo simulators',
+  'programme.frame': 'Program simulator',
 
   // Sensors: `label` = list label, `phrase` = designation with article for reading sentences
   'sensor.phone.label': 'Smartphone (1/1.7″ sensor)',

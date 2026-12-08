@@ -4,9 +4,10 @@ import { useI18n } from '../../i18n';
 import type { Theme } from './useTheme';
 
 /** Onglets du simulateur : leurs identifiants forment le hash de l'URL (contrat iframe APG). */
-export type Tab = 'nettete' | 'vitesse';
+export type Tab = 'programme' | 'nettete' | 'vitesse';
 
 const TAB_LABEL: Record<Tab, StringKey> = {
+  programme: 'tab.programme',
   nettete: 'tab.nettete',
   vitesse: 'tab.vitesse',
 };

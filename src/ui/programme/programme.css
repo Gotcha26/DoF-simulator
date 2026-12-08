@@ -1,0 +1,6 @@
+/* Onglet Programme : le cadre occupe toute la largeur, sans bordure ; sa hauteur vient du simulateur. */
+.programme-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}

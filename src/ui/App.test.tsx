@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { strings } from '../i18n/fr/strings';
 import { App } from './App';
@@ -12,6 +12,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
 });
 
@@ -19,4 +20,14 @@ test('affiche le titre', () => {
   render(<App />);
   // textContent exact : le matcher toHaveTextContent normaliserait l'espace insécable
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(strings['app.title']);
+});
+
+test('sans hash, l’onglet Programme est affiché avec son iframe', () => {
+  window.history.replaceState(null, '', window.location.pathname);
+  render(<App />);
+  expect(screen.getByRole('tab', { name: strings['tab.programme'] })).toHaveAttribute('aria-selected', 'true');
+  const panneau = document.getElementById('panel-programme')!;
+  expect(panneau).not.toHaveAttribute('hidden');
+  expect(within(panneau).getByTitle(strings['programme.frame'])).toBeInTheDocument();
+  expect(document.getElementById('panel-nettete')).toHaveAttribute('hidden');
 });

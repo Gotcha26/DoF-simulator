@@ -146,7 +146,7 @@ npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
 Les ressources 3D (modèles, textures, panoramas et licences de leurs auteurs,
-≈ 123 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
+≈ 129 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
 seule source de vérité : un clone suffit. Git ne touche pas à leurs octets
 (`.gitattributes`). Les commandes ci-dessous ne servent qu’à les reconstruire
 ou à les mettre à jour, avant de committer le résultat.
@@ -216,7 +216,8 @@ Les simulateurs sont publiés sur GitHub Pages :
 À chaque poussée sur `main`, l’action « Publication »
 (`.github/workflows/deploy.yml`) contrôle les types, lance les tests,
 construit l’application et la publie ; un échec bloque la publication. Elle
-peut aussi être relancée à la main depuis l’onglet Actions du dépôt.
+peut aussi être relancée à la main, sur la branche `main`, depuis l’onglet
+Actions du dépôt.
 
 Les fiches du club y renvoient par un simple lien, ouvert dans un nouvel
 onglet, vers l’onglet voulu :
@@ -227,7 +228,8 @@ onglet, vers l’onglet voulu :
 
 Le site demande une connexion (pas d’usage hors ligne). GitHub Pages fixe une
 limite indicative de 100 Go de trafic par mois : une visite de l’onglet
-Netteté charge environ 30 à 40 Mo (un sujet et un décor).
+Netteté charge environ 25 à 55 Mo selon le sujet et le décor, davantage si
+l’on en essaie plusieurs.
 
 ## Intégration dans une page (iframe)
 
@@ -295,8 +297,9 @@ démarche).
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
 - Les ressources 3D (modèles et panoramas), versionnées dans le dépôt, pèsent
-  environ 123 Mo : chaque visiteur ne télécharge que le sujet et le décor
-  affichés (≈ 30 à 40 Mo pour l’onglet Netteté).
+  environ 129 Mo : chaque visiteur ne télécharge que les sujets et les
+  décors affichés (≈ 25 à 55 Mo pour un sujet et un décor de l’onglet
+  Netteté).
 
 ## Structure du projet
 

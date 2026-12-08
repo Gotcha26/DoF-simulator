@@ -8,10 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Lecture seule par défaut : seule l'étape de publication reçoit les droits sur Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Une seule publication à la fois ; celle en cours va à son terme
 concurrency:
@@ -39,6 +38,9 @@ jobs:
   publier:
     needs: construire
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publication.outputs.page_url }}

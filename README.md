@@ -142,12 +142,20 @@ Prérequis : Node.js récent (développé avec Node 24 et npm 11).
 
 ```sh
 npm install
-npm run assets   # télécharge les modèles 3D et les panoramas (≈ 89 Mo) dans public/assets/
 npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
-`npm run assets` ne retélécharge pas les fichiers déjà présents. Le dossier
-`public/assets/` n’est pas versionné.
+Les ressources 3D (modèles, textures, panoramas et licences de leurs auteurs,
+≈ 123 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
+seule source de vérité : un clone suffit. Git ne touche pas à leurs octets
+(`.gitattributes`). Les commandes ci-dessous ne servent qu’à les reconstruire
+ou à les mettre à jour, avant de committer le résultat.
+
+### Mettre à jour les ressources 3D
+
+`npm run assets` télécharge les modèles et panoramas publics (Poly Haven,
+three.js, Smithsonian, ≈ 89 Mo) dans `public/assets/` ; il ne retélécharge pas
+les fichiers déjà présents.
 
 Le sujet « Portrait scanné » se prépare à part, son modèle ne pouvant être
 téléchargé que depuis un compte Sketchfab :
@@ -188,7 +196,7 @@ regroupées dans une seule texture WebP sans perte. Il écrit
 côté. Ce fichier modifié reste sous licence CC BY-NC-SA 4.0 (voir
 « Crédits et licences »).
 
-Autres commandes :
+### Autres commandes
 
 ```sh
 npm test            # tests (Vitest + jsdom)
@@ -265,9 +273,9 @@ démarche).
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Les ressources 3D (modèles et panoramas) pèsent environ 129 Mo au total
-  (89 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé,
-  25 Mo pour le buste de rhéteur préparé).
+- Les ressources 3D (modèles et panoramas), versionnées dans le dépôt, pèsent
+  environ 123 Mo : chaque visiteur ne télécharge que le sujet et le décor
+  affichés (≈ 30 à 40 Mo pour l’onglet Netteté).
 
 ## Structure du projet
 

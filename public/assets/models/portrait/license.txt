@@ -1,0 +1,11 @@
+Model Information:
+* title:	Photogrammetry Headscan - Jon Tojek - 2022
+* source:	https://sketchfab.com/3d-models/photogrammetry-headscan-jon-tojek-2022-90fead28cf694f85800a351ed26f4b03
+* author:	tojek_vfx (https://sketchfab.com/tojek_vfx)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Photogrammetry Headscan - Jon Tojek - 2022" (https://sketchfab.com/3d-models/photogrammetry-headscan-jon-tojek-2022-90fead28cf694f85800a351ed26f4b03) by tojek_vfx (https://sketchfab.com/tojek_vfx) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

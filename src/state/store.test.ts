@@ -148,6 +148,30 @@ describe('store : exposition et viseur', () => {
     expect(s.expo.iso).toBe('auto');
   });
 
+  test('correction de B : « alignée sur A » par défaut', () => {
+    expect(initialState.expo.compB).toBe('align');
+  });
+
+  test('correction de B numérique : bornée à ±5 IL et ramenée au tiers d’IL le plus proche', () => {
+    const comp = (v: number) => reducer(initialState, { type: 'expo', patch: { compB: v } }).expo.compB;
+    expect(comp(7)).toBe(5);
+    expect(comp(-9)).toBe(-5);
+    expect(comp(-0.4)).toBeCloseTo(-1 / 3, 12);
+    expect(comp(2 / 3)).toBeCloseTo(2 / 3, 12);
+    expect(comp(Number.NaN)).toBe(0);
+    expect(reducer(initialState, { type: 'expo', patch: { compB: 'align' } }).expo.compB).toBe('align');
+  });
+
+  test('Exposer correctement remet la correction de B sur « alignée sur A »', () => {
+    const manuel = reducer(initialState, { type: 'expo', patch: { compB: 0 } });
+    expect(reducer(manuel, { type: 'exposeCorrectly' }).expo.compB).toBe('align');
+  });
+
+  test('intervertir A et B garde la correction de B', () => {
+    const manuel = reducer(initialState, { type: 'expo', patch: { compB: -1 } });
+    expect(reducer(manuel, { type: 'swap' }).expo.compB).toBe(-1);
+  });
+
   test('scene avec décor remet sceneEv et kelvin à null', () => {
     const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
     expect(s1.expo.sceneEv).toBe(7);

@@ -4,7 +4,7 @@
 import { clampToGear, resolveSel, type ColState } from '../core/gear';
 import { derive, type Mode, type NetteteInput } from '../core/nettete';
 import { QUICK_PRESETS } from '../core/quick-presets';
-import { DEFAULT_SETTINGS, EV_RANGE, KELVIN_RANGE, type ExposureSettings } from '../core/exposure-model';
+import { COMP_RANGE, DEFAULT_SETTINGS, EV_RANGE, KELVIN_RANGE, type ExposureSettings } from '../core/exposure-model';
 import { VIDEO_SYSTEMS } from '../core/exposure';
 
 export type SubjectId = 'buste' | 'tete' | 'echiquier' | 'washington' | 'houdon' | 'portrait' | 'rheteur';
@@ -63,6 +63,8 @@ function clampExpo(e: ExposureSettings): ExposureSettings {
     kelvin: e.kelvin === null ? null : clampRange(e.kelvin, KELVIN_RANGE),
     wbK: clampRange(e.wbK, KELVIN_RANGE),
     fps: fpsList.includes(e.fps) ? e.fps : fpsList[0],
+    // correction de B : 'align', ou un nombre d'IL au tiers, borné (NaN → 0)
+    compB: e.compB === 'align' ? 'align' : Number.isNaN(e.compB) ? 0 : Math.round(clampRange(e.compB, COMP_RANGE) * 3) / 3,
   };
 }
 
@@ -111,7 +113,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'expo':
       return { ...state, expo: clampExpo({ ...state.expo, ...action.patch }) };
     case 'exposeCorrectly':
-      return { ...state, expo: { ...state.expo, shutter: 'auto', iso: 'auto' } };
+      return { ...state, expo: { ...state.expo, shutter: 'auto', iso: 'auto', compB: 'align' } };
     case 'viewfinder':
       return { ...state, viewfinder: action.value };
     case 'zone':

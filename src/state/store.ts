@@ -87,7 +87,8 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'mode':
       return { ...state, mode: action.value };
     case 'swap':
-      return { ...state, a: state.b, b: state.a };
+      // la correction de B visait l'ancien B : elle repart alignée sur A
+      return { ...state, a: state.b, b: state.a, expo: { ...state.expo, compB: 'align' } };
     case 'col':
       return { ...state, [action.col]: clampToGear({ ...state[action.col], ...action.patch }) };
     case 'hyperfocal': {

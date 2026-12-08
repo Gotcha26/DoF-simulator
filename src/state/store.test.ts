@@ -167,9 +167,12 @@ describe('store : exposition et viseur', () => {
     expect(reducer(manuel, { type: 'exposeCorrectly' }).expo.compB).toBe('align');
   });
 
-  test('intervertir A et B garde la correction de B', () => {
+  test('intervertir A et B remet la correction de B sur « alignée sur A »', () => {
+    // une correction manuelle visait l'ancien B ; appliquée à l'ancien A, elle fausserait son exposition
     const manuel = reducer(initialState, { type: 'expo', patch: { compB: -1 } });
-    expect(reducer(manuel, { type: 'swap' }).expo.compB).toBe(-1);
+    const s = reducer(manuel, { type: 'swap' });
+    expect(s.expo.compB).toBe('align');
+    expect(s.a).toBe(manuel.b);
   });
 
   test('scene avec décor remet sceneEv et kelvin à null', () => {

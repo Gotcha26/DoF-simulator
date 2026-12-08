@@ -208,6 +208,27 @@ npx vite preview    # sert dist/ en local
 La version construite utilise des chemins relatifs (`base: './'`) : le dossier
 `dist/` peut être servi depuis n’importe quel sous-dossier.
 
+## Publication
+
+Les simulateurs sont publiés sur GitHub Pages :
+**https://gotcha26.github.io/DoF-simulator/**
+
+À chaque poussée sur `main`, l’action « Publication »
+(`.github/workflows/deploy.yml`) contrôle les types, lance les tests,
+construit l’application et la publie ; un échec bloque la publication. Elle
+peut aussi être relancée à la main depuis l’onglet Actions du dépôt.
+
+Les fiches du club y renvoient par un simple lien, ouvert dans un nouvel
+onglet, vers l’onglet voulu :
+
+- Programme : https://gotcha26.github.io/DoF-simulator/#programme
+- Netteté : https://gotcha26.github.io/DoF-simulator/#nettete
+- Vitesse : https://gotcha26.github.io/DoF-simulator/#vitesse
+
+Le site demande une connexion (pas d’usage hors ligne). GitHub Pages fixe une
+limite indicative de 100 Go de trafic par mois : une visite de l’onglet
+Netteté charge environ 30 à 40 Mo (un sujet et un décor).
+
 ## Intégration dans une page (iframe)
 
 L’onglet affiché est porté par le hash de l’URL : `#programme`, `#nettete`

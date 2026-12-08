@@ -56,16 +56,19 @@ export function Cards({
           <dt>{t('nettete.card.exposure')}</dt>
           <dd>{s.exposureDelta(exposure.delta)}</dd>
         </div>
-        {/* correction de B (A n'en a jamais) : sa valeur et l'ISO, voire la vitesse, qui l'appliquent */}
-        {Math.abs(exposure.correction) >= 0.05 && (
+        {/* correction de B, toujours affichée (A n'en a jamais) : sa valeur et l'ISO, voire la vitesse,
+            qui l'appliquent ; « 0 IL » quand rien n'est corrigé */}
+        {id === 'b' && (
           <div className="nt-card">
             <dt>{t('nettete.card.compB')}</dt>
             <dd>
-              {s.correctionValue(
-                exposure.correction,
-                exposure.iso,
-                refShutter !== undefined && Math.abs(exposure.shutter / refShutter - 1) > 1e-6 ? exposure.shutter : null,
-              )}
+              {Math.abs(exposure.correction) < 0.05
+                ? s.exposureStops(0)
+                : s.correctionValue(
+                    exposure.correction,
+                    exposure.iso,
+                    refShutter !== undefined && Math.abs(exposure.shutter / refShutter - 1) > 1e-6 ? exposure.shutter : null,
+                  )}
             </dd>
           </div>
         )}

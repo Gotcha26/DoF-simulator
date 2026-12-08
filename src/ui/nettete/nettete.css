@@ -173,6 +173,14 @@
 .nt-vf-af.is-sharp { border-color: var(--vf-sharp); }
 .nt-vf-af.is-unsharp { border-color: var(--vf-unsharp); }
 .nt-vf-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.5rem; font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; color: var(--overlay-fg); background: var(--overlay-bg); }
+/* Indicateur d'exposition à barres (repris du viseur de jherr) : traits blancs, curseur jaune, rouge hors échelle */
+.nt-vf-bar { align-items: center; }
+.nt-vf-meter { flex: none; width: 4.4rem; height: 1rem; overflow: visible; }
+.nt-vf-tick { stroke: #fff; stroke-width: 0.6; }
+.nt-vf-base { stroke: #fff; stroke-width: 0.5; }
+.nt-vf-needle { fill: #ffd34d; }
+.nt-vf-needle.is-out { fill: #ff5a5a; }
+.nt-vf-ev { color: #ffd34d; }
 .nt-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* --- Réglages : A, barre des modes, B, empilés --- */

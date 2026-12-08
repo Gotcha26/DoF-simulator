@@ -65,18 +65,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hyperfocale, écart", () => {
+test("cartes dans l'ordre proche, profondeur, lointaine, hyperfocale, écart ; B a en plus sa correction", () => {
   monter();
-  for (const col of ['a', 'b'] as const) {
-    const intitules = Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
-    expect(intitules).toEqual([
-      t('nettete.card.near'),
-      t('nettete.card.extent'),
-      t('nettete.card.far'),
-      t('nettete.card.hyper'),
-      t('nettete.card.exposure'),
-    ]);
-  }
+  const communes = [
+    t('nettete.card.near'),
+    t('nettete.card.extent'),
+    t('nettete.card.far'),
+    t('nettete.card.hyper'),
+    t('nettete.card.exposure'),
+  ];
+  const intitules = (col: 'a' | 'b') => Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
+  expect(intitules('a')).toEqual(communes);
+  expect(intitules('b')).toEqual([...communes, t('nettete.card.compB')]);
 });
 
 test('mode équivalent : les curseurs de B sont désactivés', async () => {
@@ -347,6 +347,12 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : B aligné sur A par son ISO — ca
   const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
   expect(norm(viseurB.textContent ?? '')).toContain(norm(`ISO${NBSP}1600`));
   expect(norm(viseurA.textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
+  // viseur de B : curseur sur la correction (−2 IL) ; celui d'A au centre
+  expect(within(viseurB).getByRole('img', { name: `Indicateur d’exposition : −2${NBSP}IL` })).toBeInTheDocument();
+  expect(within(viseurA).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
+  // mode par défaut, mêmes réglages qu'A : rien à corriger, la ligne reste affichée
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'cadrage');
+  expect(valeur('b', 'nettete.card.compB')).toBe(`0${NBSP}IL`);
 });
 
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {

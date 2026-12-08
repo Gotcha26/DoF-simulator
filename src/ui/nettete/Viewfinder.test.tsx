@@ -38,14 +38,43 @@ describe('Viewfinder', () => {
     expect(g).toHaveClass('nt-vf');
   });
 
-  it('le bandeau affiche ouverture, vitesse, ISO et écart d’exposition', () => {
+  it('le bandeau affiche ouverture, vitesse, ISO et l’indicateur d’exposition (curseur au centre à 0 IL)', () => {
     const { container } = monte(colonne(2), 2);
     const bar = container.querySelector('.nt-vf-bar')!;
     expect(bar.textContent).toContain('f/1,8');
     expect(bar.textContent).toContain(`50${NBSP}mm`);
     expect(bar.textContent).toContain(`1/125${NBSP}s`);
     expect(bar.textContent).toContain(`ISO${NBSP}100`);
-    expect(bar.textContent).toContain(`0${NBSP}IL`);
+    const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` });
+    expect(indicateur.querySelectorAll('.nt-vf-tick')).toHaveLength(7);
+    expect(indicateur.querySelector('.nt-vf-needle')!.getAttribute('data-ev')).toBe('0');
+    // comme chez jherr : valeur écrite seulement au-delà de 0,15 IL
+    expect(container.querySelector('.nt-vf-ev')).toBeNull();
+  });
+
+  const viseur = (exposure: ColExposure) =>
+    render(
+      <I18nProvider>
+        <Viewfinder id="b" col={colonne(2)} shutter={1 / 125} iso={1600} exposure={exposure} subjectDist={2} fps={null} />
+      </I18nProvider>,
+    );
+
+  it('B corrigé de −2 IL (aligné sur A) : le curseur est sur la correction, valeur écrite', () => {
+    const { container } = viseur({ ...ok, correction: -2, delta: 0, rawDelta: 2 });
+    const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : −2${NBSP}IL` });
+    expect(indicateur.querySelector('.nt-vf-needle')!.getAttribute('data-ev')).toBe('-2');
+    expect(container.querySelector('.nt-vf-ev')!.textContent).toBe(`−2${NBSP}IL`);
+  });
+
+  it('B sans correction : le curseur montre l’écart réel ; au-delà de ±3 IL, il bute et passe en alerte', () => {
+    viseur({ ...ok, delta: 2, rawDelta: 2, verdict: 'over' });
+    expect(screen.getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
+    cleanup();
+    viseur({ ...ok, delta: 4.5, rawDelta: 4.5, verdict: 'over' });
+    const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : +4,5${NBSP}IL` });
+    const curseur = indicateur.querySelector('.nt-vf-needle')!;
+    expect(curseur.getAttribute('data-ev')).toBe('3');
+    expect(curseur).toHaveClass('is-out');
   });
 
   it('repère net quand le sujet est dans la zone nette, flou sinon', () => {

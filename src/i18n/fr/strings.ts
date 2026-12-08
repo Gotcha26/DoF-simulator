@@ -190,6 +190,7 @@ export const strings = {
   'viewfinder.toggle': 'Viseur',
   'zone.toggle': 'Zone nette',
   'viewfinder.label': 'Viseur de {col}',
+  'viewfinder.meter': 'Indicateur d’exposition : {value}',
   'viewfinder.sharp': 'net',
   'viewfinder.unsharp': 'flou',
   'viewfinder.fps': '{fps} i/s',

@@ -192,6 +192,7 @@ export const strings: Record<StringKey, string> = {
   'viewfinder.toggle': 'Viewfinder',
   'zone.toggle': 'Sharp zone',
   'viewfinder.label': 'Viewfinder of {col}',
+  'viewfinder.meter': 'Exposure meter: {value}',
   'viewfinder.sharp': 'sharp',
   'viewfinder.unsharp': 'blurred',
   'viewfinder.fps': '{fps} fps',

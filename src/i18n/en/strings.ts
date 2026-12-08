@@ -164,5 +164,4 @@ export const strings: Record<StringKey, string> = {
   'usecase.sport': 'Sport',
   'unit.il': 'EV',
   'unit.iso': 'ISO',
-  'unit.k': 'K',
 };

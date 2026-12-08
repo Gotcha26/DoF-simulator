@@ -162,5 +162,4 @@ export const strings = {
   'usecase.sport': 'Sport',
   'unit.il': 'IL',
   'unit.iso': 'ISO',
-  'unit.k': 'K',
 } as const;

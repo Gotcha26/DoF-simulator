@@ -17,6 +17,10 @@ describe.each(LOCALES.map((l) => [l.id, l] as const))('langue %s', (_id, locale)
     }
   });
 
+  test('plus de texte du réglage de température de couleur (onglet Netteté épuré)', () => {
+    expect(locale.strings).not.toHaveProperty('unit.k');
+  });
+
   test('chaque capteur a sa désignation (phrase)', () => {
     for (const id of [...Object.keys(SENSORS), 'custom']) {
       expect(locale.strings[`sensor.${id}.phrase` as StringKey], id).toBeTruthy();

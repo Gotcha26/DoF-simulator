@@ -12,8 +12,8 @@ import { NettetePanel } from './NettetePanel';
 // three.js et WebGL sont absents de jsdom : la vue 3D est remplacée
 // Un bouton par scène : il simule le clic dans l'image (distance renvoyée : 9 m depuis l'appareil de la scène)
 vi.mock('../../render/SceneView', () => ({
-  default: (props: { onPickFocus?: (d: number) => void; zone?: unknown }) => (
-    <button data-zone={JSON.stringify(props.zone ?? null)} onClick={() => props.onPickFocus?.(9)}>
+  default: (props: { onPickFocus?: (d: number) => void; zone?: unknown; look?: { exposure: number } }) => (
+    <button data-zone={JSON.stringify(props.zone ?? null)} data-exposure={String(props.look?.exposure)} onClick={() => props.onPickFocus?.(9)}>
       pick-scene
     </button>
   ),
@@ -64,7 +64,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hyperfocale, écart", () => {
+test("cartes dans l'ordre proche, profondeur, lointaine, hyperfocale ; écart avec A pour B seulement", () => {
   monter();
   for (const col of ['a', 'b'] as const) {
     const intitules = Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
@@ -73,7 +73,7 @@ test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hype
       t('nettete.card.extent'),
       t('nettete.card.far'),
       t('nettete.card.hyper'),
-      t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'),
+      ...(col === 'b' ? [t('nettete.card.exposureB')] : []),
     ]);
   }
 });
@@ -309,42 +309,58 @@ test('la phrase de lecture de A est celle de Sentences.read', () => {
   expect(norm(document.querySelector('.nt-compare')!.textContent ?? '')).toContain(norm(s.compare(r.a, r.b, initialState.mode)));
 });
 
-test('carte « Écart d\'exposition » : A et B à 0 IL en même cadrage, mêmes réglages, sans badge', () => {
+const textesExpo = ['expo.under', 'expo.over', 'expo.darkerThanA', 'expo.brighterThanA'] as const;
+
+test('cartes : pas d’écart pour A, B à 0 IL en même cadrage, aucun badge d’exposition', () => {
   monter();
+  expect(within(cartes('a')).queryByText(t('nettete.card.exposure'))).toBeNull();
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
   for (const col of ['a', 'b'] as const) {
-    expect(within(cartes(col)).getByText(t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'))).toBeInTheDocument();
-    expect(valeur(col, col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
-    expect(within(cartes(col)).queryByText(t('expo.over'))).not.toBeInTheDocument();
-    expect(within(cartes(col)).queryByText(t('expo.under'))).not.toBeInTheDocument();
+    for (const k of textesExpo) expect(within(cartes(col)).queryByText(t(k))).toBeNull();
   }
 });
 
-test('carte « Écart d\'exposition » : B (APS-C, mode équivalent, f/1,9 réel) aligné sur A par défaut, 0 IL', async () => {
+test('carte « Écart avec A » : B (APS-C, mode équivalent) reçoit l’écart d’ouverture réelle', async () => {
   const user = monter();
   await passerEnEquivApsc(user);
-  for (const col of ['a', 'b'] as const) {
-    expect(within(cartes(col)).getByText(t(col === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB'))).toBeInTheDocument();
-  }
-  expect(valeur('a', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
-  expect(within(cartes('b')).queryByText(t('expo.brighterThanA'))).not.toBeInTheDocument();
-  expect(within(cartes('a')).queryByText(t('expo.over'))).not.toBeInTheDocument();
-  expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
+  const r = derive(selectInput(etatEquivApsc));
+  expect(valeur('b', 'nettete.card.exposureB')).toBe(s.exposureDelta(2 * Math.log2(r.a.N / r.b.N)));
+  for (const k of textesExpo) expect(within(cartes('b')).queryByText(t(k))).toBeNull();
 });
 
-test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B à 1/500 s, ISO comme A, écart 0', async () => {
+test('mode équivalent, B Micro 4/3 (f/1,4) : mêmes vitesse et ISO qu’A, B à +2 IL, même luminosité', async () => {
+  vi.mocked(support.webglAvailable).mockReturnValue(true);
+  try {
+    const user = monter();
+    await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
+    // place de nuit, IL 4 : A et B à 1/125 s et ISO 6400 ; B, 2 IL plus ouvert, reçoit 2 IL de plus
+    expect(valeur('b', 'nettete.card.exposureB')).toBe(`+2${NBSP}IL`);
+    await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
+    for (const id of ['A', 'B']) {
+      const texte = norm(screen.getByRole('group', { name: `Viseur de ${id}` }).textContent ?? '');
+      expect(texte).toContain(norm(`1/125${NBSP}s`));
+      expect(texte).toContain(norm(`ISO${NBSP}6400`));
+    }
+    const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
+    const viseurB = screen.getByRole('group', { name: 'Viseur de B' });
+    expect(within(viseurA).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
+    expect(within(viseurB).getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
+    const expositions = (await screen.findAllByText('pick-scene')).map((b) => b.getAttribute('data-exposure'));
+    expect(expositions).toHaveLength(2);
+    expect(expositions[1]).toBe(expositions[0]);
+  } finally {
+    vi.mocked(support.webglAvailable).mockReturnValue(false);
+  }
+});
+
+test('passer du décor « place » à « jour » change l’ISO du viseur de A', async () => {
   const user = monter();
-  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
-  // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, garde l'ISO et passe à 1/500 s
-  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
-  expect(within(cartes('b')).queryByText('Correction')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
-  const viseurB = () => screen.getByRole('group', { name: 'Viseur de B' });
-  const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
-  expect(norm(viseurB().textContent ?? '')).toContain(norm(`1/500${NBSP}s`));
-  expect(norm(viseurB().textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
-  expect(norm(viseurA.textContent ?? '')).toContain(norm(`1/125${NBSP}s`));
-  expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
+  const iso = () => (screen.getByRole('group', { name: 'Viseur de A' }).textContent ?? '').match(/ISO\s*\d+/)?.[0];
+  const nuit = iso();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'jour');
+  expect(iso()).toBeDefined();
+  expect(iso()).not.toBe(nuit);
 });
 
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {

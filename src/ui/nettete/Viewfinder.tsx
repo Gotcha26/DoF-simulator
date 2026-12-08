@@ -42,7 +42,6 @@ export function Viewfinder({
   iso,
   exposure,
   subjectDist,
-  fps,
 }: {
   id: 'a' | 'b';
   col: Column;
@@ -50,7 +49,6 @@ export function Viewfinder({
   iso: number;
   exposure: ColExposure;
   subjectDist: number;
-  fps: number | null; // non null en vidéo
 }): JSX.Element {
   const { t, format, fmt, s } = useI18n();
   const sharp = inSharpZone(col, subjectDist);
@@ -60,9 +58,8 @@ export function Viewfinder({
     fmt.fmtShutter(shutter),
     `${t('unit.iso')}${NBSP}${nearestIso(iso, 50)}`,
   ];
-  // Curseur : A, écart à l'exposition correcte ; B, écart avec A (sa référence)
+  // Curseur : A, écart à l'exposition correcte (≈ 0) ; B, lumière reçue en plus ou en moins qu'A
   const meter = exposure.gap;
-  if (fps !== null) items.push(format('viewfinder.fps', { fps: String(fps) }));
   return (
     <div className="nt-vf" role="group" aria-label={format('viewfinder.label', { col: t(id === 'a' ? 'nettete.colA' : 'nettete.colB') })}>
       <span className="nt-vf-corner nt-vf-tl" aria-hidden="true" />

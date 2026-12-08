@@ -5,7 +5,6 @@ import { cropFactor } from '../core/optics';
 import { SENSORS } from '../core/sensors';
 import { CAMERAS, lensesForCamera } from '../data/gear';
 import { QUICK_PRESETS } from '../core/quick-presets';
-import { DEFAULT_SETTINGS, type ExposureSettings } from '../core/exposure-model';
 import { initialState, reducer, selectInput, type AppState } from './store';
 
 describe('store', () => {
@@ -128,89 +127,18 @@ describe('store', () => {
   });
 });
 
-describe('store : exposition et viseur', () => {
-  test('état initial : expo = réglages par défaut, viseur éteint', () => {
-    expect(initialState.expo).toEqual(DEFAULT_SETTINGS);
+describe('store : viseur, zone nette, interversion', () => {
+  test('état initial sans réglages d’exposition, viseur et zone éteints', () => {
+    expect('expo' in initialState).toBe(false);
     expect(initialState.viewfinder).toBe(false);
     expect(initialState.zone).toBe(false);
   });
 
-  test('expo conserve la vitesse manuelle, l\'ISO reste auto', () => {
-    const s = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500 } });
-    expect(s.expo.shutter).toBe(1 / 500);
-    expect(s.expo.iso).toBe('auto');
-  });
-
-  test('exposeCorrectly remet vitesse et ISO en auto', () => {
-    const manuel = reducer(initialState, { type: 'expo', patch: { shutter: 1 / 500, iso: 800 } });
-    const s = reducer(manuel, { type: 'exposeCorrectly' });
-    expect(s.expo.shutter).toBe('auto');
-    expect(s.expo.iso).toBe('auto');
-  });
-
-  test('B en priorité à l’ouverture par défaut : vitesse « auto », ISO « comme A »', () => {
-    expect(initialState.expo.shutterB).toBe('auto');
-    expect(initialState.expo.isoB).toBe('asA');
-  });
-
-  test('vitesse et ISO de B bornés ; une valeur non finie revient au réglage par défaut', () => {
-    const expo = (patch: Partial<ExposureSettings>) => reducer(initialState, { type: 'expo', patch }).expo;
-    expect(expo({ shutterB: 1e-6 }).shutterB).toBe(1 / 8000);
-    expect(expo({ shutterB: 100 }).shutterB).toBe(30);
-    expect(expo({ shutterB: 1 / 250 }).shutterB).toBe(1 / 250);
-    expect(expo({ shutterB: Number.NaN }).shutterB).toBe('auto');
-    expect(expo({ isoB: 10 }).isoB).toBe(50);
-    expect(expo({ isoB: 1e6 }).isoB).toBe(51200);
-    expect(expo({ isoB: 1600 }).isoB).toBe(1600);
-    expect(expo({ isoB: Number.NaN }).isoB).toBe('asA');
-  });
-
-  test('Exposer correctement et intervertir A et B remettent B en « auto » / « comme A »', () => {
-    const manuel = reducer(initialState, { type: 'expo', patch: { shutterB: 1 / 125, isoB: 400 } });
-    for (const action of [{ type: 'exposeCorrectly' }, { type: 'swap' }] as const) {
-      const s = reducer(manuel, action);
-      expect(s.expo.shutterB).toBe('auto');
-      expect(s.expo.isoB).toBe('asA');
-    }
-    expect(reducer(manuel, { type: 'swap' }).a).toBe(manuel.b);
-  });
-
-  test('scene avec décor remet sceneEv et kelvin à null', () => {
-    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
-    expect(s1.expo.sceneEv).toBe(7);
-    expect(s1.expo.kelvin).toBe(4000);
-    const s2 = reducer(s1, { type: 'scene', decor: 'jour' });
-    expect(s2.expo.sceneEv).toBeNull();
-    expect(s2.expo.kelvin).toBeNull();
-  });
-
-  test('scene avec sujet seul ne touche pas à expo', () => {
-    const s1 = reducer(initialState, { type: 'expo', patch: { sceneEv: 7, kelvin: 4000 } });
-    const s2 = reducer(s1, { type: 'scene', subject: 'tete' });
-    expect(s2.expo).toEqual(s1.expo);
-  });
-
-  test('expo borne sceneEv, kelvin et wbK', () => {
-    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: 40 } }).expo.sceneEv).toBe(16);
-    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: -3 } }).expo.sceneEv).toBe(0);
-    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 99999 } }).expo.kelvin).toBe(10000);
-    expect(reducer(initialState, { type: 'expo', patch: { kelvin: 100 } }).expo.kelvin).toBe(2500);
-    expect(reducer(initialState, { type: 'expo', patch: { wbK: 99999 } }).expo.wbK).toBe(10000);
-    expect(reducer(initialState, { type: 'expo', patch: { wbK: 100 } }).expo.wbK).toBe(2500);
-    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: null, kelvin: null } }).expo.sceneEv).toBeNull();
-  });
-
-  test('expo : un nombre non fini est ramené à la borne basse', () => {
-    expect(reducer(initialState, { type: 'expo', patch: { wbK: NaN } }).expo.wbK).toBe(2500);
-    expect(reducer(initialState, { type: 'expo', patch: { sceneEv: NaN } }).expo.sceneEv).toBe(0);
-  });
-
-  test('changer de système ramène fps au premier du nouveau système', () => {
-    const s = reducer(initialState, { type: 'expo', patch: { system: 'NTSC' } });
-    expect(s.expo.fps).toBe(24);
-    const ok = reducer(initialState, { type: 'expo', patch: { system: 'NTSC', fps: 60 } });
-    expect(ok.expo.fps).toBe(60);
-    expect(reducer(initialState, { type: 'expo', patch: { fps: 33 } }).expo.fps).toBe(25);
+  test('swap échange seulement A et B', () => {
+    const s = reducer(initialState, { type: 'swap' });
+    expect(s.a).toBe(initialState.b);
+    expect(s.b).toBe(initialState.a);
+    expect({ ...s, a: initialState.a, b: initialState.b }).toEqual(initialState);
   });
 
   test('zone bascule', () => {

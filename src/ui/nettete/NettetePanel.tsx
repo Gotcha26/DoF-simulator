@@ -66,12 +66,13 @@ export function NettetePanel(): JSX.Element {
   const [state, dispatch] = useReducer(reducer, initialState);
   const r = derive(selectInput(state));
   const ex = deriveExposure({
-    settings: state.expo,
     decorEv: DECORS[state.decor].ev,
     decorKelvin: DECORS[state.decor].kelvin,
     NA: r.a.N,
     NB: r.b.N,
   });
+  // B garde la vitesse et l'ISO d'A, mais son image est rendue à la luminosité d'A : l'œil juge le flou
+  const look = lookParams(ex.a.gap, ex.tint);
   const layout = useLayout();
   const narrow = layout === 'narrow';
   const [shown, setShown] = useState<'a' | 'b'>('a');
@@ -120,7 +121,7 @@ export function NettetePanel(): JSX.Element {
     ...sc,
     params: sceneParams(sc.col.sensor, sc.col.f, sc.col.N, sc.col.dist),
     exposure: ex[sc.id],
-    look: lookParams(ex[sc.id].delta, ex.tint),
+    look,
   }));
   const visible = narrow ? scenes.filter((sc) => sc.id === shown) : scenes;
 
@@ -214,7 +215,6 @@ export function NettetePanel(): JSX.Element {
             iso={sc.exposure.iso}
             exposure={sc.exposure}
             subjectDist={sc.subjectDist}
-            fps={state.expo.mode === 'video' ? state.expo.fps : null}
           />
         )}
       </div>
@@ -253,8 +253,8 @@ export function NettetePanel(): JSX.Element {
 
   const cardsBlock = (
     <div className="nt-cards-pair">
-      <Cards id="a" col={r.a} capped={scenes[0].params.capped} exposure={ex.a} useCase={useCaseOf(r.a)} />
-      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)}/>
+      <Cards id="a" col={r.a} capped={scenes[0].params.capped} gapB={null} useCase={useCaseOf(r.a)} />
+      <Cards id="b" col={r.b} capped={scenes[1].params.capped} gapB={ex.b.gap} useCase={useCaseOf(r.b)} />
     </div>
   );
 
@@ -295,8 +295,8 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  // écart aux mêmes vitesse et ISO (rawDelta) : ce que la phrase explique
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta) : '';
+  // lumière reçue par B aux réglages d'A : ce que la phrase explique
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, 0, ex.b.gap) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}
@@ -325,12 +325,12 @@ export function NettetePanel(): JSX.Element {
         </div>
         <div className="nt-col nt-col-a">
           {sceneFigure(scenes[0])}
-          <Cards id="a" col={r.a} capped={scenes[0].params.capped} exposure={ex.a} useCase={useCaseOf(r.a)} />
+          <Cards id="a" col={r.a} capped={scenes[0].params.capped} gapB={null} useCase={useCaseOf(r.a)} />
           {controlsA}
         </div>
         <div className="nt-col nt-col-b">
           {sceneFigure(scenes[1])}
-          <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)}/>
+          <Cards id="b" col={r.b} capped={scenes[1].params.capped} gapB={ex.b.gap} useCase={useCaseOf(r.b)} />
           {controlsB}
         </div>
         {modeBar}

@@ -13,12 +13,12 @@ const colonne = (dist: number): Column => {
   const s = { sensor: SENSORS.ff, fEq: 50, N: 1.8 };
   return derive({ a: s, b: s, dist, mode: 'libre' }).a;
 };
-const ok: ColExposure = { delta: 0, verdict: 'ok', iso: 100, shutter: 1 / 125, rawDelta: 0, gap: 0 };
+const ok: ColExposure = { iso: 100, shutter: 1 / 125, gap: 0 };
 
-const monte = (col: Column, subjectDist: number, fps: number | null = null) =>
+const monte = (col: Column, subjectDist: number) =>
   render(
     <I18nProvider>
-      <Viewfinder id="a" col={col} shutter={1 / 125} iso={100} exposure={ok} subjectDist={subjectDist} fps={fps} />
+      <Viewfinder id="a" col={col} shutter={1 / 125} iso={100} exposure={ok} subjectDist={subjectDist} />
     </I18nProvider>,
   );
 
@@ -26,7 +26,7 @@ describe('Viewfinder', () => {
   it("un ISO manuel de 50 s'affiche tel quel, sans plancher à 100", () => {
     const { container } = render(
       <I18nProvider>
-        <Viewfinder id="a" col={colonne(2)} shutter={1 / 125} iso={50} exposure={ok} subjectDist={2} fps={null} />
+        <Viewfinder id="a" col={colonne(2)} shutter={1 / 125} iso={50} exposure={ok} subjectDist={2} />
       </I18nProvider>,
     );
     expect(container.querySelector('.nt-vf-bar')!.textContent).toContain(`ISO${NBSP}50`);
@@ -55,20 +55,20 @@ describe('Viewfinder', () => {
   const viseur = (exposure: ColExposure) =>
     render(
       <I18nProvider>
-        <Viewfinder id="b" col={colonne(2)} shutter={1 / 125} iso={1600} exposure={exposure} subjectDist={2} fps={null} />
+        <Viewfinder id="b" col={colonne(2)} shutter={1 / 125} iso={1600} exposure={exposure} subjectDist={2} />
       </I18nProvider>,
     );
 
-  it('B : le curseur montre l’écart avec A (gap), pas l’écart à l’exposition correcte ; valeur écrite', () => {
-    // A sous-exposé de 1 IL, B 2 IL au-dessus d'A : écart affiché +2
-    const { container } = viseur({ ...ok, delta: 1, gap: 2, rawDelta: 3, verdict: 'over' });
+  it('B : le curseur montre la lumière reçue en plus ou en moins qu’A (gap) ; valeur écrite', () => {
+    // B reçoit 2 IL de plus qu'A : écart affiché +2
+    const { container } = viseur({ ...ok, gap: 2 });
     const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` });
     expect(indicateur.querySelector('.nt-vf-needle')!.getAttribute('data-ev')).toBe('2');
     expect(container.querySelector('.nt-vf-ev')!.textContent).toBe(`+2${NBSP}IL`);
   });
 
   it('au-delà de ±3 IL, le curseur bute et passe en alerte', () => {
-    viseur({ ...ok, delta: 4.5, gap: 4.5, rawDelta: 4.5, verdict: 'over' });
+    viseur({ ...ok, gap: 4.5 });
     const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : +4,5${NBSP}IL` });
     const curseur = indicateur.querySelector('.nt-vf-needle')!;
     expect(curseur.getAttribute('data-ev')).toBe('3');
@@ -84,14 +84,6 @@ describe('Viewfinder', () => {
     const { container: c2 } = monte(col, col.far * 2);
     expect(c2.querySelector('.nt-vf-af')).toHaveClass('is-unsharp');
     expect(screen.getByText('flou')).toBeInTheDocument();
-  });
-
-  it('affiche les images par seconde en vidéo seulement', () => {
-    const { unmount } = monte(colonne(2), 2, 25);
-    expect(screen.getByText('25 i/s')).toBeInTheDocument();
-    unmount();
-    monte(colonne(2), 2, null);
-    expect(screen.queryByText(/i\/s/)).toBeNull();
   });
 
   it('une colonne à l’infini et un sujet à 40 m se rendent sans erreur', () => {

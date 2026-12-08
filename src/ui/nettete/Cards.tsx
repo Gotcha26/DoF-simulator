@@ -3,7 +3,6 @@
    profondeur de champ, hyperfocale, et badges d'avertissement.
    ===================================================================== */
 import type { JSX } from 'react';
-import type { ColExposure } from '../../core/exposure-model';
 import type { Column } from '../../core/nettete';
 import type { UseCase } from '../../core/use-case';
 import { useI18n } from '../../i18n';
@@ -13,13 +12,13 @@ export function Cards({
   id,
   col,
   capped,
-  exposure,
+  gapB,
   useCase,
 }: {
   id: 'a' | 'b';
   col: Column;
   capped: boolean;
-  exposure: ColExposure;
+  gapB: number | null; // B : lumière reçue en plus ou en moins qu'A (IL) ; null pour A
   useCase: UseCase | null;
 }): JSX.Element {
   const { t, fmt, s } = useI18n();
@@ -49,13 +48,14 @@ export function Cards({
             <dd>{fmt.fmtDist(value)}</dd>
           </div>
         ))}
-        {/* A : écart à l'exposition correcte ; B : écart avec A, sa référence (libellés distincts) */}
-        <div className="nt-card">
-          <dt>{t(id === 'a' ? 'nettete.card.exposure' : 'nettete.card.exposureB')}</dt>
-          <dd>{s.exposureDelta(exposure.gap)}</dd>
-        </div>
+        {gapB !== null && (
+          <div className="nt-card">
+            <dt>{t('nettete.card.exposureB')}</dt>
+            <dd>{s.exposureDelta(gapB)}</dd>
+          </div>
+        )}
       </dl>
-      {(col.diffraction || col.outOfLens || col.belowF1 || capped || exposure.verdict !== 'ok') && (
+      {(col.diffraction || col.outOfLens || col.belowF1 || capped) && (
         <ul className="nt-badges">
           {col.diffraction && (
             <li className="nt-badge nt-badge-warn" title={t('nettete.badge.diffractionHint')}>
@@ -68,15 +68,6 @@ export function Cards({
             </li>
           )}
           {col.belowF1 && <li className="nt-badge nt-badge-alert">{s.belowF1(col.N)}</li>}
-          {exposure.verdict !== 'ok' && (
-            <li className="nt-badge nt-badge-warn">
-              {t(
-                id === 'a'
-                  ? exposure.verdict === 'under' ? 'expo.under' : 'expo.over'
-                  : exposure.verdict === 'under' ? 'expo.darkerThanA' : 'expo.brighterThanA',
-              )}
-            </li>
-          )}
           {capped && (
             <li className="nt-badge" title={t('nettete.badge.cappedHint')}>
               {t('nettete.badge.capped')}

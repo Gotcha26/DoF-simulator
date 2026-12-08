@@ -172,6 +172,23 @@ Il peut être relancé : il réécrit les mêmes fichiers. Sans cette étape, c
 sujet affiche « La scène n’a pas pu être chargée. » ; les autres ne sont pas
 concernés.
 
+Le sujet « Buste de rhéteur » se prépare de la même façon, à partir de
+l’archive glTF du modèle
+[Bust of a rhetorician](https://skfb.ly/6rxZ8) de Geoffrey Marchal (archive
+`.zip` contenant `scene.gltf`, `ene.bin`, `textures/` et `license.txt`) :
+
+```sh
+npm run assets:rheteur -- <chemin de l’archive .zip>
+```
+
+Le script garde la géométrie telle quelle et réduit les textures de
+8192 × 8192 à 4096 × 4096 (en 8k, environ 1 Go de mémoire vidéo par image
+rendue) : la couleur en JPEG, la rugosité et l’intensité spéculaire
+regroupées dans une seule texture WebP sans perte. Il écrit
+`public/assets/models/rheteur/rheteur.glb` (≈ 25 Mo), avec la licence à
+côté. Ce fichier modifié reste sous licence CC BY-NC-SA 4.0 (voir
+« Crédits et licences »).
+
 Autres commandes :
 
 ```sh
@@ -249,8 +266,9 @@ démarche).
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
-- Les ressources 3D (modèles et panoramas) pèsent environ 104 Mo au total
-  (89 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé).
+- Les ressources 3D (modèles et panoramas) pèsent environ 129 Mo au total
+  (89 Mo téléchargés par `npm run assets`, 15 Mo pour le portrait préparé,
+  25 Mo pour le buste de rhéteur préparé).
 
 ## Structure du projet
 
@@ -264,7 +282,8 @@ src/state/    état de l’écran Netteté (reducer)
 src/ui/       composants React : coque, Netteté (dont le viseur), panneaux de réalisme
               (realisme/), schéma de profil, Vitesse
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
-scripts/      téléchargement des ressources 3D, préparation du portrait scanné
+scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
+              buste de rhéteur (outils communs dans sketchfab.mjs)
 ```
 
 Les formules optiques reprennent celles du simulateur précédent de l’auteur,
@@ -302,6 +321,16 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), attribution
   obligatoire ; textures converties de PNG en JPEG par
   `scripts/prepare-portrait.mjs`.
+- "Bust of a rhetorician" (https://skfb.ly/6rxZ8) by Geoffrey Marchal is
+  licensed under CC Attribution-NonCommercial-ShareAlike
+  (http://creativecommons.org/licenses/by-nc-sa/4.0/). Licence
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) :
+  attribution obligatoire, **pas d’usage commercial**, et toute version
+  modifiée doit être diffusée sous la même licence. Le fichier préparé par
+  `scripts/prepare-rheteur.mjs` est une version modifiée (textures réduites de
+  8192 à 4096 px, rugosité et spéculaire regroupées) : il reste sous
+  CC BY-NC-SA 4.0. Buste en marbre d’un rhéteur, Smyrne, vers 200-235,
+  musée du Cinquantenaire (Bruxelles). Sujet « Buste de rhéteur ».
 - Modèles et panoramas [Poly Haven](https://polyhaven.com), licence CC0 :
   [Marble Bust 01](https://polyhaven.com/a/marble_bust_01) (Rico Cilliers),
   [Chess Set](https://polyhaven.com/a/chess_set) (Riley Queen),

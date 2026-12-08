@@ -2,10 +2,8 @@
 // Port de simulateur-nettete/js/nettete-calc.js (lignes 81 et 91 à 148) et js/vitesse-calc.js ; le formatage passe par `f`.
 import { EQ_TOL, FRAMING_TOL, focalGap, framingGap, type Column, type Mode } from '../../core/nettete';
 import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerived } from '../../core/vitesse';
-import { nearestIso } from '../../core/exposure';
 import { NBSP as NB, type Format } from '../format';
-import { thirdsText } from '../stops';
-import type { CompB, Sentences, StringKey } from '../types';
+import type { Sentences, StringKey } from '../types';
 import { strings } from './strings';
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -87,32 +85,12 @@ export function sentences(f: Format): Sentences {
     return `${delta > 0 ? '+' : '−'}${f.fmt(Math.abs(delta), 2)}${unit}`;
   }
 
-  // Crans au tiers d'IL : « −1 1/3 IL » ; hors cran : décimales, comme exposureDelta
-  function exposureStops(il: number): string {
-    const crans = thirdsText(il);
-    return crans === null ? exposureDelta(il) : `${crans}${NB}${strings['unit.il']}`;
-  }
-
-  // Correction de B et sa traduction : « −2 IL → ISO 1600 », vitesse ajoutée si elle a pris le relais
-  function correctionValue(correction: number, iso: number, shutter: number | null): string {
-    const isoTxt = `${strings['unit.iso']}${NB}${nearestIso(iso, 50)}`;
-    return `${exposureStops(correction)} → ${isoTxt}${shutter === null ? '' : `, ${f.fmtShutter(shutter)}`}`;
-  }
-
-  // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques ;
-  // si B est corrigé, la phrase dit comment
-  function exposureCompare(a: Column, b: Column, da: number, db: number, comp?: CompB): string {
+  // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques
+  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
     if (Math.abs(da - db) < 0.1) return '';
     const il = strings['unit.il'];
     const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${il} ${db < da ? 'de moins' : 'de plus'}`;
-    const base = `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
-    if (!comp || Math.abs(comp.correction) < 0.05) return base;
-    const moyen = comp.shutterChanged ? 'par son ISO et sa vitesse' : 'par son ISO';
-    const corr = `La correction de B (${exposureStops(comp.correction)})`;
-    // « compense » seulement s'il ne reste rien ; sinon on dit où en est l'écart
-    if (Math.abs(comp.remaining) < 0.05) return `${base} ${corr} le compense ${moyen}.`;
-    const verbe = Math.abs(comp.remaining) < Math.abs(db - da) ? 'ramène' : 'porte';
-    return `${base} ${corr}, ${moyen}, ${verbe} l'écart à ${exposureDelta(comp.remaining)}.`;
+    return `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
   }
 
   // ---------------------------------------------------------------------
@@ -182,7 +160,7 @@ export function sentences(f: Format): Sentences {
   const vitesseShootIn = (sec: number): string => `Déclenche dans ${sec}${NB}s`;
 
   return {
-    read, compare, belowF1, exposureDelta, exposureCompare, exposureStops, correctionValue,
+    read, compare, belowF1, exposureDelta, exposureCompare,
     vitesseRead, vitesseVerdict: verdict, shutterLabel,
     vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseAngle, vitesseBlurMm, vitesseCross,
     vitesseFocusNote, vitesseFrameNote, vitesseShootIn,

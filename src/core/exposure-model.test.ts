@@ -19,7 +19,7 @@ describe('deriveExposure', () => {
   test('tout en auto : A exposé exactement (Δ = 0), B à f/4,2 reçoit ≈ 1,17 IL de moins (écart brut)', () => {
     // EV 9 : l'ISO auto (≈ 192) n'est pas borné, la vitesse reste à DEFAULT_SHUTTER
     // (à EV 11 et f/2,8, 1/125 s exigerait un ISO < 100 : la vitesse prend le relais)
-    const d = deriveExposure({ ...base, decorEv: 9, settings: { ...DEFAULT_SETTINGS, compB: 0 } });
+    const d = deriveExposure({ ...base, decorEv: 9, settings: { ...DEFAULT_SETTINGS, shutterB: DEFAULT_SHUTTER } });
     expect(d.a.delta).toBeCloseTo(0, 9);
     expect(d.shutter).toBe(DEFAULT_SHUTTER);
     expect(d.b.delta).toBeCloseTo(-2 * Math.log2(4.2 / 2.8), 6);
@@ -191,71 +191,76 @@ describe('deriveExposure', () => {
   });
 });
 
-describe('correction de B', () => {
+describe('B en priorité à l’ouverture', () => {
   // nuit EV 4, tout en auto, A à f/2,8 : 1/125 s et ≈ 6100 ISO (non borné) ; B à f/1,4 : +2 IL bruts
   const nuit: ExposureInput = { ...base, decorEv: 4, NA: 2.8, NB: 1.4 };
   const avec = (over: Partial<ExposureSettings>, input: ExposureInput = nuit) =>
     deriveExposure({ ...input, settings: { ...DEFAULT_SETTINGS, ...over } });
 
-  test('alignée par défaut : B à f/1,4 face à A à f/2,8 → correction −2 IL, ISO de B = ISO d’A / 4, écart 0', () => {
+  test('par défaut : ISO de B = ISO d’A, vitesse de B = vitesse d’A / 4, écart avec A 0', () => {
+    expect(DEFAULT_SETTINGS.shutterB).toBe('auto');
+    expect(DEFAULT_SETTINGS.isoB).toBe('asA');
     const d = deriveExposure(nuit);
-    expect(DEFAULT_SETTINGS.compB).toBe('align');
+    expect(d.b.iso).toBe(d.a.iso);
+    expect(d.b.shutter).toBeCloseTo(d.a.shutter / 4, 12);
+    expect(d.b.gap).toBeCloseTo(0, 9);
     expect(d.b.rawDelta).toBeCloseTo(2, 9);
-    expect(d.b.correction).toBeCloseTo(-2, 9);
-    expect(d.b.iso).toBeCloseTo(d.iso / 4, 6);
-    expect(d.b.shutter).toBe(d.shutter);
-    expect(d.b.delta).toBeCloseTo(0, 9);
     expect(d.b.verdict).toBe('ok');
   });
 
-  test('mêmes réglages : aucune correction', () => {
+  test('mêmes réglages (NB = NA) : vitesse et ISO d’A, écart 0', () => {
     const d = deriveExposure({ ...nuit, NB: 2.8 });
-    expect(d.b.correction).toBeCloseTo(0, 9);
-    expect(d.b.iso).toBeCloseTo(d.a.iso, 9);
+    expect(d.b.shutter).toBeCloseTo(d.a.shutter, 12);
+    expect(d.b.iso).toBe(d.a.iso);
+    expect(d.b.gap).toBeCloseTo(0, 9);
   });
 
-  test('correction manuelle 0 : écart réel de B', () => {
-    const d = avec({ compB: 0 });
-    expect(d.b.delta).toBeCloseTo(2, 9);
-    expect(d.b.iso).toBe(d.a.iso);
+  test('vitesse de B fixée à 1/125 : écart +2 IL avec A, verdict over', () => {
+    const d = avec({ shutterB: 1 / 125 });
+    expect(d.b.shutter).toBe(1 / 125);
+    expect(d.b.gap).toBeCloseTo(2, 9);
     expect(d.b.verdict).toBe('over');
   });
 
-  test('correction manuelle −1 : B garde +1 IL d’écart, ISO divisé par 2', () => {
-    const d = avec({ compB: -1 });
-    expect(d.b.correction).toBeCloseTo(-1, 9);
-    expect(d.b.iso).toBeCloseTo(d.iso / 2, 6);
-    expect(d.b.delta).toBeCloseTo(1, 9);
+  test('ISO de B fixé à 1600, vitesse auto : la vitesse compense, écart 0', () => {
+    const d = avec({ isoB: 1600 });
+    expect(d.b.iso).toBe(1600);
+    expect(d.b.gap).toBeCloseTo(0, 9);
   });
 
-  test('alignée sur A même quand A est mal exposé : B rejoint l’écart d’A', () => {
-    const d = avec({ shutter: 1 / 250, iso: 400 });
-    expect(Math.abs(d.a.delta)).toBeGreaterThan(0.5);
-    expect(d.b.delta).toBeCloseTo(d.a.delta, 9);
-  });
-
-  test('relais de la vitesse : ISO de B borné à 50, la vitesse s’accélère, écart 0', () => {
-    const d = avec({ iso: 100 }, { ...base, decorEv: 11, NA: 2.8, NB: 1.4 });
+  test('butée 1/8000 s : écart restant affiché', () => {
+    const d = deriveExposure({ ...base, decorEv: 16, NA: 16, NB: 1.4 });
     expect(d.a.delta).toBeCloseTo(0, 9);
-    expect(d.b.iso).toBe(50);
-    expect(d.b.shutter).toBeCloseTo(d.shutter / 2, 12);
-    expect(d.b.correction).toBeCloseTo(-2, 9);
-    expect(d.b.delta).toBeCloseTo(0, 9);
+    expect(d.b.shutter).toBe(1 / 8000);
+    expect(d.b.gap).toBeCloseTo(16 - cameraEV(1.4, 1 / 8000, d.a.iso), 9);
+    expect(d.b.gap).toBeGreaterThan(1);
+    expect(d.b.verdict).toBe('over');
   });
 
-  test('vidéo : vitesse de B = vitesse d’A, reste d’écart affiché', () => {
-    const d = avec({ mode: 'video', iso: 100 }, { ...base, decorEv: 11, NA: 2.8, NB: 1.4 });
-    expect(d.b.shutter).toBe(d.shutter);
-    expect(d.b.iso).toBe(50);
-    expect(d.b.correction).toBeCloseTo(-1, 9);
-    expect(d.b.delta - d.a.delta).toBeCloseTo(1, 9);
+  test('A mal exposé (vitesse et ISO manuels) : B rejoint l’écart d’A, gap 0', () => {
+    const d = avec({ shutter: 1 / 250, iso: 400 });
+    expect(d.a.delta).toBeLessThan(-4);
+    expect(d.b.delta).toBeCloseTo(d.a.delta, 9);
+    expect(d.b.gap).toBeCloseTo(0, 9);
   });
 
-  test('A inchangé, quelle que soit la correction de B', () => {
-    const ref = avec({ compB: 'align' }).a;
-    for (const compB of [0, -3, 5] as const) expect(avec({ compB }).a).toEqual(ref);
-    expect(ref.correction).toBe(0);
-    expect(ref.rawDelta).toBe(ref.delta);
+  test('vidéo : vitesse de B = vitesse d’A ; « Comme A » → l’ISO s’adapte (borné à 50) ; ISO manuel → écart', () => {
+    const jour: ExposureInput = { ...base, decorEv: 11, NA: 2.8, NB: 1.4 };
+    const d = avec({ mode: 'video', iso: 100 }, jour);
+    expect(d.b.shutter).toBe(d.a.shutter);
+    expect(d.b.iso).toBe(50);
+    expect(d.b.gap).toBeCloseTo(1, 9);
+    const manuel = avec({ mode: 'video', iso: 100, isoB: 400 }, jour);
+    expect(manuel.b.iso).toBe(400);
+    expect(manuel.b.gap).toBeCloseTo(4, 9);
+  });
+
+  test('A inchangé quels que soient les réglages de B ; écart affiché d’A = son écart', () => {
+    const ref = deriveExposure(nuit).a;
+    for (const over of [{ shutterB: 1 / 30 }, { isoB: 200 }, { shutterB: 1 / 1000, isoB: 51200 }]) {
+      expect(avec(over).a).toEqual(ref);
+    }
+    expect(ref.gap).toBe(ref.delta);
   });
 });
 

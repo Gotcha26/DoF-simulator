@@ -2,10 +2,8 @@
 // Same trigger rules and structure as fr/sentences.ts; number formatting goes through `f`.
 import { EQ_TOL, FRAMING_TOL, focalGap, framingGap, type Column, type Mode } from '../../core/nettete';
 import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerived } from '../../core/vitesse';
-import { nearestIso } from '../../core/exposure';
 import { NBSP as NB, type Format } from '../format';
-import { thirdsText } from '../stops';
-import type { CompB, Sentences, StringKey } from '../types';
+import type { Sentences, StringKey } from '../types';
 import { strings } from './strings';
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -86,32 +84,12 @@ export function sentences(f: Format): Sentences {
     return `${delta > 0 ? '+' : '−'}${f.fmt(Math.abs(delta), 2)}${unit}`;
   }
 
-  // Third-stop clicks written as on a camera: "−1 1/3 EV"; otherwise decimals, like exposureDelta
-  function exposureStops(il: number): string {
-    const clicks = thirdsText(il);
-    return clicks === null ? exposureDelta(il) : `${clicks}${NB}${strings['unit.il']}`;
-  }
-
-  // B's compensation and how it is applied: "−2 EV → ISO 1600", plus the shutter speed if it took over
-  function correctionValue(correction: number, iso: number, shutter: number | null): string {
-    const isoTxt = `${strings['unit.iso']}${NB}${nearestIso(iso, 50)}`;
-    return `${exposureStops(correction)} → ${isoTxt}${shutter === null ? '' : `, ${f.fmtShutter(shutter)}`}`;
-  }
-
-  // Different real apertures: B receives more or less light than A at the same shutter speed and ISO;
-  // if B is compensated, the sentence says how
-  function exposureCompare(a: Column, b: Column, da: number, db: number, comp?: CompB): string {
+  // Different real apertures: B receives more or less light than A at the same shutter speed and ISO
+  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
     if (Math.abs(da - db) < 0.1) return '';
     const ev = strings['unit.il'];
     const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${ev} ${db < da ? 'less' : 'more'} light`;
-    const base = `At the same shutter speed and ISO, B at ${f.fmtAperture(b.N)} receives ${diff} than A at ${f.fmtAperture(a.N)}: the equivalent aperture applies to depth of field, not to exposure.`;
-    if (!comp || Math.abs(comp.correction) < 0.05) return base;
-    const means = comp.shutterChanged ? 'through its ISO and shutter speed' : 'through its ISO';
-    const corr = `B's exposure compensation (${exposureStops(comp.correction)})`;
-    // "offsets" only when nothing is left; otherwise say where the difference stands
-    if (Math.abs(comp.remaining) < 0.05) return `${base} ${corr} offsets it ${means}.`;
-    const verb = Math.abs(comp.remaining) < Math.abs(db - da) ? 'brings the difference down to' : 'takes the difference to';
-    return `${base} ${corr}, ${means}, ${verb} ${exposureDelta(comp.remaining)}.`;
+    return `At the same shutter speed and ISO, B at ${f.fmtAperture(b.N)} receives ${diff} than A at ${f.fmtAperture(a.N)}: the equivalent aperture applies to depth of field, not to exposure.`;
   }
 
   // ---------------------------------------------------------------------
@@ -179,7 +157,7 @@ export function sentences(f: Format): Sentences {
   const vitesseShootIn = (sec: number): string => `Shooting in ${sec}${NB}s`;
 
   return {
-    read, compare, belowF1, exposureDelta, exposureCompare, exposureStops, correctionValue,
+    read, compare, belowF1, exposureDelta, exposureCompare,
     vitesseRead, vitesseVerdict: verdict, shutterLabel,
     vitesseTravel: fmtTravel, vitesseBlurPct: fmtBlurPct, vitesseAngle, vitesseBlurMm, vitesseCross,
     vitesseFocusNote, vitesseFrameNote, vitesseShootIn,

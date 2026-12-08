@@ -5,7 +5,7 @@ import { cropFactor } from '../core/optics';
 import { SENSORS } from '../core/sensors';
 import { CAMERAS, lensesForCamera } from '../data/gear';
 import { QUICK_PRESETS } from '../core/quick-presets';
-import { DEFAULT_SETTINGS } from '../core/exposure-model';
+import { DEFAULT_SETTINGS, type ExposureSettings } from '../core/exposure-model';
 import { initialState, reducer, selectInput, type AppState } from './store';
 
 describe('store', () => {
@@ -148,31 +148,31 @@ describe('store : exposition et viseur', () => {
     expect(s.expo.iso).toBe('auto');
   });
 
-  test('correction de B : « alignée sur A » par défaut', () => {
-    expect(initialState.expo.compB).toBe('align');
+  test('B en priorité à l’ouverture par défaut : vitesse « auto », ISO « comme A »', () => {
+    expect(initialState.expo.shutterB).toBe('auto');
+    expect(initialState.expo.isoB).toBe('asA');
   });
 
-  test('correction de B numérique : bornée à ±5 IL et ramenée au tiers d’IL le plus proche', () => {
-    const comp = (v: number) => reducer(initialState, { type: 'expo', patch: { compB: v } }).expo.compB;
-    expect(comp(7)).toBe(5);
-    expect(comp(-9)).toBe(-5);
-    expect(comp(-0.4)).toBeCloseTo(-1 / 3, 12);
-    expect(comp(2 / 3)).toBeCloseTo(2 / 3, 12);
-    expect(comp(Number.NaN)).toBe(0);
-    expect(reducer(initialState, { type: 'expo', patch: { compB: 'align' } }).expo.compB).toBe('align');
+  test('vitesse et ISO de B bornés ; une valeur non finie revient au réglage par défaut', () => {
+    const expo = (patch: Partial<ExposureSettings>) => reducer(initialState, { type: 'expo', patch }).expo;
+    expect(expo({ shutterB: 1e-6 }).shutterB).toBe(1 / 8000);
+    expect(expo({ shutterB: 100 }).shutterB).toBe(30);
+    expect(expo({ shutterB: 1 / 250 }).shutterB).toBe(1 / 250);
+    expect(expo({ shutterB: Number.NaN }).shutterB).toBe('auto');
+    expect(expo({ isoB: 10 }).isoB).toBe(50);
+    expect(expo({ isoB: 1e6 }).isoB).toBe(51200);
+    expect(expo({ isoB: 1600 }).isoB).toBe(1600);
+    expect(expo({ isoB: Number.NaN }).isoB).toBe('asA');
   });
 
-  test('Exposer correctement remet la correction de B sur « alignée sur A »', () => {
-    const manuel = reducer(initialState, { type: 'expo', patch: { compB: 0 } });
-    expect(reducer(manuel, { type: 'exposeCorrectly' }).expo.compB).toBe('align');
-  });
-
-  test('intervertir A et B remet la correction de B sur « alignée sur A »', () => {
-    // une correction manuelle visait l'ancien B ; appliquée à l'ancien A, elle fausserait son exposition
-    const manuel = reducer(initialState, { type: 'expo', patch: { compB: -1 } });
-    const s = reducer(manuel, { type: 'swap' });
-    expect(s.expo.compB).toBe('align');
-    expect(s.a).toBe(manuel.b);
+  test('Exposer correctement et intervertir A et B remettent B en « auto » / « comme A »', () => {
+    const manuel = reducer(initialState, { type: 'expo', patch: { shutterB: 1 / 125, isoB: 400 } });
+    for (const action of [{ type: 'exposeCorrectly' }, { type: 'swap' }] as const) {
+      const s = reducer(manuel, action);
+      expect(s.expo.shutterB).toBe('auto');
+      expect(s.expo.isoB).toBe('asA');
+    }
+    expect(reducer(manuel, { type: 'swap' }).a).toBe(manuel.b);
   });
 
   test('scene avec décor remet sceneEv et kelvin à null', () => {

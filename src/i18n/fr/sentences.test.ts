@@ -264,40 +264,6 @@ describe('phrases d\'exposition', () => {
     expect(s.exposureDelta(-2)).toBe(`−2${NBSP}IL`);
   });
 
-  test('exposureStops : crans au tiers d’IL écrits comme sur un appareil, sinon décimales', () => {
-    expect(s.exposureStops(0)).toBe(`0${NBSP}IL`);
-    expect(s.exposureStops(-2)).toBe(`−2${NBSP}IL`);
-    expect(s.exposureStops(1 / 3)).toBe(`+1/3${NBSP}IL`);
-    expect(s.exposureStops(-4 / 3)).toBe(`−1${NBSP}1/3${NBSP}IL`);
-    expect(s.exposureStops(0.7)).toBe(`+0,7${NBSP}IL`);
-  });
-
-  test('correctionValue : correction, puis ISO (et vitesse si elle change)', () => {
-    expect(s.correctionValue(-2, 1531, null)).toBe(`−2${NBSP}IL → ISO${NBSP}1600`);
-    expect(s.correctionValue(-2, 50, 1 / 250)).toBe(`−2${NBSP}IL → ISO${NBSP}50, 1/250${NBSP}s`);
-  });
-
-  test('exposureCompare : B corrigé, la phrase le dit', () => {
-    const r = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
-    const txt = s.exposureCompare(r.a, r.b, 0, 2, { correction: -2, remaining: 0, shutterChanged: false }).replace(/\s/g, ' ');
-    expect(txt).toContain('2 IL de plus');
-    expect(txt).toContain('La correction de B (−2 IL) le compense par son ISO.');
-    expect(s.exposureCompare(r.a, r.b, 0, 2).replace(/\s/g, ' ')).not.toContain('correction de B');
-  });
-
-  test('exposureCompare : relais de la vitesse, correction partielle, correction qui aggrave', () => {
-    const r = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
-    const phrase = (comp: { correction: number; remaining: number; shutterChanged: boolean }) =>
-      s.exposureCompare(r.a, r.b, 0, 2, comp).replace(/\s/g, ' ');
-    expect(phrase({ correction: -2, remaining: 0, shutterChanged: true })).toContain('le compense par son ISO et sa vitesse.');
-    // vidéo de jour : ISO au plancher, seule −1 IL passe
-    const partielle = phrase({ correction: -1, remaining: 1, shutterChanged: false });
-    expect(partielle).toContain('La correction de B (−1 IL), par son ISO, ramène l\'écart à +1 IL.');
-    expect(partielle).not.toContain('compense');
-    // correction manuelle dans le mauvais sens
-    expect(phrase({ correction: 1, remaining: 3, shutterChanged: false })).toContain('porte l\'écart à +3 IL.');
-  });
-
   test('exposureCompare : ouvertures réelles différentes', () => {
     const r = derive({ a: sel('ff', 50, 2.8), b: sel('apsc', 50, 2.8), dist: 3, mode: 'equiv' });
     const txt = s.exposureCompare(r.a, r.b, 0, -1.17).replace(/\s/g, ' ');

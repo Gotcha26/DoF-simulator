@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
+import { SHUTTER_SPEEDS } from '../../core/exposure';
 import { derive } from '../../core/nettete';
 import { CAMERAS, lensesForCamera } from '../../data/gear';
 import { I18nProvider, LOCALES, useI18n } from '../../i18n';
@@ -65,18 +66,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("cartes dans l'ordre proche, profondeur, lointaine, hyperfocale, écart ; B a en plus sa correction", () => {
+test("cinq cartes par appareil, dans l'ordre proche, profondeur, lointaine, hyperfocale, écart", () => {
   monter();
-  const communes = [
-    t('nettete.card.near'),
-    t('nettete.card.extent'),
-    t('nettete.card.far'),
-    t('nettete.card.hyper'),
-    t('nettete.card.exposure'),
-  ];
-  const intitules = (col: 'a' | 'b') => Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
-  expect(intitules('a')).toEqual(communes);
-  expect(intitules('b')).toEqual([...communes, t('nettete.card.compB')]);
+  for (const col of ['a', 'b'] as const) {
+    const intitules = Array.from(cartes(col).querySelectorAll('dt')).map((dt) => dt.textContent);
+    expect(intitules).toEqual([
+      t('nettete.card.near'),
+      t('nettete.card.extent'),
+      t('nettete.card.far'),
+      t('nettete.card.hyper'),
+      t('nettete.card.exposure'),
+    ]);
+  }
 });
 
 test('mode équivalent : les curseurs de B sont désactivés', async () => {
@@ -335,24 +336,29 @@ test('carte « Écart d\'exposition » : B (APS-C, mode équivalent, f/1,9 réel
   expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
 });
 
-test('mode équivalent, B Micro 4/3 (f/1,4) : B aligné sur A par son ISO — carte et viseur de B', async () => {
+test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B à 1/500 s, ISO comme A, écart 0', async () => {
   const user = monter();
   await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
-  // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, descend à ≈ 1530 ISO
+  // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, garde l'ISO et passe à 1/500 s
   expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
-  expect(norm(valeur('b', 'nettete.card.compB'))).toBe(norm(`−2${NBSP}IL → ISO${NBSP}1600`));
-  expect(within(cartes('a')).queryByText(t('nettete.card.compB'))).not.toBeInTheDocument();
+  expect(within(cartes('b')).queryByText('Correction')).not.toBeInTheDocument();
+  // les curseurs de B sont dans sa colonne, pas dans celle d'A
+  expect(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') })).toBeInTheDocument();
+  expect(within(reglages('a')).queryByRole('slider', { name: t('nettete.shutterB') })).toBeNull();
   await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
-  const viseurB = screen.getByRole('group', { name: 'Viseur de B' });
+  const viseurB = () => screen.getByRole('group', { name: 'Viseur de B' });
   const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
-  expect(norm(viseurB.textContent ?? '')).toContain(norm(`ISO${NBSP}1600`));
-  expect(norm(viseurA.textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
-  // viseur de B : curseur sur la correction (−2 IL) ; celui d'A au centre
-  expect(within(viseurB).getByRole('img', { name: `Indicateur d’exposition : −2${NBSP}IL` })).toBeInTheDocument();
-  expect(within(viseurA).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
-  // mode par défaut, mêmes réglages qu'A : rien à corriger, la ligne reste affichée
-  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'cadrage');
-  expect(valeur('b', 'nettete.card.compB')).toBe(`0${NBSP}IL`);
+  expect(norm(viseurB().textContent ?? '')).toContain(norm(`1/500${NBSP}s`));
+  expect(norm(viseurB().textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
+  expect(norm(viseurA.textContent ?? '')).toContain(norm(`1/125${NBSP}s`));
+  expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
+  // vitesse de B fixée à 1/125 s : l'écart de +2 IL avec A apparaît (carte, badge, viseur)
+  fireEvent.change(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') }), {
+    target: { value: String(SHUTTER_SPEEDS.indexOf(1 / 125) + 1) },
+  });
+  expect(valeur('b', 'nettete.card.exposure')).toBe(`+2${NBSP}IL`);
+  expect(within(cartes('b')).getByText(t('expo.over'))).toBeInTheDocument();
+  expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
 });
 
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {
@@ -403,13 +409,14 @@ test('WebGL indisponible : le viseur est quand même rendu', async () => {
   }
 });
 
-test('ISO 100 à 1/8 000 s : « sous-exposé » sur A et sur B (décor nocturne par défaut)', async () => {
+test('ISO 100 à 1/8 000 s : A « sous-exposé » ; B, en automatique, rejoint A (écart 0 avec sa référence)', async () => {
   const user = monter();
   await user.click(screen.getByText(t('realisme.exposure')));
   await user.selectOptions(screen.getByRole('combobox', { name: t('expo.shutter') }), String(1 / 8000));
   await user.selectOptions(screen.getByRole('combobox', { name: t('expo.iso') }), '100');
   expect(within(cartes('a')).getByText(t('expo.under'))).toBeInTheDocument();
-  expect(within(cartes('b')).getByText(t('expo.under'))).toBeInTheDocument();
+  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(within(cartes('b')).queryByText(t('expo.under'))).not.toBeInTheDocument();
 });
 
 test('changer de décor après un décalage d\'EV remet le curseur EV à la valeur du décor', async () => {

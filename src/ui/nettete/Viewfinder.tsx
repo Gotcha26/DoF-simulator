@@ -60,9 +60,8 @@ export function Viewfinder({
     fmt.fmtShutter(shutter),
     `${t('unit.iso')}${NBSP}${nearestIso(iso, 50)}`,
   ];
-  // Curseur : la correction de B quand il y en a une (comme un appareil réglé avec une correction
-  // d'exposition), sinon l'écart réel ; A n'a jamais de correction
-  const meter = Math.abs(exposure.correction) >= 0.05 ? exposure.correction : exposure.delta;
+  // Curseur : A, écart à l'exposition correcte ; B, écart avec A (sa référence)
+  const meter = exposure.gap;
   if (fps !== null) items.push(format('viewfinder.fps', { fps: String(fps) }));
   return (
     <div className="nt-vf" role="group" aria-label={format('viewfinder.label', { col: t(id === 'a' ? 'nettete.colA' : 'nettete.colB') })}>

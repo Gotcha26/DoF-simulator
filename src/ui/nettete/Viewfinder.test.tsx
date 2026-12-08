@@ -13,7 +13,7 @@ const colonne = (dist: number): Column => {
   const s = { sensor: SENSORS.ff, fEq: 50, N: 1.8 };
   return derive({ a: s, b: s, dist, mode: 'libre' }).a;
 };
-const ok: ColExposure = { delta: 0, verdict: 'ok', iso: 100, shutter: 1 / 125, correction: 0, rawDelta: 0 };
+const ok: ColExposure = { delta: 0, verdict: 'ok', iso: 100, shutter: 1 / 125, rawDelta: 0, gap: 0 };
 
 const monte = (col: Column, subjectDist: number, fps: number | null = null) =>
   render(
@@ -59,18 +59,16 @@ describe('Viewfinder', () => {
       </I18nProvider>,
     );
 
-  it('B corrigé de −2 IL (aligné sur A) : le curseur est sur la correction, valeur écrite', () => {
-    const { container } = viseur({ ...ok, correction: -2, delta: 0, rawDelta: 2 });
-    const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : −2${NBSP}IL` });
-    expect(indicateur.querySelector('.nt-vf-needle')!.getAttribute('data-ev')).toBe('-2');
-    expect(container.querySelector('.nt-vf-ev')!.textContent).toBe(`−2${NBSP}IL`);
+  it('B : le curseur montre l’écart avec A (gap), pas l’écart à l’exposition correcte ; valeur écrite', () => {
+    // A sous-exposé de 1 IL, B 2 IL au-dessus d'A : écart affiché +2
+    const { container } = viseur({ ...ok, delta: 1, gap: 2, rawDelta: 3, verdict: 'over' });
+    const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` });
+    expect(indicateur.querySelector('.nt-vf-needle')!.getAttribute('data-ev')).toBe('2');
+    expect(container.querySelector('.nt-vf-ev')!.textContent).toBe(`+2${NBSP}IL`);
   });
 
-  it('B sans correction : le curseur montre l’écart réel ; au-delà de ±3 IL, il bute et passe en alerte', () => {
-    viseur({ ...ok, delta: 2, rawDelta: 2, verdict: 'over' });
-    expect(screen.getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
-    cleanup();
-    viseur({ ...ok, delta: 4.5, rawDelta: 4.5, verdict: 'over' });
+  it('au-delà de ±3 IL, le curseur bute et passe en alerte', () => {
+    viseur({ ...ok, delta: 4.5, gap: 4.5, rawDelta: 4.5, verdict: 'over' });
     const indicateur = screen.getByRole('img', { name: `Indicateur d’exposition : +4,5${NBSP}IL` });
     const curseur = indicateur.querySelector('.nt-vf-needle')!;
     expect(curseur.getAttribute('data-ev')).toBe('3');

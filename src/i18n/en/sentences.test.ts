@@ -41,25 +41,6 @@ describe('phrases en anglais', () => {
     expect(s.exposureDelta(-2)).toBe(`−2${NBSP}EV`);
   });
 
-  test('exposureStops : crans au tiers d’IL, en EV', () => {
-    expect(s.exposureStops(0)).toBe(`0${NBSP}EV`);
-    expect(s.exposureStops(-4 / 3)).toBe(`−1${NBSP}1/3${NBSP}EV`);
-    expect(s.exposureStops(2 / 3)).toBe(`+2/3${NBSP}EV`);
-    expect(s.exposureStops(0.7)).toBe(`+0.7${NBSP}EV`);
-  });
-
-  test('correctionValue et exposureCompare avec correction de B', () => {
-    expect(s.correctionValue(-2, 1531, null)).toBe(`−2${NBSP}EV → ISO${NBSP}1600`);
-    const d = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
-    const comp = (correction: number, remaining: number, shutterChanged = false) =>
-      s.exposureCompare(d.a, d.b, 0, 2, { correction, remaining, shutterChanged }).replace(/\s/g, ' ');
-    expect(comp(-2, 0)).toContain("B's exposure compensation (−2 EV) offsets it through its ISO.");
-    expect(comp(-2, 0, true)).toContain('through its ISO and shutter speed.');
-    expect(comp(-1, 1)).toContain('brings the difference down to +1 EV');
-    expect(comp(-1, 1)).not.toContain('offsets');
-    expect(comp(1, 3)).toContain('takes the difference to +3 EV');
-  });
-
   test('vitesseRead : non vide, sans « undefined »', () => {
     const txt = s.vitesseRead(deriveVitesse({ f: 50, t: 1 / 125, vKmh: 50 }));
     expect(txt.length).toBeGreaterThan(0);

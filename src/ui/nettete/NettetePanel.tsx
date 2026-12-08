@@ -28,6 +28,7 @@ import { ProfileDiagram } from '../diagram/ProfileDiagram';
 import { RealismePanels } from '../realisme/RealismePanels';
 import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
+import { ExposureSlidersB } from './ExposureSlidersB';
 import { GradSlider, type GradStep } from './GradSlider';
 import { Loupe } from './Loupe';
 import { createLensChannel } from '../../render/lens-channel';
@@ -257,7 +258,7 @@ export function NettetePanel(): JSX.Element {
   const cardsBlock = (
     <div className="nt-cards-pair">
       <Cards id="a" col={r.a} capped={scenes[0].params.capped} exposure={ex.a} useCase={useCaseOf(r.a)} />
-      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} refShutter={ex.shutter} />
+      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)}/>
     </div>
   );
 
@@ -279,7 +280,15 @@ export function NettetePanel(): JSX.Element {
       follows={state.mode !== 'libre'}
       onPatch={(patch) => dispatch({ type: 'col', col: 'b', patch })}
       onHyperfocal={() => dispatch({ type: 'hyperfocal', col: 'b' })}
-    />
+    >
+      {/* vitesse et ISO propres à B (priorité à l'ouverture, référence A) */}
+      <ExposureSlidersB
+        settings={state.expo}
+        b={ex.b}
+        video={state.expo.mode === 'video'}
+        onPatch={(patch) => dispatch({ type: 'expo', patch })}
+      />
+    </ColumnControls>
   );
   const modeBar = (
     <ModeBar
@@ -298,13 +307,8 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  // écart brut d'abord, puis ce que la correction de B en fait réellement (compensé, réduit ou accentué)
-  const compB = {
-    correction: ex.b.correction,
-    remaining: ex.b.delta - ex.a.delta,
-    shutterChanged: Math.abs(ex.b.shutter / ex.shutter - 1) > 1e-6,
-  };
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta, compB) : '';
+  // écart aux mêmes vitesse et ISO (rawDelta) : ce que la phrase explique
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}
@@ -350,7 +354,7 @@ export function NettetePanel(): JSX.Element {
         </div>
         <div className="nt-col nt-col-b">
           {sceneFigure(scenes[1])}
-          <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} refShutter={ex.shutter} />
+          <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)}/>
           {controlsB}
         </div>
         {modeBar}

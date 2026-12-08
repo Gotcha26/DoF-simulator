@@ -42,7 +42,8 @@ export interface ExposureSettings {
   uv: boolean;
   sceneEv: number | null; // null : valeur du décor
   kelvin: number | null; // null : valeur du décor
-  compB: 'align' | number; // correction d'exposition de B, en IL : 'align' = même rendu qu'A
+  shutterB: 'auto' | number; // vitesse de B : 'auto' = priorité à l'ouverture, rejoint l'exposition d'A
+  isoB: 'asA' | number; // ISO de B : 'asA' = celui d'A
 }
 
 export const DEFAULT_SETTINGS: ExposureSettings = {
@@ -58,7 +59,8 @@ export const DEFAULT_SETTINGS: ExposureSettings = {
   uv: false,
   sceneEv: null,
   kelvin: null,
-  compB: 'align',
+  shutterB: 'auto',
+  isoB: 'asA',
 };
 
 export const DEFAULT_SHUTTER = 1 / 125; // vitesse de départ en auto (photo)
@@ -70,16 +72,13 @@ export const KELVIN_RANGE: [number, number] = [2500, 10000];
 
 export type ExposureVerdict = 'ok' | 'under' | 'over';
 
-/** Bornes de la correction d'exposition de B, en IL. */
-export const COMP_RANGE: [number, number] = [-5, 5];
-
 export interface ColExposure {
-  delta: number; // > 0 : surexposé ; pour B, après correction
-  verdict: ExposureVerdict;
-  iso: number; // ISO de la colonne (B : corrigé)
-  shutter: number; // vitesse de la colonne (B : relais de la correction en photo)
-  correction: number; // IL réellement appliqués (0 pour A)
-  rawDelta: number; // écart sans correction, aux réglages d'A
+  delta: number; // écart à l'exposition correcte, en IL (> 0 : surexposé)
+  verdict: ExposureVerdict; // selon gap
+  iso: number; // ISO de la colonne
+  shutter: number; // vitesse de la colonne
+  rawDelta: number; // écart aux réglages (vitesse, ISO) d'A
+  gap: number; // écart affiché : A, à l'exposition correcte ; B, à A (sa référence)
 }
 
 export interface ExposureInput {
@@ -164,25 +163,24 @@ export function deriveExposure(input: ExposureInput): ExposureDerived {
 
   const ecart = (N: number, t: number, i: number) => effEv - cameraEV(N, t, i);
   const aDelta = ecart(NA, shutter, iso);
-  const a: ColExposure = { delta: aDelta, verdict: judge(aDelta), iso, shutter, correction: 0, rawDelta: aDelta };
+  const a: ColExposure = { delta: aDelta, verdict: judge(aDelta), iso, shutter, rawDelta: aDelta, gap: aDelta };
 
-  // B : correction en IL, appliquée par son ISO ; hors de la plage des ISO, la vitesse prend le
-  // relais en photo (en vidéo, elle reste celle d'A : le reste d'écart demeure). « Alignée » : même
-  // rendu qu'A, sans arrondi au cran.
+  // B en priorité à l'ouverture, référence = A : il vise le même écart qu'A. En photo, ISO « comme A »
+  // (ou fixé) et vitesse automatique (ou fixée) ; en vidéo, vitesse d'A (règle des 180°) et, « comme A »,
+  // ISO adapté. Bornes atteintes ou réglages fixés : l'écart restant avec A est affiché (gap).
   const bRaw = ecart(NB, shutter, iso);
-  const voulue = s.compB === 'align' ? aDelta - bRaw : s.compB;
-  const isoB = clamp(iso * Math.pow(2, voulue), ISOS[0], ISOS[ISOS.length - 1]);
-  const reste = voulue - Math.log2(isoB / iso);
-  const shutterB = video ? shutter : clamp(shutter * Math.pow(2, reste), SHUTTER_MIN, SHUTTER_MAX);
+  let isoB: number;
+  let shutterB: number;
+  if (video) {
+    shutterB = shutter;
+    isoB = s.isoB === 'asA' ? clamp(iso * Math.pow(2, aDelta - bRaw), ISOS[0], ISOS[ISOS.length - 1]) : s.isoB;
+  } else {
+    isoB = s.isoB === 'asA' ? iso : s.isoB;
+    shutterB = s.shutterB === 'auto' ? clamp(correctShutter(effEv - aDelta, NB, isoB), SHUTTER_MIN, SHUTTER_MAX) : s.shutterB;
+  }
   const bDelta = ecart(NB, shutterB, isoB);
-  const b: ColExposure = {
-    delta: bDelta,
-    verdict: judge(bDelta),
-    iso: isoB,
-    shutter: shutterB,
-    correction: bDelta - bRaw,
-    rawDelta: bRaw,
-  };
+  const gapB = bDelta - aDelta;
+  const b: ColExposure = { delta: bDelta, verdict: judge(gapB), iso: isoB, shutter: shutterB, rawDelta: bRaw, gap: gapB };
 
   const wbK = whiteBalanceKelvin(s.wb, sceneK, s.wbK);
   const tint = colorCast(sceneK, wbK);

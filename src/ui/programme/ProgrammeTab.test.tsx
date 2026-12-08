@@ -32,6 +32,53 @@ test('un message de hauteur venant de l’iframe fixe sa hauteur', () => {
   expect(iframe.style.height).toBe('1234px');
 });
 
+// jsdom ne charge pas la page du cadre : son document reste vide, on lui donne html et body
+function docDuCadre(iframe: HTMLIFrameElement): Document {
+  const doc = iframe.contentDocument!;
+  if (!doc.documentElement) {
+    const html = doc.createElement('html');
+    html.append(doc.createElement('head'), doc.createElement('body'));
+    doc.appendChild(html);
+  }
+  return doc;
+}
+
+// Hauteur réelle du contenu du cadre (jsdom ne calcule aucune mise en page)
+function contenuHaut(iframe: HTMLIFrameElement, hauteur: number) {
+  docDuCadre(iframe).documentElement.getBoundingClientRect = () => ({ height: hauteur }) as DOMRect;
+}
+
+test('hauteur mesurée sur le contenu du cadre, pas sur la valeur annoncée (qui ne redescend jamais)', () => {
+  const iframe = monter();
+  contenuHaut(iframe, 1628);
+  envoyer({ apg: 'height', value: 2844 }, iframe.contentWindow);
+  expect(iframe.style.height).toBe('1628px');
+});
+
+test('loupe du simulateur recadrée sur la partie visible de l’écran', async () => {
+  const iframe = monter();
+  const doc = docDuCadre(iframe);
+  const modal = doc.createElement('div');
+  modal.id = 'modal';
+  modal.className = 'modal';
+  doc.body.appendChild(modal);
+  contenuHaut(iframe, 3000);
+  envoyer({ apg: 'height', value: 3000 }, iframe.contentWindow);
+  // le haut du cadre est 500 px au-dessus de l'écran
+  iframe.getBoundingClientRect = () => ({ top: -500 }) as DOMRect;
+  act(() => {
+    iframe.dispatchEvent(new Event('load'));
+  });
+  expect(doc.getElementById('shell-fit')).not.toBeNull();
+  await act(async () => {
+    modal.classList.add('on');
+    await Promise.resolve();
+  });
+  expect(modal.style.top).toBe('500px');
+  expect(modal.style.height).toBe(`${window.innerHeight}px`);
+  expect(modal.style.getPropertyValue('--shell-vh')).toBe(`${window.innerHeight}px`);
+});
+
 test('message d’une autre source ignoré', () => {
   const iframe = monter();
   const avant = iframe.style.height;

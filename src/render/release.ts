@@ -37,6 +37,7 @@ export function retain(key: string, release: () => void): () => void {
     entry.timer = undefined;
   }
   entry.count++;
+  stopWatch(key); // affiché : la libération suit désormais le chemin normal
   const held = entry;
   let rendu = false;
   return () => {
@@ -50,6 +51,87 @@ export function retain(key: string, release: () => void): () => void {
       held.release();
     }, RELEASE_DELAY_MS);
   };
+}
+
+/** Intervalle de surveillance d'un fichier demandé mais pas encore affiché, en millisecondes. */
+export const WATCH_POLL_MS = 2000;
+/** Au-delà, un fichier toujours pas chargé (erreur, réseau) n'est plus surveillé. */
+export const WATCH_LIMIT_MS = 120000;
+
+const watches = new Map<string, ReturnType<typeof setTimeout>>();
+
+function stopWatch(key: string) {
+  const timer = watches.get(key);
+  if (timer === undefined) return;
+  clearTimeout(timer);
+  watches.delete(key);
+}
+
+/**
+ * Surveille un fichier demandé (appelé au rendu, avant le chargeur qui suspend). Un sujet abandonné
+ * pendant son chargement n'est jamais monté, donc jamais retenu : sans surveillance, son fichier
+ * resterait dans le cache, images décodées comprises, jusqu'au rechargement de la page. Il est
+ * libéré quand il est vu chargé et toujours pas affiché à deux relevés consécutifs (un sujet chargé
+ * et encore voulu s'affiche entre-temps). Sans effet si le fichier est déjà affiché ou surveillé.
+ */
+export function watchRequest(key: string, isLoaded: () => boolean, release: () => void): void {
+  if (watches.has(key) || (entries.get(key)?.count ?? 0) > 0) return;
+  const debut = Date.now();
+  let vuCharge = false;
+  const relever = () => {
+    const entry = entries.get(key);
+    // retenu, ou libération normale déjà programmée : elle s'en charge
+    if (entry && (entry.count > 0 || entry.timer !== undefined)) return void watches.delete(key);
+    if (isLoaded()) {
+      if (vuCharge) {
+        watches.delete(key);
+        release();
+        return;
+      }
+      vuCharge = true;
+    } else {
+      vuCharge = false;
+      if (Date.now() - debut >= WATCH_LIMIT_MS) return void watches.delete(key);
+    }
+    watches.set(key, setTimeout(relever, WATCH_POLL_MS));
+  };
+  watches.set(key, setTimeout(relever, WATCH_POLL_MS));
+}
+
+type Load = (url: string, onLoad: (value: unknown) => void, ...rest: unknown[]) => unknown;
+
+const tracked = new WeakSet<object>();
+const loaded = new Map<string, unknown>();
+
+/**
+ * Note chaque fichier chargé par `loader`, sous son adresse (à passer en extension des chargeurs :
+ * useLoader et useGLTF les appliquent à leur instance avant chaque chargement). Sert à libérer un
+ * fichier chargé que personne n'a affiché, et dont le cache ne donne pas accès à l'objet.
+ */
+export function trackLoads(loader: object): void {
+  if (tracked.has(loader)) return;
+  tracked.add(loader);
+  const cible = loader as { load: Load };
+  const load = cible.load.bind(loader);
+  cible.load = (url, onLoad, ...rest) =>
+    load(
+      url,
+      (value: unknown) => {
+        loaded.set(url, value);
+        onLoad(value);
+      },
+      ...rest,
+    );
+}
+
+/** Objet chargé sous cette adresse par un chargeur suivi, s'il n'a pas été oublié depuis. */
+export function loadedValue<T>(url: string): T | undefined {
+  return loaded.get(url) as T | undefined;
+}
+
+/** Oublie l'objet chargé sous cette adresse (à la libération). */
+export function forgetLoaded(url: string): void {
+  loaded.delete(url);
 }
 
 /**

@@ -1,7 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import * as THREE from 'three';
-import { RELEASE_DELAY_MS, disposeObject3D, retain, useReleaseOnLeave } from './release';
+import {
+  RELEASE_DELAY_MS,
+  WATCH_LIMIT_MS,
+  WATCH_POLL_MS,
+  disposeObject3D,
+  forgetLoaded,
+  loadedValue,
+  retain,
+  trackLoads,
+  useReleaseOnLeave,
+  watchRequest,
+} from './release';
 
 describe('libération des ressources quittées', () => {
   beforeEach(() => {
@@ -63,6 +74,70 @@ describe('libération des ressources quittées', () => {
     a();
     vi.advanceTimersByTime(RELEASE_DELAY_MS);
     expect(r).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('chargement abandonné avant d’être affiché', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('abandonné en cours de chargement : libéré une fois chargé, s’il n’est toujours pas affiché', () => {
+    let charge = false;
+    const r = vi.fn();
+    watchRequest('w1', () => charge, r);
+    vi.advanceTimersByTime(WATCH_POLL_MS * 3);
+    expect(r).not.toHaveBeenCalled();
+    charge = true;
+    vi.advanceTimersByTime(WATCH_POLL_MS);
+    expect(r).not.toHaveBeenCalled(); // vu chargé une fois : peut-être en train de s'afficher
+    vi.advanceTimersByTime(WATCH_POLL_MS);
+    expect(r).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(WATCH_POLL_MS * 5);
+    expect(r).toHaveBeenCalledTimes(1);
+  });
+
+  test('affiché (retenu) : la surveillance s’arrête, la libération suit le chemin normal', () => {
+    const r = vi.fn();
+    watchRequest('w2', () => true, r);
+    retain('w2', vi.fn());
+    vi.advanceTimersByTime(WATCH_POLL_MS * 10);
+    expect(r).not.toHaveBeenCalled();
+  });
+
+  test('déjà affiché : demander à nouveau ne surveille rien', () => {
+    const r = vi.fn();
+    retain('w3', vi.fn());
+    watchRequest('w3', () => true, r);
+    vi.advanceTimersByTime(WATCH_POLL_MS * 10);
+    expect(r).not.toHaveBeenCalled();
+  });
+
+  test('jamais chargé (erreur) : la surveillance abandonne après WATCH_LIMIT_MS', () => {
+    const r = vi.fn();
+    watchRequest('w4', () => false, r);
+    vi.advanceTimersByTime(WATCH_LIMIT_MS + WATCH_POLL_MS);
+    expect(r).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('trackLoads enregistre la valeur chargée sous son adresse, une seule fois par chargeur', () => {
+    const loader = {
+      load(url: string, onLoad: (v: unknown) => void) {
+        onLoad(`objet:${url}`);
+      },
+    };
+    trackLoads(loader);
+    trackLoads(loader);
+    const recu = vi.fn();
+    loader.load('a.glb', recu);
+    expect(recu).toHaveBeenCalledWith('objet:a.glb');
+    expect(loadedValue('a.glb')).toBe('objet:a.glb');
+    forgetLoaded('a.glb');
+    expect(loadedValue('a.glb')).toBeUndefined();
   });
 });
 

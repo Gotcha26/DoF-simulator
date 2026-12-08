@@ -2,7 +2,7 @@
    Réglages d'une colonne (matériel, focale, ouverture, hyperfocale) et
    barre des modes de B placée entre les deux colonnes.
    ===================================================================== */
-import { useId, type JSX, type ReactNode } from 'react';
+import { useId, type JSX } from 'react';
 import { focalRange, minAperture, type ColState } from '../../core/gear';
 import { AP_STOPS, nearestFocalIndex, nearestStopIndex, type Column, type Mode } from '../../core/nettete';
 import { EQ_FOCALS } from '../../core/sensors';
@@ -51,8 +51,6 @@ export function ColumnControls(p: {
   follows: boolean; // B asservi à A (modes autres que « libre ») : curseurs désactivés
   onPatch(patch: Partial<ColState>): void;
   onHyperfocal(): void;
-  /** Réglages supplémentaires de la colonne (vitesse et ISO de B), avant le bouton hyperfocale. */
-  children?: ReactNode;
 }): JSX.Element {
   const { t, format, fmt } = useI18n();
   const { state, col } = p;
@@ -113,7 +111,6 @@ export function ColumnControls(p: {
         disabled={p.follows || fixedAperture}
         current={fmt.fmtAperture(col.N)}
       />
-      {p.children}
       <button type="button" className="nt-btn" onClick={p.onHyperfocal}>
         {t('nettete.hyperfocal')}
       </button>

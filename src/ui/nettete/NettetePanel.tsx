@@ -5,14 +5,12 @@
    - Large (≥ 1 400 px) : en haut le schéma, la distance et les outils de
      scène (sujet, décor, viseur) ; deux colonnes A | B bien séparées
      (scène et phrase de lecture, cartes, réglages) ; dessous la barre des
-     modes, les préréglages, la phrase de comparaison et les panneaux de
-     réalisme.
+     modes, les préréglages et la phrase de comparaison.
    - Bureau (800 à 1 399 px) : à gauche schéma, distance, cartes, réglages
      A/B et préréglages ; à droite les deux scènes ; la phrase de
      comparaison en pleine largeur dessous.
    - Étroite (< 800 px) : une seule scène montée (bascule A/B), puis les réglages
-   de la colonne affichée, les cartes, le schéma, les préréglages et les
-   panneaux de réalisme (en bas, comme sur bureau). Ce
+   de la colonne affichée, les cartes, le schéma et les préréglages. Ce
    sont l'ordre du DOM et celui de lecture (pas de propriété CSS order).
    ===================================================================== */
 import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX } from 'react';
@@ -25,10 +23,8 @@ import { lookParams, sceneParams } from '../../render/params';
 import { SceneFrame } from '../../render/SceneFrame';
 import { initialState, reducer, selectInput, type DecorId, type SubjectId } from '../../state/store';
 import { ProfileDiagram } from '../diagram/ProfileDiagram';
-import { RealismePanels } from '../realisme/RealismePanels';
 import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
-import { ExposureSlidersB } from './ExposureSlidersB';
 import { GradSlider, type GradStep } from './GradSlider';
 import { Loupe } from './Loupe';
 import { createLensChannel } from '../../render/lens-channel';
@@ -280,15 +276,7 @@ export function NettetePanel(): JSX.Element {
       follows={state.mode !== 'libre'}
       onPatch={(patch) => dispatch({ type: 'col', col: 'b', patch })}
       onHyperfocal={() => dispatch({ type: 'hyperfocal', col: 'b' })}
-    >
-      {/* vitesse et ISO propres à B (priorité à l'ouverture, référence A) */}
-      <ExposureSlidersB
-        settings={state.expo}
-        b={ex.b}
-        video={state.expo.mode === 'video'}
-        onPatch={(patch) => dispatch({ type: 'expo', patch })}
-      />
-    </ColumnControls>
+    />
   );
   const modeBar = (
     <ModeBar
@@ -315,17 +303,6 @@ export function NettetePanel(): JSX.Element {
       {extra ? ' ' + extra : ''}
     </p>
   );
-  const realisme = (
-    <RealismePanels
-      settings={state.expo}
-      derived={ex}
-      decorEv={DECORS[state.decor].ev}
-      decorKelvin={DECORS[state.decor].kelvin}
-      onPatch={(patch) => dispatch({ type: 'expo', patch })}
-      onExposeCorrectly={() => dispatch({ type: 'exposeCorrectly' })}
-    />
-  );
-
   if (narrow) {
     return (
       <div className="nettete is-narrow">
@@ -335,7 +312,6 @@ export function NettetePanel(): JSX.Element {
         {cardsBlock}
         {profileBlock}
         {presets}
-        {realisme}
       </div>
     );
   }
@@ -360,7 +336,6 @@ export function NettetePanel(): JSX.Element {
         {modeBar}
         {presets}
         {compare}
-        {realisme}
       </div>
     );
   }
@@ -375,7 +350,6 @@ export function NettetePanel(): JSX.Element {
       </div>
       <div className="nt-right">{sceneBlock}</div>
       {compare}
-      {realisme}
     </div>
   );
 }

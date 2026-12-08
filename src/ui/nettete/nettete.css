@@ -15,24 +15,22 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     grid-template-areas:
       'left right'
-      'compare compare'
-      'realisme realisme';
+      'compare compare';
     align-items: start;
   }
   .nt-left { grid-area: left; }
   .nt-right { grid-area: right; }
   .nettete .nt-compare { grid-area: compare; }
-  .nettete .rl { grid-area: realisme; }
 }
 
 /* Large : schéma et outils en haut, colonnes A | B séparées (liseré de couleur), puis mode, préréglages,
-   comparaison et panneaux. Placement explicite (rangées 1 à 9). Les deux colonnes partagent leurs rangées
+   comparaison. Placement explicite (rangées 1 à 8). Les deux colonnes partagent leurs rangées
    (subgrid) : cadre, légende, cartes et réglages ont la même hauteur des deux côtés ; le cadre est centré
    dans sa rangée commune (la légende a sa propre rangée), donc A et B sont centrés face à face. */
 @media (min-width: 1400px) {
   .nettete.is-wide {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: repeat(9, auto);
+    grid-template-rows: repeat(8, auto);
     grid-template-areas: none; /* écrase les zones de la disposition bureau */
     align-items: stretch; /* écrase le « start » de la disposition bureau */
   }
@@ -52,7 +50,6 @@
   .is-wide .nt-mode-bar .nt-field { flex: 0 1 24rem; }
   .is-wide .nt-presets { grid-column: 1 / -1; grid-row: 7; }
   .is-wide .nt-compare { grid-column: 1 / -1; grid-row: 8; }
-  .is-wide .rl { grid-column: 1 / -1; grid-row: 9; }
   /* Scène = rangée du cadre (centré) + rangée de la légende (en haut), partagées entre A et B */
   .is-wide .nt-scene { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: var(--nt-gap); }
   .is-wide .nt-scene-stage { align-self: center; }

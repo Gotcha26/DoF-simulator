@@ -1,12 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import { SHUTTER_SPEEDS } from '../../core/exposure';
 import { derive } from '../../core/nettete';
 import { CAMERAS, lensesForCamera } from '../../data/gear';
 import { I18nProvider, LOCALES, useI18n } from '../../i18n';
 import { NBSP, makeFormat } from '../../i18n/format';
-import { DECORS } from '../../render/catalog';
 import * as support from '../../render/support';
 import { initialState, selectInput } from '../../state/store';
 import { NettetePanel } from './NettetePanel';
@@ -219,7 +217,6 @@ test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, 
       cartes('a'),
       screen.getByRole('slider', { name: t('diagram.subject') }),
       screen.getByRole('button', { name: t('preset.tele') }),
-      document.querySelector('details')!, // panneaux de réalisme, en bas comme sur bureau
     ];
     for (let i = 1; i < ordre.length; i++) {
       expect(ordre[i - 1].compareDocumentPosition(ordre[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -246,7 +243,7 @@ test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les pr
   expect(document.querySelector('.nt-compare')!.parentElement).toBe(gauche.parentElement);
 });
 
-test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, préréglages, comparaison et panneaux après', () => {
+test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, préréglages et comparaison après', () => {
   vi.stubGlobal('matchMedia', (q: string) => ({
     matches: q.includes('min-width: 1400px'),
     media: q,
@@ -274,7 +271,6 @@ test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, pr
       screen.getByRole('combobox', { name: t('nettete.mode.label') }),
       screen.getByRole('button', { name: t('preset.tele') }),
       document.querySelector('.nt-compare')!,
-      document.querySelector('details')!,
     ];
     const suite = [haut, colA, colB, ...apres];
     for (let i = 1; i < suite.length; i++) {
@@ -342,9 +338,6 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B �
   // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, garde l'ISO et passe à 1/500 s
   expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
   expect(within(cartes('b')).queryByText('Correction')).not.toBeInTheDocument();
-  // les curseurs de B sont dans sa colonne, pas dans celle d'A
-  expect(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') })).toBeInTheDocument();
-  expect(within(reglages('a')).queryByRole('slider', { name: t('nettete.shutterB') })).toBeNull();
   await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
   const viseurB = () => screen.getByRole('group', { name: 'Viseur de B' });
   const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
@@ -352,13 +345,6 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : priorité à l’ouverture — B �
   expect(norm(viseurB().textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
   expect(norm(viseurA.textContent ?? '')).toContain(norm(`1/125${NBSP}s`));
   expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : 0${NBSP}IL` })).toBeInTheDocument();
-  // vitesse de B fixée à 1/125 s : l'écart de +2 IL avec A apparaît (carte, badge, viseur)
-  fireEvent.change(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') }), {
-    target: { value: String(SHUTTER_SPEEDS.indexOf(1 / 125) + 1) },
-  });
-  expect(valeur('b', 'nettete.card.exposureB')).toBe(`+2${NBSP}IL`);
-  expect(within(cartes('b')).getByText(t('expo.brighterThanA'))).toBeInTheDocument();
-  expect(within(viseurB()).getByRole('img', { name: `Indicateur d’exposition : +2${NBSP}IL` })).toBeInTheDocument();
 });
 
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {
@@ -409,32 +395,6 @@ test('WebGL indisponible : le viseur est quand même rendu', async () => {
   }
 });
 
-test('ISO 100 à 1/8 000 s : A « sous-exposé » ; B, en automatique, rejoint A (écart 0 avec sa référence)', async () => {
-  const user = monter();
-  await user.click(screen.getByText(t('realisme.exposure')));
-  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.shutter') }), String(1 / 8000));
-  await user.selectOptions(screen.getByRole('combobox', { name: t('expo.iso') }), '100');
-  expect(within(cartes('a')).getByText(t('expo.under'))).toBeInTheDocument();
-  expect(valeur('b', 'nettete.card.exposureB')).toBe(`0${NBSP}IL`);
-  expect(within(cartes('b')).queryByText(t('expo.darkerThanA'))).not.toBeInTheDocument();
-  // B 2 IL plus lent qu'en auto : plus clair qu'A (et non « surexposé », il reste sombre dans l'absolu)
-  fireEvent.change(within(reglages('b')).getByRole('slider', { name: t('nettete.shutterB') }), {
-    target: { value: String(SHUTTER_SPEEDS.indexOf(1 / 2000) + 1) },
-  });
-  expect(within(cartes('b')).getByText(t('expo.brighterThanA'))).toBeInTheDocument();
-  expect(within(cartes('b')).queryByText(t('expo.over'))).not.toBeInTheDocument();
-});
-
-test('changer de décor après un décalage d\'EV remet le curseur EV à la valeur du décor', async () => {
-  const user = monter();
-  await user.click(screen.getByText(t('realisme.lighting')));
-  const ev = () => screen.getByRole('slider', { name: t('lighting.ev') });
-  fireEvent.change(ev(), { target: { value: '7' } });
-  expect(ev()).toHaveValue('7');
-  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'jour');
-  expect(ev()).toHaveValue(String(DECORS.jour.ev));
-});
-
 test('mode équivalent : la phrase de comparaison précise « pas pour l\'exposition »', async () => {
   const user = monter();
   await passerEnEquivApsc(user);
@@ -471,4 +431,14 @@ test('préréglage « Portrait 85 mm » : étiquette Portrait sur A', async () =
   const user = monter();
   await user.click(screen.getByRole('button', { name: t('preset.portrait') }));
   expect(within(cartes('a')).getByText(t('usecase.portrait'))).toBeInTheDocument();
+});
+
+test('aucun panneau de réalisme ni curseur de vitesse ou d’ISO dans l’onglet', () => {
+  monter();
+  for (const k of ['realisme.lighting', 'realisme.exposure', 'realisme.filters'] as const) {
+    expect(screen.queryByText(t(k))).toBeNull();
+  }
+  for (const k of ['nettete.shutterB', 'nettete.isoB'] as const) {
+    expect(within(reglages('b')).queryByRole('slider', { name: t(k) })).toBeNull();
+  }
 });

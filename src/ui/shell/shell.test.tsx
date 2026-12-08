@@ -217,3 +217,31 @@ test('crédits en français : prose française', () => {
   expect(liste).toHaveTextContent("Base de boîtiers et d'objectifs (src/data/gear.ts)");
   expect(liste).toHaveTextContent('Lee Perry-Smith (triplegangers.com), via le dépôt three.js');
 });
+
+test('crédits : police Caveat et sons Pixabay, licences liées', () => {
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  for (const nom of ['Caveat', 'Camera shutter', 'Red fox screeching']) {
+    expect(screen.getByRole('link', { name: nom })).toBeInTheDocument();
+  }
+  const ofl = screen.getByRole('link', { name: 'SIL OFL 1.1' });
+  expect(ofl).toHaveAttribute('rel', expect.stringContaining('license'));
+  const pixabay = screen.getAllByRole('link', { name: 'Pixabay' });
+  expect(pixabay).toHaveLength(2);
+  for (const l of pixabay) expect(l).toHaveAttribute('rel', expect.stringContaining('license'));
+  expect(screen.getByRole('link', { name: 'Red fox screeching' }).closest('li')).toHaveTextContent('extrait');
+});
+
+test('crédits en anglais : intro et note du renard traduites', () => {
+  localStorage.setItem('dof-locale', 'en');
+  render(
+    <I18nProvider>
+      <Credits />
+    </I18nProvider>,
+  );
+  expect(screen.getByText(/sounds, fonts and data used in these simulators/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Red fox screeching' }).closest('li')).toHaveTextContent('excerpt');
+});

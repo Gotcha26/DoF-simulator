@@ -145,4 +145,27 @@ export const CREDITS: {
     licence: 'MIT',
     url: 'https://github.com/jherr/depth-of-field',
   },
+  // Onglet Programme (copie du « Pré au Tyrol ») : police des tirages et sons
+  {
+    name: 'Caveat',
+    author: 'Impallari Type (Google Fonts)',
+    licence: 'SIL OFL 1.1',
+    licenceUrl: 'https://openfontlicense.org',
+    url: 'https://fonts.google.com/specimen/Caveat',
+  },
+  {
+    name: 'Camera shutter',
+    author: 'MagiaZ (Pixabay)',
+    licence: 'Pixabay',
+    licenceUrl: 'https://pixabay.com/service/license-summary/',
+    url: 'https://pixabay.com/sound-effects/camera-shutter-474252/',
+  },
+  {
+    name: 'Red fox screeching',
+    author: 'craig.cerinocraigsays (Freesound), via freesound_community (Pixabay)',
+    authorNoteKey: 'credits.excerpt',
+    licence: 'Pixabay',
+    licenceUrl: 'https://pixabay.com/service/license-summary/',
+    url: 'https://pixabay.com/sound-effects/red-fox-screeching-64051/',
+  },
 ];

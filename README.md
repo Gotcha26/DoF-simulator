@@ -1,15 +1,34 @@
 # DoF-simulator
 
-Simulateur de profondeur de champ et de flou de bougé, pour comprendre ce que
-change un capteur, une focale, une ouverture ou un temps de pose. Les chiffres
-viennent de formules optiques testées ; l’image 3D les montre.
+Simulateurs photo : les programmes de l’appareil (P, A, S, M), la profondeur
+de champ et le flou de bougé, pour comprendre ce que change un réglage, un
+capteur, une focale, une ouverture ou un temps de pose. Les chiffres viennent
+de formules optiques testées ; les images les montrent.
 
 Interface en français ou en anglais, unités métriques ou impériales, thème
-clair ou sombre.
+clair ou sombre (l’onglet Programme reste en français, avec son propre thème
+sombre).
 
-## Ce que fait le simulateur
+## Ce que font les simulateurs
 
-L’application a deux onglets.
+L’application a trois onglets : Programme, Netteté et Vitesse.
+
+### Programme
+
+Un appareil photo dans un pré au Tyrol : on jongle entre les programmes P, A,
+S et M, on règle la focale, l’ouverture, la vitesse, l’ISO, la correction
+d’exposition, la balance des blancs et les filtres ND, on choisit l’heure et
+les nuages, puis on déclenche. Les tirages (bruit, flou de bougé, profondeur
+de champ) s’alignent sur une planche et se revoient à la loupe.
+
+Cet onglet est une **copie telle quelle** du simulateur « Pré au Tyrol » du
+dépôt [Gotcha26/photography-club](https://github.com/Gotcha26/photography-club)
+(dossier `cours/simulateur`, commit `c3b3882`), affichée dans une iframe :
+ses styles, son thème sombre et son raccourci Espace restent isolés du reste
+de l’application. Il est en français uniquement. L’original reste la
+référence : pour mettre à jour l’onglet, recopier ce dossier dans
+`public/tyrol/` sans le modifier. Son propre README (`public/tyrol/README.md`)
+détaille ce qu’il simule.
 
 ### Netteté
 
@@ -183,8 +202,8 @@ La version construite utilise des chemins relatifs (`base: './'`) : le dossier
 
 ## Intégration dans une page (iframe)
 
-L’onglet affiché est porté par le hash de l’URL : `#nettete` ou `#vitesse`.
-Un hash inconnu ou absent ouvre l’onglet Netteté. Changer le hash de l’iframe
+L’onglet affiché est porté par le hash de l’URL : `#programme`, `#nettete`
+ou `#vitesse`. Un hash inconnu ou absent ouvre l’onglet Programme. Changer le hash de l’iframe
 change d’onglet sans recharger la page.
 
 À chaque changement de taille du document, la page envoie sa hauteur à la
@@ -259,7 +278,9 @@ src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-fie
 src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
               paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
-src/ui/       composants React : coque, Netteté (dont le viseur), schéma de profil, Vitesse
+src/ui/       composants React : coque, Programme (iframe), Netteté (dont le viseur),
+              schéma de profil, Vitesse
+public/tyrol/ copie telle quelle du simulateur « Pré au Tyrol » (onglet Programme)
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
               buste de rhéteur (outils communs dans sketchfab.mjs)
@@ -316,6 +337,13 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) (Josh Dean),
   [St. Peters Square Night](https://polyhaven.com/a/st_peters_square_night) (Andreas Mischok),
   [Piazza San Marco](https://polyhaven.com/a/piazza_san_marco) (Greg Zaal).
+- **Onglet Programme** (`public/tyrol/`) : police
+  [Caveat](https://fonts.google.com/specimen/Caveat) (Impallari Type), licence
+  [SIL OFL 1.1](https://openfontlicense.org) ; sons sous
+  [licence Pixabay](https://pixabay.com/service/license-summary/) (mention non
+  obligatoire) : [Camera shutter](https://pixabay.com/sound-effects/camera-shutter-474252/)
+  (MagiaZ), et un extrait de [Red fox screeching](https://pixabay.com/sound-effects/red-fox-screeching-64051/)
+  (craig.cerinocraigsays sur Freesound, via freesound_community).
 
 Ces crédits sont aussi affichés en bas de l’application.
 

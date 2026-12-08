@@ -26,7 +26,7 @@ export function sentences(f: Format): Sentences {
     if (isFF) {
       parts.push(`${name} à ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)}${NB}: ${zone(col)} (hyperfocale ${f.fmtDist(col.hyper)}).`);
     } else {
-      parts.push(`${name} à ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)} cadre comme un ${f.fmt(col.fEq, col.fEq >= 10 ? 2 : 3)}${NB}mm et a, pour la profondeur de champ, la netteté d'un 24${NB}×${NB}36 à ${f.fmtAperture(col.NEq)}${NB}: ${zone(col)}.`);
+      parts.push(`À cadrage identique, ${phrase(col)} à ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)} a, pour la profondeur de champ, le même rendu qu'un 24${NB}×${NB}36 avec un ${f.fmt(col.fEq, col.fEq >= 10 ? 2 : 3)}${NB}mm ouvert à ${f.fmtAperture(col.NEq)}.`);
     }
     // À focale, ouverture et distance égales, PdC ∝ c ∝ 1/k : k fois plus courte (k > 1) ou 1/k fois plus longue (k < 1)
     if (mode === 'focal' && !isFF && Math.abs(focalGap(col, other)) < EQ_TOL) {

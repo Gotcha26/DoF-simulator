@@ -18,6 +18,13 @@ describe('phrases en anglais', () => {
     expect(txt).toContain('f/1.8');
   });
 
+  test('read de B (capteur non plein format) : même rendu qu’un 24 × 36 avec la focale et l’ouverture équivalentes', () => {
+    const d = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 1, mode: 'cadrage' });
+    expect(s.read(d.b, d.a, 'cadrage').replace(/\s/g, ' ')).toMatch(
+      /^At identical framing, the Micro Four Thirds at 50 mm f\/2\.8 has, for depth of field, the same rendering as a 24 × 36 with a 100 mm lens at f\/5\.6\. /,
+    );
+  });
+
   test('compare en mode équivalent parle de profondeur de champ', () => {
     expect(s.compare(r.a, r.b, 'equiv')).toContain('depth of field');
   });

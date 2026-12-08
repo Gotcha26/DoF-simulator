@@ -31,6 +31,13 @@ const run = (input: NetteteInput) => {
 };
 
 describe('phrases de lecture et de comparaison (fr)', () => {
+  test('lecture de B (capteur non plein format) : formulation de l’utilisateur, sans parler d’exposition', () => {
+    const { readB } = run({ ...base(), mode: 'cadrage', a: sel('ff', 50, 2.8), dist: 1 });
+    expect(readB.replace(/\s/g, ' ')).toBe(
+      'À cadrage identique, le Micro 4/3 à 50 mm f/2,8 a, pour la profondeur de champ, le même rendu qu\'un 24 × 36 avec un 100 mm ouvert à f/5,6. Fond à l\'infini flouté sur 3,5 % de la hauteur d\'image.',
+    );
+  });
+
   test("mode cadrage : phrase « À cadrage égal, B se plaçant à … », jamais deux « : »", () => {
     const { compare } = run({ ...base(), mode: 'cadrage' });
     expect(compare).toMatch(/^À cadrage égal, B se plaçant à 6\sm au lieu de 3\sm/);
@@ -96,7 +103,8 @@ describe('phrases de lecture et de comparaison (fr)', () => {
   test('phrase de lecture : libellé de capteur avec article et majuscule', () => {
     const b = base(); b.b = sel('apsc', 50, 1.8);
     const { readA, readB } = run(b);
-    expect(readB).toMatch(/^L'APS-C Sony \/ Nikon \/ Fuji à 32,6 mm/);
+    // capteur non plein format : la phrase commence par « À cadrage identique », le libellé garde son article
+    expect(readB).toMatch(/^À cadrage identique, l'APS-C Sony \/ Nikon \/ Fuji à 32,6\smm/);
     expect(readA).toMatch(/^Le plein format 24 × 36 à 50 mm/);
   });
 

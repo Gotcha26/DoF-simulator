@@ -25,7 +25,7 @@ export function sentences(f: Format): Sentences {
     if (isFF) {
       parts.push(`${name} at ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)}: ${zone(col)} (hyperfocal ${f.fmtDist(col.hyper)}).`);
     } else {
-      parts.push(`${name} at ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)} frames the same as a ${f.fmt(col.fEq, col.fEq >= 10 ? 2 : 3)}${NB}mm and, for depth of field, has the sharpness of a 24${NB}×${NB}36 at ${f.fmtAperture(col.NEq)}: ${zone(col)}.`);
+      parts.push(`At identical framing, ${phrase(col)} at ${f.fmt(col.f)}${NB}mm ${f.fmtAperture(col.N)} has, for depth of field, the same rendering as a 24${NB}×${NB}36 with a ${f.fmt(col.fEq, col.fEq >= 10 ? 2 : 3)}${NB}mm lens at ${f.fmtAperture(col.NEq)}.`);
     }
     // At equal focal length, aperture and distance, DoF ∝ c ∝ 1/k: k times shorter (k > 1) or 1/k times longer (k < 1)
     if (mode === 'focal' && !isFF && Math.abs(focalGap(col, other)) < EQ_TOL) {

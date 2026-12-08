@@ -34,6 +34,19 @@ describe('phrases en anglais', () => {
     expect(s.exposureDelta(-2)).toBe(`−2${NBSP}EV`);
   });
 
+  test('exposureStops : crans au tiers d’IL, en EV', () => {
+    expect(s.exposureStops(0)).toBe(`0${NBSP}EV`);
+    expect(s.exposureStops(-4 / 3)).toBe(`−1${NBSP}1/3${NBSP}EV`);
+    expect(s.exposureStops(2 / 3)).toBe(`+2/3${NBSP}EV`);
+    expect(s.exposureStops(0.7)).toBe(`+0.7${NBSP}EV`);
+  });
+
+  test('correctionValue et exposureCompare avec correction de B', () => {
+    expect(s.correctionValue(-2, 1531, null)).toBe(`−2${NBSP}EV → ISO${NBSP}1600`);
+    const d = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
+    expect(s.exposureCompare(d.a, d.b, 0, 2, -2).replace(/\s/g, ' ')).toContain('compensation');
+  });
+
   test('vitesseRead : non vide, sans « undefined »', () => {
     const txt = s.vitesseRead(deriveVitesse({ f: 50, t: 1 / 125, vKmh: 50 }));
     expect(txt.length).toBeGreaterThan(0);

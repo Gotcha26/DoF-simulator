@@ -15,12 +15,15 @@ export function Cards({
   capped,
   exposure,
   useCase,
+  refShutter,
 }: {
   id: 'a' | 'b';
   col: Column;
   capped: boolean;
   exposure: ColExposure;
   useCase: UseCase | null;
+  /** Vitesse d'A : la carte de B la mentionne si la sienne a pris le relais de la correction. */
+  refShutter?: number;
 }): JSX.Element {
   const { t, fmt, s } = useI18n();
   const items: { key: StringKey; value: number }[] = [
@@ -53,6 +56,19 @@ export function Cards({
           <dt>{t('nettete.card.exposure')}</dt>
           <dd>{s.exposureDelta(exposure.delta)}</dd>
         </div>
+        {/* correction de B (A n'en a jamais) : sa valeur et l'ISO, voire la vitesse, qui l'appliquent */}
+        {Math.abs(exposure.correction) >= 0.05 && (
+          <div className="nt-card">
+            <dt>{t('nettete.card.compB')}</dt>
+            <dd>
+              {s.correctionValue(
+                exposure.correction,
+                exposure.iso,
+                refShutter !== undefined && Math.abs(exposure.shutter / refShutter - 1) > 1e-6 ? exposure.shutter : null,
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
       {(col.diffraction || col.outOfLens || col.belowF1 || capped || exposure.verdict !== 'ok') && (
         <ul className="nt-badges">

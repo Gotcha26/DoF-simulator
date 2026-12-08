@@ -213,8 +213,8 @@ export function NettetePanel(): JSX.Element {
           <Viewfinder
             id={sc.id}
             col={sc.col}
-            shutter={ex.shutter}
-            iso={ex.iso}
+            shutter={sc.exposure.shutter}
+            iso={sc.exposure.iso}
             exposure={sc.exposure}
             subjectDist={sc.subjectDist}
             fps={state.expo.mode === 'video' ? state.expo.fps : null}
@@ -257,7 +257,7 @@ export function NettetePanel(): JSX.Element {
   const cardsBlock = (
     <div className="nt-cards-pair">
       <Cards id="a" col={r.a} capped={scenes[0].params.capped} exposure={ex.a} useCase={useCaseOf(r.a)} />
-      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} />
+      <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} refShutter={ex.shutter} />
     </div>
   );
 
@@ -298,7 +298,7 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta) : '';
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta, ex.b.correction) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}
@@ -344,7 +344,7 @@ export function NettetePanel(): JSX.Element {
         </div>
         <div className="nt-col nt-col-b">
           {sceneFigure(scenes[1])}
-          <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} />
+          <Cards id="b" col={r.b} capped={scenes[1].params.capped} exposure={ex.b} useCase={useCaseOf(r.b)} refShutter={ex.shutter} />
           {controlsB}
         </div>
         {modeBar}

@@ -335,6 +335,20 @@ test('carte « Écart d\'exposition » : B (APS-C, mode équivalent, f/1,9 réel
   expect(within(cartes('a')).queryByText(t('expo.under'))).not.toBeInTheDocument();
 });
 
+test('mode équivalent, B Micro 4/3 (f/1,4) : B aligné sur A par son ISO — carte et viseur de B', async () => {
+  const user = monter();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
+  // place de nuit, EV 4 : A à 1/125 s et ≈ 6100 ISO ; B, 2 IL plus ouvert, descend à ≈ 1530 ISO
+  expect(valeur('b', 'nettete.card.exposure')).toBe(`0${NBSP}IL`);
+  expect(norm(valeur('b', 'nettete.card.compB'))).toBe(norm(`−2${NBSP}IL → ISO${NBSP}1600`));
+  expect(within(cartes('a')).queryByText(t('nettete.card.compB'))).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
+  const viseurB = screen.getByRole('group', { name: 'Viseur de B' });
+  const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
+  expect(norm(viseurB.textContent ?? '')).toContain(norm(`ISO${NBSP}1600`));
+  expect(norm(viseurA.textContent ?? '')).toContain(norm(`ISO${NBSP}6400`));
+});
+
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {
   const user = monter();
   expect(screen.queryAllByRole('group', { name: /Viseur de/ })).toHaveLength(0);

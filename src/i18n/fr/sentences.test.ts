@@ -256,6 +256,28 @@ describe('phrases d\'exposition', () => {
     expect(s.exposureDelta(-2)).toBe(`−2${NBSP}IL`);
   });
 
+  test('exposureStops : crans au tiers d’IL écrits comme sur un appareil, sinon décimales', () => {
+    expect(s.exposureStops(0)).toBe(`0${NBSP}IL`);
+    expect(s.exposureStops(-2)).toBe(`−2${NBSP}IL`);
+    expect(s.exposureStops(1 / 3)).toBe(`+1/3${NBSP}IL`);
+    expect(s.exposureStops(-4 / 3)).toBe(`−1${NBSP}1/3${NBSP}IL`);
+    expect(s.exposureStops(0.7)).toBe(`+0,7${NBSP}IL`);
+  });
+
+  test('correctionValue : correction, puis ISO (et vitesse si elle change)', () => {
+    expect(s.correctionValue(-2, 1531, null)).toBe(`−2${NBSP}IL → ISO${NBSP}1600`);
+    expect(s.correctionValue(-2, 50, 1 / 250)).toBe(`−2${NBSP}IL → ISO${NBSP}50, 1/250${NBSP}s`);
+  });
+
+  test('exposureCompare : B corrigé, la phrase le dit', () => {
+    const r = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
+    const txt = s.exposureCompare(r.a, r.b, 0, 2, -2).replace(/\s/g, ' ');
+    expect(txt).toContain('2 IL de plus');
+    expect(txt).toContain('correction de B');
+    expect(txt).toContain('−2 IL');
+    expect(s.exposureCompare(r.a, r.b, 0, 2, 0).replace(/\s/g, ' ')).not.toContain('correction de B');
+  });
+
   test('exposureCompare : ouvertures réelles différentes', () => {
     const r = derive({ a: sel('ff', 50, 2.8), b: sel('apsc', 50, 2.8), dist: 3, mode: 'equiv' });
     const txt = s.exposureCompare(r.a, r.b, 0, -1.17).replace(/\s/g, ' ');

@@ -69,6 +69,33 @@ describe('RealismePanels', () => {
     expect(onPatch).toHaveBeenCalledWith({ iso: 800 });
   });
 
+  it('correction de B : « Alignée sur A » par défaut, 31 crans de −5 à +5 IL', () => {
+    monter();
+    const liste = screen.getByLabelText('Correction de B') as HTMLSelectElement;
+    expect(liste.value).toBe('align');
+    expect(liste.selectedOptions[0].textContent).toBe('Alignée sur A');
+    expect(liste.options).toHaveLength(32);
+    expect(liste.options[1].textContent).toBe(`+5${NBSP}IL`);
+    expect(liste.options[31].textContent).toBe(`−5${NBSP}IL`);
+  });
+
+  it('correction de B : choisir 0 IL puis −1 1/3 IL appelle onPatch({ compB })', async () => {
+    const { onPatch } = monter();
+    const liste = screen.getByLabelText('Correction de B');
+    // valeurs en tiers d'IL (le libellé contient des espaces insécables)
+    await userEvent.selectOptions(liste, '0');
+    expect(onPatch).toHaveBeenCalledWith({ compB: 0 });
+    await userEvent.selectOptions(liste, '-4');
+    expect(onPatch).toHaveBeenLastCalledWith({ compB: -4 / 3 });
+  });
+
+  it('correction de B manuelle : le cran est sélectionné', () => {
+    monter({ compB: -2 / 3 });
+    expect((screen.getByLabelText('Correction de B') as HTMLSelectElement).selectedOptions[0].textContent).toBe(
+      `−2/3${NBSP}IL`,
+    );
+  });
+
   it('« Exposer correctement » appelle onExposeCorrectly', async () => {
     const { onExposeCorrectly } = monter();
     await userEvent.click(screen.getByRole('button', { name: 'Exposer correctement' }));

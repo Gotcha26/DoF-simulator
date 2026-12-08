@@ -12,7 +12,12 @@ export interface Sentences {
 
   // Exposition : écart signé en IL, et comparaison quand les ouvertures réelles diffèrent ('' si écarts égaux)
   exposureDelta(delta: number): string;
-  exposureCompare(a: Column, b: Column, da: number, db: number): string;
+  /** Écart brut de B face à A (da, db) ; `correction` : IL appliqués à B (0 : non corrigé). */
+  exposureCompare(a: Column, b: Column, da: number, db: number, correction?: number): string;
+  /** IL au cran de 1/3 écrits comme sur un appareil (« −1 1/3 IL ») ; sinon comme exposureDelta. */
+  exposureStops(il: number): string;
+  /** Correction de B et sa traduction : « −2 IL → ISO 1600 » (+ vitesse si `shutter` non nul). */
+  correctionValue(correction: number, iso: number, shutter: number | null): string;
 
   // Volet Vitesse (les cellules du tableau sont composées par le composant à partir de ces formats)
   vitesseRead(der: VitesseDerived): string;

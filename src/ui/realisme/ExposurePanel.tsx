@@ -11,12 +11,14 @@ import {
   type VideoSystem,
   type WbMode,
 } from '../../core/exposure';
-import { KELVIN_RANGE, type ExposureDerived, type ExposureSettings } from '../../core/exposure-model';
+import { COMP_RANGE, KELVIN_RANGE, type ExposureDerived, type ExposureSettings } from '../../core/exposure-model';
 import { useI18n } from '../../i18n';
 import { NBSP } from '../../i18n/format';
 import type { StringKey } from '../../i18n/types';
 
 const SYSTEMS = Object.keys(VIDEO_SYSTEMS) as VideoSystem[];
+// Crans de la correction de B, en tiers d'IL, du plus clair au plus sombre (+5 → −5 IL)
+const COMP_THIRDS = Array.from({ length: (COMP_RANGE[1] - COMP_RANGE[0]) * 3 + 1 }, (_, i) => COMP_RANGE[1] * 3 - i);
 
 export function ExposurePanel(p: {
   settings: ExposureSettings;
@@ -24,7 +26,7 @@ export function ExposurePanel(p: {
   onPatch(patch: Partial<ExposureSettings>): void;
   onExposeCorrectly(): void;
 }): JSX.Element {
-  const { t, format, fmt } = useI18n();
+  const { t, format, fmt, s: phrases } = useI18n();
   const { settings: s, derived: d } = p;
   const sysId = useId();
   const fpsId = useId();
@@ -32,6 +34,7 @@ export function ExposurePanel(p: {
   const isoId = useId();
   const wbId = useId();
   const wbKId = useId();
+  const compBId = useId();
   const video = s.mode === 'video';
 
   // Kelvin : texte local, le réducteur ne borne qu'une valeur complète (sinon « 6500 » devient 2500 puis 10000)
@@ -195,6 +198,25 @@ export function ExposurePanel(p: {
           />
         </div>
       )}
+
+      <div className="rl-field">
+        <label htmlFor={compBId}>{t('expo.compB')}</label>
+        <select
+          id={compBId}
+          value={s.compB === 'align' ? 'align' : String(Math.round(s.compB * 3))}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            p.onPatch({ compB: v === 'align' ? 'align' : Number(v) / 3 });
+          }}
+        >
+          <option value="align">{t('expo.compB.align')}</option>
+          {COMP_THIRDS.map((n) => (
+            <option key={n} value={String(n)}>
+              {phrases.exposureStops(n / 3)}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <button type="button" className="nt-btn" onClick={p.onExposeCorrectly}>
         {t('expo.expose')}

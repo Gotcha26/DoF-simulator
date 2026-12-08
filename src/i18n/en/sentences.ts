@@ -5,7 +5,7 @@ import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerive
 import { nearestIso } from '../../core/exposure';
 import { NBSP as NB, type Format } from '../format';
 import { thirdsText } from '../stops';
-import type { Sentences, StringKey } from '../types';
+import type { CompB, Sentences, StringKey } from '../types';
 import { strings } from './strings';
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -100,13 +100,18 @@ export function sentences(f: Format): Sentences {
 
   // Different real apertures: B receives more or less light than A at the same shutter speed and ISO;
   // if B is compensated, the sentence says how
-  function exposureCompare(a: Column, b: Column, da: number, db: number, correction = 0): string {
+  function exposureCompare(a: Column, b: Column, da: number, db: number, comp?: CompB): string {
     if (Math.abs(da - db) < 0.1) return '';
     const ev = strings['unit.il'];
     const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${ev} ${db < da ? 'less' : 'more'} light`;
     const base = `At the same shutter speed and ISO, B at ${f.fmtAperture(b.N)} receives ${diff} than A at ${f.fmtAperture(a.N)}: the equivalent aperture applies to depth of field, not to exposure.`;
-    if (Math.abs(correction) < 0.05) return base;
-    return `${base} B's exposure compensation (${exposureStops(correction)}) offsets it through its ISO.`;
+    if (!comp || Math.abs(comp.correction) < 0.05) return base;
+    const means = comp.shutterChanged ? 'through its ISO and shutter speed' : 'through its ISO';
+    const corr = `B's exposure compensation (${exposureStops(comp.correction)})`;
+    // "offsets" only when nothing is left; otherwise say where the difference stands
+    if (Math.abs(comp.remaining) < 0.05) return `${base} ${corr} offsets it ${means}.`;
+    const verb = Math.abs(comp.remaining) < Math.abs(db - da) ? 'brings the difference down to' : 'takes the difference to';
+    return `${base} ${corr}, ${means}, ${verb} ${exposureDelta(comp.remaining)}.`;
   }
 
   // ---------------------------------------------------------------------

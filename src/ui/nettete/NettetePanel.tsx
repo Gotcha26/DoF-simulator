@@ -298,7 +298,13 @@ export function NettetePanel(): JSX.Element {
   );
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta, ex.b.correction) : '';
+  // écart brut d'abord, puis ce que la correction de B en fait réellement (compensé, réduit ou accentué)
+  const compB = {
+    correction: ex.b.correction,
+    remaining: ex.b.delta - ex.a.delta,
+    shutterChanged: Math.abs(ex.b.shutter / ex.shutter - 1) > 1e-6,
+  };
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.a.rawDelta, ex.b.rawDelta, compB) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}

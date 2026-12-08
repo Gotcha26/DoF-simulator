@@ -44,7 +44,13 @@ describe('phrases en anglais', () => {
   test('correctionValue et exposureCompare avec correction de B', () => {
     expect(s.correctionValue(-2, 1531, null)).toBe(`−2${NBSP}EV → ISO${NBSP}1600`);
     const d = derive({ a: sel('ff', 50, 2.8), b: sel('m43', 50, 2.8), dist: 3, mode: 'equiv' });
-    expect(s.exposureCompare(d.a, d.b, 0, 2, -2).replace(/\s/g, ' ')).toContain('compensation');
+    const comp = (correction: number, remaining: number, shutterChanged = false) =>
+      s.exposureCompare(d.a, d.b, 0, 2, { correction, remaining, shutterChanged }).replace(/\s/g, ' ');
+    expect(comp(-2, 0)).toContain("B's exposure compensation (−2 EV) offsets it through its ISO.");
+    expect(comp(-2, 0, true)).toContain('through its ISO and shutter speed.');
+    expect(comp(-1, 1)).toContain('brings the difference down to +1 EV');
+    expect(comp(-1, 1)).not.toContain('offsets');
+    expect(comp(1, 3)).toContain('takes the difference to +3 EV');
   });
 
   test('vitesseRead : non vide, sans « undefined »', () => {

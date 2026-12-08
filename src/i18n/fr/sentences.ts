@@ -5,7 +5,7 @@ import { FOCUS_N, SENSOR as V_SENSOR, SHUTTERS, type Verdict, type VitesseDerive
 import { nearestIso } from '../../core/exposure';
 import { NBSP as NB, type Format } from '../format';
 import { thirdsText } from '../stops';
-import type { Sentences, StringKey } from '../types';
+import type { CompB, Sentences, StringKey } from '../types';
 import { strings } from './strings';
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -101,13 +101,18 @@ export function sentences(f: Format): Sentences {
 
   // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques ;
   // si B est corrigé, la phrase dit comment
-  function exposureCompare(a: Column, b: Column, da: number, db: number, correction = 0): string {
+  function exposureCompare(a: Column, b: Column, da: number, db: number, comp?: CompB): string {
     if (Math.abs(da - db) < 0.1) return '';
     const il = strings['unit.il'];
     const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${il} ${db < da ? 'de moins' : 'de plus'}`;
     const base = `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
-    if (Math.abs(correction) < 0.05) return base;
-    return `${base} La correction de B (${exposureStops(correction)}) le compense par son ISO.`;
+    if (!comp || Math.abs(comp.correction) < 0.05) return base;
+    const moyen = comp.shutterChanged ? 'par son ISO et sa vitesse' : 'par son ISO';
+    const corr = `La correction de B (${exposureStops(comp.correction)})`;
+    // « compense » seulement s'il ne reste rien ; sinon on dit où en est l'écart
+    if (Math.abs(comp.remaining) < 0.05) return `${base} ${corr} le compense ${moyen}.`;
+    const verbe = Math.abs(comp.remaining) < Math.abs(db - da) ? 'ramène' : 'porte';
+    return `${base} ${corr}, ${moyen}, ${verbe} l'écart à ${exposureDelta(comp.remaining)}.`;
   }
 
   // ---------------------------------------------------------------------

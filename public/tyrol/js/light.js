@@ -36,6 +36,42 @@
   const CLOUD_TOP = colTable([[-10, '#1d2236'], [-5, '#55506e'], [-2, '#d99aa2'], [1, '#ffcfa0'], [6, '#ffe6c8'], [15, '#ffffff'], [90, '#ffffff']]);
   const CLOUD_BASE = colTable([[-10, '#141a2c'], [-5, '#3d3a58'], [-2, '#8f6577'], [1, '#d88a6a'], [6, '#e9c2a4'], [15, '#d7e0ea'], [90, '#d7e0ea']]);
   const SNOW = colTable([[-8, '#5b6488'], [-4, '#8c93b8'], [-1, '#e0a7b8'], [1, '#ffb59a'], [5, '#ffd9c2'], [12, '#f4f7fb'], [90, '#f4f7fb']]);
+  // --- Éclairement du premier plan (voir shading.js) ----------------
+  // Lumière perdue par le sol par rapport au plein soleil (IL)
+  const GROUND_EV_TAB = [[-12, -3.5], [-6, -2.5], [-3, -1.8], [0, -1], [6, -0.5], [20, -0.3], [45, 0], [90, 0]];
+  // Soleil direct sur une face tournée vers lui, la lumière du ciel valant 1 (version adoucie en plein jour)
+  const DIRECT_TAB = [[-0.5, 0], [2, 1.5], [5, 3], [10, 3], [20, 2.5], [40, 2], [90, 2]];
+  const SUN_K_TAB = [[0, 2500], [5, 3800], [10, 4500], [20, 5200], [40, 5500], [90, 5600]];
+  const SKY_K = 10000;
+  const ZENITH_EV = 0.4;      // lumière ajoutée au premier plan quand le soleil est haut (IL)
+
+  function kelvinRGB(T) {
+    const t = T / 100;
+    let r, g, b;
+    if (t <= 66) {
+      r = 255; g = 99.4708025861 * Math.log(t) - 161.1195681661;
+      b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+    } else {
+      r = 329.698727446 * Math.pow(t - 60, -0.1332047592);
+      g = 288.1221695283 * Math.pow(t - 60, -0.0755148492); b = 255;
+    }
+    return [r, g, b].map(v => Math.pow(S.clamp(v, 1, 255) / 255, 2.2));
+  }
+
+  // Les teintes sont relatives à la température K de l'ensemble, déjà traitée par la balance des blancs
+  function illumination(elD, K, direct, ov, vy) {
+    const D = table(DIRECT_TAB, elD) * direct;
+    const ref = kelvinRGB(K), rel = T => kelvinRGB(T).map((v, i) => v / ref[i]);
+    return {
+      // La seconde partie est le surcroît de lumière du soleil haut (il disparaît avec les nuages)
+      groundEv: (Math.min(table(GROUND_EV_TAB, elD), -0.2 * ov) || 0) + ZENITH_EV * S.smooth(20, 50, elD) * direct,
+      D, Eh: 1 + D * Math.max(0, vy),
+      sunTint: rel(table(SUN_K_TAB, elD)),
+      skyTint: rel(SKY_K + (K - SKY_K) * ov),
+      desat: 0.25 * (1 - S.smooth(-3, 6, elD)),
+    };
+  }
+
   const OVC_ZEN = S.hex('#a3abb5'), OVC_HOR = S.hex('#c9ced3'), NIGHT = S.hex('#090d18');
 
   function sunPosition(hour) {
@@ -78,6 +114,7 @@
     const zen = S.mix(table(ZEN, elD), ovZen, ov * 0.9);
     const hor = S.mix(table(HOR, elD), ovHor, ov * 0.9);
     const grey = S.mix(S.hex('#b5bcc4'), NIGHT, 1 - night), greyB = S.mix(S.hex('#8e97a1'), NIGHT, 1 - night);
+    const illum = illumination(elD, K, direct, ov, vec.y);
     cache = {
       hour: st.hour, cover: c, el: elD, az: az / RAD, rel, vec, ev, K,
       sunUp, direct, golden, ov, night,
@@ -87,7 +124,10 @@
       cloudBase: S.mix(table(CLOUD_BASE, elD), greyB, ov * 0.8),
       snow: S.mix(table(SNOW, elD), S.mix(S.hex('#e8edf2'), NIGHT, (1 - night) * 0.7), ov * 0.7),
       haze: S.mix(S.mix(S.hex('#b8cbe0'), hor, 0.55), NIGHT, (1 - night) * 0.6),
-      shadowAlpha: 0.42 * direct,
+      illum,
+      // Ombre portée : ce qu'il reste de lumière quand le soleil est masqué. Le pré est fait de brins dressés,
+      // qui prennent le soleil rasant bien plus qu'un sol plat (d'où le second terme).
+      shadowAlpha: 1 - Math.pow(1 / (1 + illum.D * Math.max(vec.y, 0.5 * Math.cos(el))), 1 / 2.2),
       cloudShadowAlpha: 0.3 * sunUp * (1 - ov) * S.smooth(0.08, 0.3, c),
       Lf: Math.min(20, 1 / Math.tan(Math.max(el, 0.01))),   // longueur d'ombre par mètre de hauteur
       sunDir: compass(az / RAD),
@@ -98,5 +138,5 @@
 
   const fmtHour = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
-  SIM.light = { compute, PRESETS, HEADING, compass, fmtHour, sunPosition };
+  SIM.light = { compute, kelvinRGB, PRESETS, HEADING, compass, fmtHour, sunPosition };
 })(window.SIM);

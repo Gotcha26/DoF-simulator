@@ -120,25 +120,13 @@
   }
 
   // --- Balance des blancs -------------------------------------------
-  function kelvinRGB(T) {
-    const t = T / 100;
-    let r, g, b;
-    if (t <= 66) {
-      r = 255; g = 99.4708025861 * Math.log(t) - 161.1195681661;
-      b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
-    } else {
-      r = 329.698727446 * Math.pow(t - 60, -0.1332047592);
-      g = 288.1221695283 * Math.pow(t - 60, -0.0755148492); b = 255;
-    }
-    return [r, g, b].map(v => Math.pow(clamp(v, 1, 255) / 255, 2.2));
-  }
   function wbInfo(st) {
     const Ts = SIM.light.compute(st).K;
     let Tw;
     if (st.wb === 'auto') Tw = Ts * 0.85 + 5500 * 0.15;   // l'automatisme garde un peu d'ambiance
     else if (st.wb === 'kelvin') Tw = st.wbK;
     else Tw = WB_PRESETS[st.wb].K;
-    const a = kelvinRGB(Ts), b = kelvinRGB(Tw);
+    const a = SIM.light.kelvinRGB(Ts), b = SIM.light.kelvinRGB(Tw);
     let g = [a[0] / b[0], a[1] / b[1], a[2] / b[2]];
     const n = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2];
     g = g.map(v => v / n);
@@ -240,14 +228,6 @@
   const boxes = { girl: null, tractor: null };
   // Direction du soleil → position à l'écran (même hors du cadre)
   function sunScreen(cam) { const v = LT.vec, D = 1e6; return cam.proj(v.x * D, v.y * D + S.CAM_H, v.z * D); }
-  // Sujet à contre-jour : plus sombre ; éclairé de face : un peu plus clair
-  function subjectFilter() {
-    if (!FILTER_OK) return 'none';
-    const front = -LT.vec.z;
-    const f = 1 + LT.direct * (0.1 * Math.max(0, front) - 0.32 * Math.max(0, -front));
-    return Math.abs(f - 1) < 0.02 ? 'none' : `brightness(${f.toFixed(3)})`;
-  }
-
   // --- Ombres portées ------------------------------------------------
   // Une ombre est un polygone au sol (x, z). Pour un point à la hauteur y au-dessus du sol,
   // l'ombre tombe à y · Lf mètres, à l'opposé du soleil (Lf = 1 / tan(hauteur du soleil)).
@@ -398,7 +378,7 @@
         if (pts.length < 2) break;
         const pb = cam.proj(it.z * Math.tan(cam.yaw), it.base * 0.3, it.z);
         const g = c.createLinearGradient(0, vmin, 0, pb ? Math.max(pb.v, vmin + 1) : vmin + 200);
-        g.addColorStop(0, S.haze(it.top, it.z)); g.addColorStop(1, S.haze(it.bottom, it.z));
+        g.addColorStop(0, S.haze(SIM.shading.groundRGB(it.top), it.z)); g.addColorStop(1, S.haze(SIM.shading.groundRGB(it.bottom), it.z));
         const bottom = H + M + 600;
         const outline = () => { c.beginPath(); c.moveTo(pts[0][0], bottom); for (const p of pts) c.lineTo(p[0], p[1]); c.lineTo(pts[pts.length - 1][0], bottom); c.closePath(); };
         outline(); c.fillStyle = g; c.fill();
@@ -475,7 +455,7 @@
         }
         if (first) break;
         c.lineTo(uR, H + M + 600); c.lineTo(uL, H + M + 600); c.closePath();
-        c.fillStyle = it.col; c.fill();
+        c.fillStyle = SIM.shading.ground(it.rgb); c.fill();
         // Ombres qui tombent sur cette bande de pré (les bandes plus proches repeindront le reste)
         if (activeShadows.length) {
           const zN = it.z / 1.055;
@@ -496,7 +476,7 @@
         if (!p) break;
         const hp = it.h * p.s;
         if (hp < 2 || p.u < -M || p.u > W + M || p.v - hp > H + M || p.v < -M) break;
-        c.strokeStyle = it.col; c.lineWidth = Math.max(0.7, 0.005 * p.s);
+        c.strokeStyle = SIM.shading.ground(it.col); c.lineWidth = Math.max(0.7, 0.005 * p.s);
         c.beginPath();
         c.moveTo(p.u, p.v); c.quadraticCurveTo(p.u + it.lean * hp * 0.2, p.v - hp * 0.6, p.u + it.lean * hp, p.v - hp);
         c.moveTo(p.u + 0.01 * p.s, p.v); c.quadraticCurveTo(p.u - it.lean * hp * 0.1, p.v - hp * 0.5, p.u - it.lean * hp * 0.6 + 0.01 * p.s, p.v - hp * 0.8);
@@ -507,26 +487,27 @@
         const p = cam.proj(it.x, it.y + it.stem, it.z);
         if (!p || p.u < -M || p.u > W + M || p.v < -M || p.v > H + M + 40) break;
         const r = it.size * p.s;
+        const sol = SIM.shading.ground, petale = sol(it.col), coeur = sol('#f5c518');
         if (r < 0.8) {
-          c.globalAlpha = 0.35 + r * 0.6; c.fillStyle = it.col;
+          c.globalAlpha = 0.35 + r * 0.6; c.fillStyle = petale;
           c.fillRect(p.u - 0.7, p.v - 0.7, 1.4, 1.4); c.globalAlpha = 1;
           break;
         }
         const stem = it.stem * p.s;
         if (stem > 2) {
-          c.strokeStyle = '#3d7526'; c.lineWidth = Math.max(0.6, 0.004 * p.s);
+          c.strokeStyle = sol('#3d7526'); c.lineWidth = Math.max(0.6, 0.004 * p.s);
           c.beginPath(); c.moveTo(p.u, p.v); c.lineTo(p.u + stem * 0.06, p.v + stem); c.stroke();
         }
         if (it.daisy && r > 3) {
-          c.fillStyle = '#ffffff';
+          c.fillStyle = sol('#ffffff');
           for (let k = 0; k < 9; k++) {
             const a = k * TAU / 9;
             c.beginPath(); c.ellipse(p.u + Math.cos(a) * r * 0.55, p.v + Math.sin(a) * r * 0.4, r * 0.48, r * 0.17, a, 0, TAU); c.fill();
           }
-          c.fillStyle = '#f5c518'; c.beginPath(); c.arc(p.u, p.v, r * 0.32, 0, TAU); c.fill();
+          c.fillStyle = coeur; c.beginPath(); c.arc(p.u, p.v, r * 0.32, 0, TAU); c.fill();
         } else {
-          c.fillStyle = it.col; c.beginPath(); c.arc(p.u, p.v, r, 0, TAU); c.fill();
-          if (r > 2) { c.fillStyle = it.daisy ? '#f5c518' : 'rgba(60,30,10,0.35)'; c.beginPath(); c.arc(p.u, p.v, r * 0.35, 0, TAU); c.fill(); }
+          c.fillStyle = petale; c.beginPath(); c.arc(p.u, p.v, r, 0, TAU); c.fill();
+          if (r > 2) { c.fillStyle = it.daisy ? coeur : 'rgba(60,30,10,0.35)'; c.beginPath(); c.arc(p.u, p.v, r * 0.35, 0, TAU); c.fill(); }
         }
         break;
       }
@@ -535,10 +516,11 @@
         if (!p) break;
         const hp = it.h * p.s;
         if (p.u + hp * 0.3 < -M || p.u - hp * 0.3 > W + M || p.v - hp > H + M || p.v < -M) break;
-        // Côté éclairé : d'autant plus marqué que la lumière est directe et rasante
-        const lit = S.mix(it.rgb, it.lit, LT.direct * Math.min(1, Math.abs(LT.vec.x) * 1.5 + 0.25));
+        // Face et deux flancs du cône, puis brume
+        const ton = n => S.haze(SIM.shading.faceRGB(it.rgb, n), it.z);
+        const tons = { mid: ton([0, 0, -1]), left: ton([-0.84, 0.45, -0.3]), right: ton([0.84, 0.45, -0.3]) };
         c.save(); c.translate(p.u, p.v); c.scale(p.s, p.s);
-        S.drawFir(c, it.h, S.haze(it.rgb, it.z), S.haze(lit, it.z), LT.vec.x >= 0 ? 1 : -1);
+        S.drawFir(c, it.h, tons);
         c.restore();
         break;
       }
@@ -547,48 +529,32 @@
         if (!p) break;
         const w = 7 * p.s;
         if (p.u + w < -M || p.u - w > W + M || p.v - 9 * p.s > H + M || p.v < -M) break;
-        drawSubject(c, p, [-7.2, -9.2, 7.2, 0.1], g => S.drawChalet(g));
+        drawSubject(c, p, g => S.drawChalet(g));
         break;
       }
     }
   }
 
-  // Dessine un sujet (coordonnées en mètres autour de son ancrage au sol). Si un filtre de luminosité
-  // s'applique (contre-jour), le sujet passe par une vignette : un seul drawImage filtré au lieu
-  // d'un filtre par forme, beaucoup plus rapide.
-  const sprite = mk(16, 16);
-  function drawSubject(c, p, box, drawFn) {
-    const f = subjectFilter();
-    if (f === 'none') { c.save(); c.translate(p.u, p.v); c.scale(p.s, p.s); drawFn(c); c.restore(); return; }
-    const T = c.getTransform(), sc = p.s * T.a;
-    const [x0, y0, x1, y1] = box;
-    const w = Math.ceil((x1 - x0) * sc) + 4, h = Math.ceil((y1 - y0) * sc) + 4;
-    if (w > 4096 || h > 4096) { c.save(); c.translate(p.u, p.v); c.scale(p.s, p.s); drawFn(c); c.restore(); return; }
-    if (sprite.canvas.width < w || sprite.canvas.height < h) { sprite.canvas.width = Math.max(w, sprite.canvas.width); sprite.canvas.height = Math.max(h, sprite.canvas.height); }
-    const sx = sprite.ctx, ox = -x0 * sc + 2, oy = -y0 * sc + 2;
-    sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, w, h);
-    sx.setTransform(sc, 0, 0, sc, ox, oy); drawFn(sx);
-    const du = T.a * p.u + T.e, dv = T.d * p.v + T.f;
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = f;
-    c.drawImage(sprite.canvas, 0, 0, w, h, du - ox, dv - oy, w, h);
-    c.restore();
+  // Dessine un sujet (coordonnées en mètres autour de son ancrage au sol)
+  function drawSubject(c, p, drawFn) {
+    c.save(); c.translate(p.u, p.v); c.scale(p.s, p.s); drawFn(c); c.restore();
   }
 
   function drawGirlAt(c, cam, t) {
     const G = S.GIRL, p = cam.proj(G.x, S.groundH(G.x, G.z), G.z);
     if (!p) { boxes.girl = null; return; }
     boxes.girl = { u0: p.u - 0.3 * p.s, u1: p.u + 0.38 * p.s, v0: p.v - 1.32 * p.s, v1: p.v };
-    drawSubject(c, p, [-0.4, -1.35, 0.5, 0.06], g => S.drawGirl(g, t));
+    drawSubject(c, p, g => S.drawGirl(g, t));
   }
   function drawFoxAt(c, cam, f) {
     const p = cam.proj(f.x, S.groundH(f.x, f.z), f.z);
-    if (p) drawSubject(c, p, [-1.0, -0.95, 1.0, 0.08], g => S.drawFox(g, f));
+    if (p) drawSubject(c, p, g => S.drawFox(g, f));
   }
   function drawTractorAt(c, cam, t) {
     const st = S.tractorState(t), p = cam.proj(st.x, st.y, st.z);
     if (!p) { boxes.tractor = null; return; }
     boxes.tractor = { u0: p.u - 2 * p.s, u1: p.u + 2 * p.s, v0: p.v - 2.8 * p.s, v1: p.v };
-    drawSubject(c, p, [-2.6, -4.6, 2.6, 0.2], g => S.drawTractor(g, st, t));
+    drawSubject(c, p, g => S.drawTractor(g, st, t));
   }
 
   function renderSlice(c, cam, idx, t) {
@@ -756,6 +722,7 @@
     const st = state, ex = solveExposure(st), wb = wbInfo(st), cam = makeCam(st), s = focusDistance(st, t);
     LT = SIM.light.compute(st);
     S.setHaze(LT.haze);
+    SIM.shading.setLight(LT);
     ensureGroups(B, st, cam, ex, s);
     const c = B.comp.ctx;
     c.clearRect(0, 0, B.cw, B.ch);

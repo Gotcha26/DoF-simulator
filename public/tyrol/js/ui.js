@@ -532,10 +532,10 @@
 
     // Ombre portée de la fillette (direction et longueur réelles, échelle logarithmique)
     const LT = r.light;
-    if (LT.shadowAlpha > 0.01) {
+    if (LT.direct > 0.01) {
       const dx = -LT.vec.x, dz = -LT.vec.z, n = Math.hypot(dx, dz) || 1, len = Math.min(60, 1.12 * LT.Lf);
       const [a0u, a0v] = amap(S.GIRL.x, S.GIRL.z), [a1u, a1v] = amap(S.GIRL.x + dx / n * len, S.GIRL.z + dz / n * len);
-      actx.strokeStyle = `rgba(15,30,25,${Math.min(0.75, LT.shadowAlpha * 1.8)})`; actx.lineWidth = 3.5; actx.lineCap = 'round';
+      actx.strokeStyle = `rgba(15,30,25,${Math.min(0.75, LT.direct * 0.42 * 1.8)})`; actx.lineWidth = 3.5; actx.lineCap = 'round';
       actx.beginPath(); actx.moveTo(a0u, a0v); actx.lineTo(a1u, a1v); actx.stroke(); actx.lineCap = 'butt';
     }
 

@@ -61,6 +61,7 @@
     mode: 'A',
     focalIdx: FOCALS.indexOf(50),
     apK: 15, shK: 24, isoK: 0, isoAuto: false,
+    isoMin: 0, isoMax: ISO_MAX, apMin: AP_MIN, apMax: AP_MAX,   // bornes du matériel (crans), dans la plage absolue
     comp: 0,                    // en tiers d'IL
     wb: 'auto', wbK: 5200,
     light: 'midi', hour: 13.25, cover: 0.15,   // heure légale, couverture nuageuse 0–1
@@ -78,9 +79,10 @@
     const E3 = Math.round(3 * (L.ev - nd));           // le filtre ND retire de la lumière avant le capteur
     const f = FOCALS[st.focalIdx];
     const shMinAuto = Math.ceil(3 * Math.log2(Math.max(f, 60)) - 1e-9); // 1/focale
-    let ap = st.apK, sh = st.shK, iso = st.isoAuto ? 0 : st.isoK;
+    const isoMin = st.isoMin, isoMax = st.isoMax, apMin = st.apMin, apMax = st.apMax;
+    let ap = clamp(st.apK, apMin, apMax), sh = st.shK, iso = st.isoAuto ? isoMin : clamp(st.isoK, isoMin, isoMax);
     const c3 = st.comp;
-    const cAp = v => clamp(v, AP_MIN, AP_MAX), cSh = v => clamp(v, SH_MIN, SH_MAX), cIso = v => clamp(v, 0, ISO_MAX);
+    const cAp = v => clamp(v, apMin, apMax), cSh = v => clamp(v, SH_MIN, SH_MAX), cIso = v => clamp(v, isoMin, isoMax);
 
     if (st.mode === 'M') {
       if (st.isoAuto) iso = cIso(ap + sh - E3 + c3);
@@ -90,14 +92,14 @@
       sh = cSh(sh);
     } else if (st.mode === 'S') {
       ap = E3 + iso - c3 - sh;
-      if (st.isoAuto && ap < AP_MIN) { iso = cIso(iso + AP_MIN - ap); ap = E3 + iso - c3 - sh; }
+      if (st.isoAuto && ap < apMin) { iso = cIso(iso + apMin - ap); ap = E3 + iso - c3 - sh; }
       ap = cAp(ap);
     } else { // P : programme
       let total = E3 + iso - c3;
-      ap = Math.min(24, cAp(Math.round(12 + (total - 30) * 0.4)));
+      ap = cAp(Math.min(24, Math.round(12 + (total - 30) * 0.4)));
       sh = total - ap;
       if (sh < shMinAuto) {
-        const open = Math.min(shMinAuto - sh, ap - AP_MIN);
+        const open = Math.min(shMinAuto - sh, ap - apMin);
         ap -= open; sh += open;
         if (st.isoAuto && sh < shMinAuto) { iso = cIso(iso + shMinAuto - sh); total = E3 + iso - c3; sh = total - ap; }
       }

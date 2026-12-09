@@ -19,7 +19,6 @@ const THREE_BASE = 'https://raw.githubusercontent.com/mrdoob/three.js/r187/examp
 const THREE_FILES = [
   'LeePerrySmith.glb',
   'Map-COL.jpg',
-  'Map-SPEC.jpg',
   'Infinite-Level_02_Tangent_SmoothUV.jpg',
   'LeePerrySmith_License.txt',
 ];

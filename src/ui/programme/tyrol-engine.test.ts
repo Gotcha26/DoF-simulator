@@ -12,6 +12,10 @@ interface Moteur {
   AP_MIN: number;
   AP_MAX: number;
   ISO_MAX: number;
+  SH_MIN: number;
+  SH_LABELS: string[];
+  ISO_LABELS: string[];
+  AP_LABELS: string[];
   solveExposure: (st: Etat) => Record<string, any>;
 }
 interface Lumiere {
@@ -41,8 +45,40 @@ const scene = (light: 'midi' | 'crepuscule', extra: Etat = {}): Etat => ({
   ...extra,
 });
 
-test("l'état par défaut couvre toute la plage absolue", () => {
-  expect(E.state).toMatchObject({ isoMin: 0, isoMax: E.ISO_MAX, apMin: E.AP_MIN, apMax: E.AP_MAX });
+// Matériel par défaut : ISO 100–12 800, f/4,5–f/22, 30" à 1/4000 s (crans)
+test('matériel par défaut : ISO 100–12800, f/4,5–f/22, 30" à 1/4000', () => {
+  expect(E.state).toMatchObject({ isoMin: 0, isoMax: 21, apMin: 13, apMax: 27, shMin: -15, shMax: 36 });
+  expect(E.ISO_LABELS[21]).toBe('12800');
+  expect(E.AP_LABELS[13 - E.AP_MIN]).toBe('4,5');
+  expect(E.SH_LABELS[36 - E.SH_MIN]).toBe('1/4000');
+});
+
+const ABSOLUES = { isoMin: 0, isoMax: 27, apMin: 3, apMax: 27, shMin: -15, shMax: 39 };
+
+test('mode A : la vitesse calculée ne dépasse pas shMax et la cellule le signale', () => {
+  const ex = E.solveExposure(scene('midi', { mode: 'A', apK: 3, apMin: 3, shMax: 30 }));
+  expect(ex.shK).toBe(30);
+  expect(ex.outOfRange).toBe(true);
+});
+
+test('mode S : une vitesse réglée au-delà de shMax est ramenée à shMax', () => {
+  const ex = E.solveExposure(scene('midi', { mode: 'S', shK: 39, shMax: 36 }));
+  expect(ex.shK).toBe(36);
+});
+
+test('mode M : une vitesse réglée sous shMin est ramenée à shMin', () => {
+  const ex = E.solveExposure(scene('midi', { mode: 'M', shK: 10, shMin: 20 }));
+  expect(ex.shK).toBe(20);
+});
+
+test('mode P : la vitesse reste sous shMax', () => {
+  const ex = E.solveExposure(scene('midi', { mode: 'P', shMax: 25 }));
+  expect(ex.shK).toBeLessThanOrEqual(25);
+});
+
+test("ISO auto : une vitesse maxi plus lente que 1/focale ne fait pas dépasser isoMax", () => {
+  const ex = E.solveExposure(scene('crepuscule', { mode: 'A', isoAuto: true, focalIdx: 15, shMax: 20, isoMax: 12 }));
+  expect(ex.isoK).toBeLessThanOrEqual(12);
 });
 
 test("ISO auto en lumière faible reste dans [isoMin, isoMax]", () => {
@@ -79,6 +115,10 @@ for (const lumiere of ['midi', 'crepuscule'] as const) {
       const ex = E.solveExposure(scene(lumiere, { mode, isoAuto: true, isoMin: 6, isoMax: 6 }));
       expect(ex.isoK).toBe(6);
     });
+    test(`shMin = shMax = 24, mode ${mode}, ${lumiere} : vitesse figée à 24`, () => {
+      const ex = E.solveExposure(scene(lumiere, { mode, shMin: 24, shMax: 24 }));
+      expect(ex.shK).toBe(24);
+    });
     test(`apMin = apMax = 12, mode ${mode}, ${lumiere} : ouverture figée à 12`, () => {
       const ex = E.solveExposure(scene(lumiere, { mode, apMin: 12, apMax: 12 }));
       expect(ex.apK).toBe(12);
@@ -86,7 +126,7 @@ for (const lumiere of ['midi', 'crepuscule'] as const) {
   }
 }
 
-// Valeurs [apK, shK, isoK] relevées sur le moteur d'avant les bornes (commit df6c957), état par défaut.
+// Valeurs [apK, shK, isoK] relevées sur le moteur d'avant les bornes (commit df6c957), plage absolue.
 const HISTORIQUE: Record<string, [number, number, number]> = {
   'midi/A/manuel': [15, 30, 0], 'midi/A/auto': [15, 30, 0],
   'midi/S/manuel': [21, 24, 0], 'midi/S/auto': [21, 24, 0],
@@ -95,8 +135,8 @@ const HISTORIQUE: Record<string, [number, number, number]> = {
   'crepuscule/S/manuel': [3, 24, 0], 'crepuscule/S/auto': [3, 24, 4],
   'crepuscule/P/manuel': [5, 18, 0], 'crepuscule/P/auto': [5, 18, 0],
 };
-test.each(Object.entries(HISTORIQUE))('bornes par défaut = comportement d\'avant : %s', (cle, attendu) => {
+test.each(Object.entries(HISTORIQUE))('plage absolue = comportement d\'avant : %s', (cle, attendu) => {
   const [lumiere, mode, iso] = cle.split('/');
-  const ex = E.solveExposure(scene(lumiere as 'midi' | 'crepuscule', { mode, isoAuto: iso === 'auto' }));
+  const ex = E.solveExposure(scene(lumiere as 'midi' | 'crepuscule', { ...ABSOLUES, mode, isoAuto: iso === 'auto' }));
   expect([ex.apK, ex.shK, ex.isoK]).toEqual(attendu);
 });

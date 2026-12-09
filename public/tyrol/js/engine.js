@@ -61,7 +61,10 @@
     mode: 'A',
     focalIdx: FOCALS.indexOf(50),
     apK: 15, shK: 24, isoK: 0, isoAuto: false,
-    isoMin: 0, isoMax: ISO_MAX, apMin: AP_MIN, apMax: AP_MAX,   // bornes du matériel (crans), dans la plage absolue
+    // Bornes du matériel (crans), dans la plage absolue : boîtier ISO 100–12800 et 30" à 1/4000 s, objectif f/4,5–f/22
+    isoMin: 0, isoMax: ISO_LABELS.indexOf('12800'),
+    apMin: AP_MIN + AP_LABELS.indexOf('4,5'), apMax: AP_MAX,
+    shMin: SH_MIN, shMax: SH_MIN + SH_LABELS.indexOf('1/4000'),
     comp: 0,                    // en tiers d'IL
     wb: 'auto', wbK: 5200,
     light: 'midi', hour: 13.25, cover: 0.15,   // heure légale, couverture nuageuse 0–1
@@ -78,11 +81,11 @@
     const nd = ND_FILTERS[st.nd].stops;
     const E3 = Math.round(3 * (L.ev - nd));           // le filtre ND retire de la lumière avant le capteur
     const f = FOCALS[st.focalIdx];
-    const shMinAuto = Math.ceil(3 * Math.log2(Math.max(f, 60)) - 1e-9); // 1/focale
-    const isoMin = st.isoMin, isoMax = st.isoMax, apMin = st.apMin, apMax = st.apMax;
-    let ap = clamp(st.apK, apMin, apMax), sh = st.shK, iso = st.isoAuto ? isoMin : clamp(st.isoK, isoMin, isoMax);
+    const isoMin = st.isoMin, isoMax = st.isoMax, apMin = st.apMin, apMax = st.apMax, shMin = st.shMin, shMax = st.shMax;
+    const shMinAuto = Math.min(Math.ceil(3 * Math.log2(Math.max(f, 60)) - 1e-9), shMax); // 1/focale, sans exiger plus que le boîtier ne sait faire
+    let ap = clamp(st.apK, apMin, apMax), sh = clamp(st.shK, shMin, shMax), iso = st.isoAuto ? isoMin : clamp(st.isoK, isoMin, isoMax);
     const c3 = st.comp;
-    const cAp = v => clamp(v, apMin, apMax), cSh = v => clamp(v, SH_MIN, SH_MAX), cIso = v => clamp(v, isoMin, isoMax);
+    const cAp = v => clamp(v, apMin, apMax), cSh = v => clamp(v, shMin, shMax), cIso = v => clamp(v, isoMin, isoMax);
 
     if (st.mode === 'M') {
       if (st.isoAuto) iso = cIso(ap + sh - E3 + c3);
@@ -103,7 +106,7 @@
         ap -= open; sh += open;
         if (st.isoAuto && sh < shMinAuto) { iso = cIso(iso + shMinAuto - sh); total = E3 + iso - c3; sh = total - ap; }
       }
-      if (sh > SH_MAX) { ap = cAp(ap + sh - SH_MAX); sh = total - ap; }
+      if (sh > shMax) { ap = cAp(ap + sh - shMax); sh = total - ap; }
       sh = cSh(sh); ap = cAp(ap);
     }
     const delta = E3 + iso - ap - sh;                  // > 0 : surexposition

@@ -82,6 +82,7 @@
     {
       key: 'sh', label: 'Vitesse', icon: I.shutter, n: E.SH_LABELS.length,
       get: () => st.shK - E.SH_MIN, set: i => { st.shK = i + E.SH_MIN; }, text: i => E.SH_LABELS[i],
+      lo: () => st.shMin - E.SH_MIN, hi: () => st.shMax - E.SH_MIN,
       auto: () => cur.ex.autoSh,
       sub: () => { const rot = 360 * S.SPIN * cur.ex.t; return `Moulin : ${rot < 4 ? 'figé' : rot < 25 ? 'légèrement filé' : rot < 180 ? 'filé' : 'disque flou'} (${rot < 10 ? fmt(rot, 1) : Math.round(rot)}° pendant la pose)`; },
     },
@@ -218,8 +219,9 @@
 
   // --- Matériel : bornes ISO (boîtier) et ouverture (objectif) ------------
   const boundSelects = {
-    isoMin: $('isoMin'), isoMax: $('isoMax'), apMin: $('apMin'), apMax: $('apMax'),
+    isoMin: $('isoMin'), isoMax: $('isoMax'), apMin: $('apMin'), apMax: $('apMax'), shMin: $('shMin'), shMax: $('shMax'),
   };
+  E.SH_LABELS.forEach((l, i) => { for (const id of ['shMin', 'shMax']) boundSelects[id].add(new Option(l, i + E.SH_MIN)); });
   E.ISO_LABELS.forEach((l, k) => { for (const id of ['isoMin', 'isoMax']) boundSelects[id].add(new Option(l, k)); });
   E.AP_LABELS.forEach((l, i) => { for (const id of ['apMin', 'apMax']) boundSelects[id].add(new Option('f/' + l, i + E.AP_MIN)); });
   // La borne modifiée gagne : si mini dépasse maxi (ou l'inverse), l'autre la suit.
@@ -227,7 +229,9 @@
     st[key] = value;
     if (st.isoMin > st.isoMax) { if (key === 'isoMin') st.isoMax = value; else st.isoMin = value; }
     if (st.apMin > st.apMax) { if (key === 'apMin') st.apMax = value; else st.apMin = value; }
+    if (st.shMin > st.shMax) { if (key === 'shMin') st.shMax = value; else st.shMin = value; }
     st.apK = clamp(st.apK, st.apMin, st.apMax);
+    st.shK = clamp(st.shK, st.shMin, st.shMax);
     if (!st.isoAuto) st.isoK = clamp(st.isoK, st.isoMin, st.isoMax);
     onChange();
   }

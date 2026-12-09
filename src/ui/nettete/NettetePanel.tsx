@@ -211,8 +211,6 @@ export function NettetePanel(): JSX.Element {
           <Viewfinder
             id={sc.id}
             col={sc.col}
-            shutter={sc.exposure.shutter}
-            iso={sc.exposure.iso}
             exposure={sc.exposure}
             subjectDist={sc.subjectDist}
           />
@@ -296,7 +294,7 @@ export function NettetePanel(): JSX.Element {
 
   const presets = <QuickPresets onPreset={(id) => dispatch({ type: 'preset', id })} />;
   // lumière reçue par B aux réglages d'A : ce que la phrase explique
-  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, 0, ex.b.gap) : '';
+  const extra = state.mode === 'equiv' ? s.exposureCompare(r.a, r.b, ex.b.gap) : '';
   const compare = (
     <p className="nt-compare">
       {s.compare(r.a, r.b, state.mode)}

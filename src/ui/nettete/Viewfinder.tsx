@@ -4,7 +4,7 @@
    ===================================================================== */
 import type { JSX } from 'react';
 import type { ColExposure } from '../../core/exposure-model';
-import { nearestIso } from '../../core/exposure';
+import { nearestIso, nearestShutter } from '../../core/exposure';
 import { inSharpZone, type Column } from '../../core/nettete';
 import { useI18n } from '../../i18n';
 import { NBSP } from '../../i18n/format';
@@ -38,25 +38,23 @@ function ExposureMeter({ value, label }: { value: number; label: string }): JSX.
 export function Viewfinder({
   id,
   col,
-  shutter,
-  iso,
   exposure,
   subjectDist,
 }: {
   id: 'a' | 'b';
   col: Column;
-  shutter: number;
-  iso: number;
   exposure: ColExposure;
   subjectDist: number;
 }): JSX.Element {
   const { t, format, fmt, s } = useI18n();
+  // la vitesse d'A est continue ; l'appareil affiche le cran le plus proche
+  const cran = nearestShutter(exposure.shutter);
   const sharp = inSharpZone(col, subjectDist);
   const items = [
     `${fmt.fmt(col.f)}${NBSP}${t('unit.mm')}`,
     fmt.fmtAperture(col.N),
-    fmt.fmtShutter(shutter),
-    `${t('unit.iso')}${NBSP}${nearestIso(iso, 50)}`,
+    cran === null ? fmt.fmtShutter(exposure.shutter) : s.shutterLabel(cran),
+    `${t('unit.iso')}${NBSP}${nearestIso(exposure.iso)}`,
   ];
   // Curseur : A, écart à l'exposition correcte (≈ 0) ; B, lumière reçue en plus ou en moins qu'A
   const meter = exposure.gap;

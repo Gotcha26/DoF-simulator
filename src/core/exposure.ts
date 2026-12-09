@@ -5,7 +5,9 @@
    maths seules. Les noms de jherr sont conservés pour la traçabilité.
    ===================================================================== */
 
-const ISOS = [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200];
+import { SHUTTERS } from './vitesse';
+
+const ISOS = [100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600];
 
 /** Indice de lumination (EV) des réglages de l'appareil, ramené à 100 ISO. */
 export function cameraEV(aperture: number, shutter: number, iso: number) {
@@ -46,9 +48,16 @@ export function colorCast(sceneK: number, wbK: number): [number, number, number]
 export const AUTO_ISO_MIN = 100;
 export const AUTO_ISO_MAX = 25600;
 
-export function nearestIso(target: number, minIso = 100) {
-  const list = [...new Set([minIso, ...ISOS.filter((v) => v >= minIso)])];
-  return list.reduce((best, v) =>
+export function nearestIso(target: number) {
+  return ISOS.reduce((best, v) =>
     Math.abs(Math.log2(v / target)) < Math.abs(Math.log2(best / target)) ? v : best
   );
+}
+
+/** Cran de vitesse (tiers de stop, de 1/4000 s à 1 s) le plus proche ; null hors de cette plage. */
+export function nearestShutter(t: number): number | null {
+  const first = SHUTTERS[0].t;
+  const last = SHUTTERS[SHUTTERS.length - 1].t;
+  if (!(t >= first / 2 ** (1 / 6) && t <= last * 2 ** (1 / 6))) return null;
+  return SHUTTERS.reduce((best, c) => (Math.abs(Math.log2(c.t / t)) < Math.abs(Math.log2(best.t / t)) ? c : best)).t;
 }

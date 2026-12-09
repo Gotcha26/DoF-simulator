@@ -635,7 +635,7 @@
       shots = Math.max(0, shots - 1);
       const shot = {
         url: pc.toDataURL('image/jpeg', 0.92),
-        caption: `${r.ex.f} mm · f/${E.apLabel(r.ex.apK)} · ${shText(r.ex.shK)} · ISO ${E.isoLabel(r.ex.isoK)}${r.ex.nd ? ' · ' + r.ex.ndLabel : ''}`,
+        caption: `Mode ${r.ex.mode} · ${r.ex.f} mm · f/${E.apLabel(r.ex.apK)} · ${shText(r.ex.shK)} · ISO ${E.isoLabel(r.ex.isoK)}${r.ex.nd ? ' · ' + r.ex.ndLabel : ''}`,
         file: `photo-${r.ex.f}mm-f${E.apLabel(r.ex.apK).replace(',', '.')}-${E.shLabel(r.ex.shK).replace('/', 'sur').replace('"', 's').replace(',', '.')}-iso${E.isoLabel(r.ex.isoK)}.jpg`,
         notes,
       };
@@ -648,7 +648,21 @@
 
   // --- Polaroïds ----------------------------------------------------
   const modal = $('modal'), bigPrint = $('bigPrint'), bigImg = $('bigImg');
+  let currentShot = null;
+  function updateShotNav() {
+    const i = shotsList.indexOf(currentShot), n = shotsList.length;
+    $('shotPos').textContent = i >= 0 ? `${i + 1} / ${n}` : '';
+    $('shotPrev').disabled = i <= 0; $('shotNext').disabled = i < 0 || i >= n - 1;
+  }
+  // d = -1 : plus récente (à gauche sur la planche) ; d = +1 : plus ancienne
+  function stepShot(d) {
+    const j = shotsList.indexOf(currentShot) + d;
+    if (j >= 0 && j < shotsList.length) openModal(shotsList[j], false);
+  }
+  $('shotPrev').addEventListener('click', () => stepShot(-1));
+  $('shotNext').addEventListener('click', () => stepShot(1));
   function openModal(shot, develop) {
+    currentShot = shot; updateShotNav();
     bigImg.src = shot.url;
     zoom.s = 1; zoom.x = 0; zoom.y = 0; bigImg.style.transform = ''; bigImg.classList.remove('pixel');
     zoomLbl.textContent = 'Ajusté'; bigPhoto.classList.remove('zoomed'); bigPrint.classList.remove('zoomed');
@@ -761,6 +775,12 @@
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if (e.code === 'Space' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); if (modal.classList.contains('on')) closeModal(); shoot(); return; }
     if (tag === 'INPUT') return;
+    if (modal.classList.contains('on')) {   // photo ouverte : les flèches parcourent les tirages, la scène ne bouge pas
+      if (e.code === 'ArrowLeft') { e.preventDefault(); stepShot(-1); }
+      else if (e.code === 'ArrowRight') { e.preventDefault(); stepShot(1); }
+      else if (e.code.startsWith('Arrow')) e.preventDefault();
+      return;
+    }
     const step = Math.atan(18 / E.FOCALS[st.focalIdx]) * 0.15;
     const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
     if (moves[e.code]) {

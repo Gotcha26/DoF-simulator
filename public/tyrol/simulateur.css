@@ -212,3 +212,7 @@ kbd { background: #2c3038; border: 1px solid #454b56; border-bottom-width: 2px; 
 .notes-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .btn { border: 1px solid var(--accent); background: var(--accent); color: #141414; border-radius: 9px; padding: 8px 14px; cursor: pointer; font-weight: 650; text-decoration: none; font-size: 14px; }
 .btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .35; cursor: default; }
+.shot-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.shot-nav .btn { padding: 4px 16px; font-size: 20px; line-height: 1.2; }
+#shotPos { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }

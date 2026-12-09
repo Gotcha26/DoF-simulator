@@ -116,6 +116,11 @@
         <h3>Lecture de la photo</h3>
         <p class="zoomhint">🔍 Molette ou double-clic sur la photo pour zoomer, glisser pour se déplacer : flou et grain se jugent à 100 % et au-delà.</p>
         <ul class="analysis" id="bigNotes"></ul>
+        <div class="shot-nav" id="shotNav">
+          <button type="button" id="shotPrev" class="btn ghost" title="Photo plus récente (flèche gauche)" aria-label="Photo plus récente">‹</button>
+          <span id="shotPos" aria-live="polite"></span>
+          <button type="button" id="shotNext" class="btn ghost" title="Photo plus ancienne (flèche droite)" aria-label="Photo plus ancienne">›</button>
+        </div>
         <div class="notes-actions">
           <button id="closeModal" class="btn">Ranger sur la planche</button>
           <a id="dlPhoto" class="btn ghost" download="photo-simulee.jpg">Télécharger</a>

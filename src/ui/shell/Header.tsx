@@ -18,9 +18,12 @@ interface Props {
   onTab: (t: Tab) => void;
   theme: Theme;
   onToggleTheme: () => void;
+  /** Mode vidéoprojecteur : page plafonnée à 1 280 px, disposition d'une fenêtre de cette largeur. */
+  projecteur: boolean;
+  onToggleProjecteur: () => void;
 }
 
-export function Header({ tabs, active, onTab, theme, onToggleTheme }: Props) {
+export function Header({ tabs, active, onTab, theme, onToggleTheme, projecteur, onToggleProjecteur }: Props) {
   const { t, units, setUnits, locale, locales, setLocale } = useI18n();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -71,6 +74,16 @@ export function Header({ tabs, active, onTab, theme, onToggleTheme }: Props) {
             ))}
           </select>
         )}
+
+        <button
+          type="button"
+          className="shell-projecteur"
+          title={t('projector.toggle')}
+          aria-pressed={projecteur}
+          onClick={onToggleProjecteur}
+        >
+          {t('projector.label')}
+        </button>
 
         <button
           type="button"

@@ -43,6 +43,28 @@ function monter() {
   return userEvent.setup();
 }
 
+// La disposition se mesure sur #root : un #root factice et un ResizeObserver qui annonce d'emblée la largeur voulue.
+// Renvoie la fonction qui remet tout en place.
+function racineDeLargeur(largeur: number): () => void {
+  const racine = document.createElement('div');
+  racine.id = 'root';
+  document.body.appendChild(racine);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private cb: (entries: { contentRect: { width: number } }[]) => void) {}
+      observe() {
+        this.cb([{ contentRect: { width: largeur } }]);
+      }
+      disconnect() {}
+    },
+  );
+  return () => {
+    racine.remove();
+    vi.unstubAllGlobals();
+  };
+}
+
 const cartes = (col: 'a' | 'b') => screen.getByRole('group', { name: t(col === 'a' ? 'nettete.cards.a' : 'nettete.cards.b') });
 const reglages = (col: 'a' | 'b') =>
   screen.getByRole('group', { name: t(col === 'a' ? 'nettete.controls.a' : 'nettete.controls.b') });
@@ -201,13 +223,8 @@ test('curseur de distance : sans graduation 30 m ; en impérial, graduations à 
   expect(graduations()).toEqual(['1,6 ft', '3,3 ft', '6,6 ft', '16 ft', '33 ft', '∞']);
 });
 
-test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, préréglages (ordre du DOM)', async () => {
-  vi.stubGlobal('matchMedia', (q: string) => ({
-    matches: q.includes('max-width'),
-    media: q,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+test('#root étroit (< 752 px) : scène, réglages de la colonne affichée, cartes, schéma, préréglages (ordre du DOM)', async () => {
+  const restaurer = racineDeLargeur(700);
   try {
     const user = monter();
     const ordre = [
@@ -228,8 +245,47 @@ test('sous 800 px : scène, réglages de la colonne affichée, cartes, schéma, 
     const mode = screen.getByRole('combobox', { name: t('nettete.mode.label') });
     expect(mode.compareDocumentPosition(reglages('b')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   } finally {
-    vi.unstubAllGlobals();
+    restaurer();
   }
+});
+
+test('#root de 1 248 px (mode vidéoprojecteur) : disposition bureau, ni étroite ni large', () => {
+  const restaurer = racineDeLargeur(1248);
+  try {
+    monter();
+    const racine = document.querySelector('.nettete')!;
+    expect(racine).not.toHaveClass('is-wide');
+    expect(racine).not.toHaveClass('is-narrow');
+    expect(document.querySelector('.nt-left')).toBeInTheDocument();
+  } finally {
+    restaurer();
+  }
+});
+
+test.each([
+  [751, 'is-narrow'],
+  [752, null],
+  [1351, null],
+  [1352, 'is-wide'],
+])('frontières des dispositions : #root de %i px → %s', (largeur, classe) => {
+  const restaurer = racineDeLargeur(largeur);
+  try {
+    monter();
+    const racine = document.querySelector('.nettete')!;
+    for (const c of ['is-narrow', 'is-wide']) {
+      if (c === classe) expect(racine).toHaveClass(c);
+      else expect(racine).not.toHaveClass(c);
+    }
+  } finally {
+    restaurer();
+  }
+});
+
+test('sans #root : disposition bureau, aucune erreur', () => {
+  monter();
+  const racine = document.querySelector('.nettete')!;
+  expect(racine).not.toHaveClass('is-wide');
+  expect(racine).not.toHaveClass('is-narrow');
 });
 
 test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les préréglages', () => {
@@ -243,13 +299,8 @@ test('bureau : schéma, cartes et réglages dans la colonne gauche, avant les pr
   expect(document.querySelector('.nt-compare')!.parentElement).toBe(gauche.parentElement);
 });
 
-test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, préréglages et comparaison après', () => {
-  vi.stubGlobal('matchMedia', (q: string) => ({
-    matches: q.includes('min-width: 1400px'),
-    media: q,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+test('large (#root ≥ 1 352 px) : colonnes A et B séparées, communs avant, mode, préréglages et comparaison après', () => {
+  const restaurer = racineDeLargeur(1400);
   try {
     monter();
     const racine = document.querySelector('.nettete')!;
@@ -280,7 +331,7 @@ test('large (≥ 1 400 px) : colonnes A et B séparées, communs avant, mode, pr
     expect(colA).not.toContainElement(apres[0] as HTMLElement);
     expect(colB).not.toContainElement(apres[0] as HTMLElement);
   } finally {
-    vi.unstubAllGlobals();
+    restaurer();
   }
 });
 

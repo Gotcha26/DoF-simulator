@@ -17,6 +17,13 @@
           v = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.setAttribute('data-theme', v);
+        // Mode vidéoprojecteur (plafond de 1 280 px), lui aussi avant la première peinture : pas de saut de mise en page.
+        // Même logique que src/ui/shell/useProjecteur.ts.
+        try {
+          if (localStorage.getItem('dof-projecteur') === 'on') {
+            document.documentElement.setAttribute('data-projecteur', 'on');
+          }
+        } catch (e) {}
       })();
     </script>
   </head>

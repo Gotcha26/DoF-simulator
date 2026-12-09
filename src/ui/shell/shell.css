@@ -63,9 +63,17 @@ body {
 }
 
 #root {
+  /* Conteneur : les dispositions (nettete.css, vitesse.css) se décident sur sa largeur, pas sur celle de la fenêtre */
+  container-type: inline-size;
   max-width: 112rem; /* ≈ 1 792 px : la page occupe l'écran FHD du vidéoprojecteur (variante A validée le 2026-12-07) */
   margin: 0 auto;
   padding: 0.75rem 1rem 2rem;
+}
+
+/* Mode vidéoprojecteur (interrupteur de l'en-tête) : colonne de 1 280 px = fenêtre FHD à 150 %, centrée par la marge auto.
+   Les dispositions suivent la largeur de #root (conteneur), donc celle d'une fenêtre de 1 280 px quel que soit l'écran. */
+html[data-projecteur] #root {
+  max-width: 1280px;
 }
 
 a {
@@ -110,6 +118,14 @@ a {
 .shell-header button[aria-pressed='true'] {
   border-color: var(--accent-a);
   box-shadow: inset 0 0 0 1px var(--accent-a);
+}
+
+/* Dans une fenêtre d'au plus 1 280 px, le plafond du mode vidéoprojecteur est sans effet : le bouton ne sert à rien
+   (et ne prend pas de place dans l'en-tête d'un téléphone) */
+@media (max-width: 1280px) {
+  .shell-projecteur {
+    display: none;
+  }
 }
 
 .shell-tabs {

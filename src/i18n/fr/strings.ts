@@ -9,6 +9,8 @@ export const strings = {
   'units.metric': 'Métrique',
   'units.imperial': 'Impérial',
   'theme.toggle': 'Basculer entre thème clair et thème sombre',
+  'projector.label': 'Vidéoprojecteur',
+  'projector.toggle': 'Limiter la page à 1 280 px, comme sur le vidéoprojecteur',
   'lang.label': 'Langue',
   'credits.title': 'Crédits',
   'credits.intro': 'Modèles 3D, textures, sons, polices et données utilisés dans ces simulateurs :',

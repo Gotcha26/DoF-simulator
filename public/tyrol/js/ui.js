@@ -87,9 +87,11 @@
     },
     {
       key: 'iso', label: 'Sensibilité', icon: I.iso, n: E.ISO_LABELS.length + 1,
-      get: () => (st.isoAuto ? 0 : st.isoK + 1), set: i => { if (i === 0) st.isoAuto = true; else { st.isoAuto = false; st.isoK = clamp(i - 1, st.isoMin, st.isoMax); } },
-      lo: () => 0, hi: () => st.isoMax + 1,
-      text: i => (i === 0 ? 'AUTO · ' + E.isoLabel(cur.ex.isoK) : E.ISO_LABELS[i - 1]),
+      // Échelle compacte : 0 = AUTO, puis les crans de isoMin à isoMax (aucune position inutile)
+      get: () => (st.isoAuto ? 0 : clamp(st.isoK, st.isoMin, st.isoMax) - st.isoMin + 1),
+      set: i => { if (i === 0) st.isoAuto = true; else { st.isoAuto = false; st.isoK = st.isoMin + i - 1; } },
+      lo: () => 0, hi: () => st.isoMax - st.isoMin + 1,
+      text: i => (i === 0 ? 'AUTO · ' + E.isoLabel(cur.ex.isoK) : E.ISO_LABELS[st.isoMin + i - 1]),
       sub: () => `Bruit : ${noiseInfo(cur.ex).word} · lumière captée ${lightText(E.photonInfo(cur.ex).X)}${st.isoAuto ? ' · ISO auto' : ''}`,
     },
     {

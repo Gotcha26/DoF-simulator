@@ -83,12 +83,20 @@ for (const lumiere of ['midi', 'crepuscule'] as const) {
       const ex = E.solveExposure(scene(lumiere, { mode, apMin: 12, apMax: 12 }));
       expect(ex.apK).toBe(12);
     });
-    test(`bornes absolues explicites = comportement historique, mode ${mode}, ${lumiere}`, () => {
-      const sansBornes = scene(lumiere, { mode });
-      const absolues = scene(lumiere, { mode, isoMin: 0, isoMax: E.ISO_MAX, apMin: E.AP_MIN, apMax: E.AP_MAX });
-      const a = E.solveExposure(sansBornes);
-      const b = E.solveExposure(absolues);
-      expect([b.apK, b.shK, b.isoK]).toEqual([a.apK, a.shK, a.isoK]);
-    });
   }
 }
+
+// Valeurs [apK, shK, isoK] relevées sur le moteur d'avant les bornes (commit df6c957), état par défaut.
+const HISTORIQUE: Record<string, [number, number, number]> = {
+  'midi/A/manuel': [15, 30, 0], 'midi/A/auto': [15, 30, 0],
+  'midi/S/manuel': [21, 24, 0], 'midi/S/auto': [21, 24, 0],
+  'midi/P/manuel': [18, 27, 0], 'midi/P/auto': [18, 27, 0],
+  'crepuscule/A/manuel': [15, 8, 0], 'crepuscule/A/auto': [15, 18, 10],
+  'crepuscule/S/manuel': [3, 24, 0], 'crepuscule/S/auto': [3, 24, 4],
+  'crepuscule/P/manuel': [5, 18, 0], 'crepuscule/P/auto': [5, 18, 0],
+};
+test.each(Object.entries(HISTORIQUE))('bornes par défaut = comportement d\'avant : %s', (cle, attendu) => {
+  const [lumiere, mode, iso] = cle.split('/');
+  const ex = E.solveExposure(scene(lumiere as 'midi' | 'crepuscule', { mode, isoAuto: iso === 'auto' }));
+  expect([ex.apK, ex.shK, ex.isoK]).toEqual(attendu);
+});

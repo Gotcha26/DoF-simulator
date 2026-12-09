@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { I18nProvider } from '../i18n';
 import { NettetePanel } from './nettete/NettetePanel';
 import { ProgrammeTab } from './programme/ProgrammeTab';
@@ -17,6 +18,10 @@ function Shell() {
   const [active, setActive] = useHashTab(TABS);
   const [theme, toggleTheme] = useTheme();
   useApgHeight();
+  // Le simulateur Programme n'est monté (scripts, sons, boucle de rendu) qu'au premier affichage de son onglet,
+  // puis jamais démonté : il garde ses tirages.
+  const [programmeMonte, setProgrammeMonte] = useState(active === 'programme');
+  if (active === 'programme' && !programmeMonte) setProgrammeMonte(true);
 
   return (
     <>
@@ -29,7 +34,7 @@ function Shell() {
           aria-labelledby="tab-programme"
           hidden={active !== 'programme'}
         >
-          <ProgrammeTab />
+          {programmeMonte && <ProgrammeTab />}
         </section>
         <section
           role="tabpanel"

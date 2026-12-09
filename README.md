@@ -54,8 +54,8 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   format 24 × 36 à 50 mm f/2,8, B Micro 4/3, mode « Même cadrage, B recule ».
 - **Cartes de chiffres** pour chaque colonne, dans cet ordre : limite proche,
   profondeur de champ, limite lointaine, hyperfocale ; pour B, en plus,
-  l’écart avec A (voir « Exposition ») ; badge « Diffraction » quand l’ouverture commence à adoucir l’image sur ce
-  capteur.
+  l’écart avec A (voir « Exposition ») ; badge « Diffraction » quand l’ouverture
+  commence à adoucir l’image sur ce capteur.
 - **Schéma de profil** (SVG, échelle logarithmique) : la zone nette de A et de
   B selon la distance, avec l’hyperfocale ; on y déplace la mise au point.
   Dans « Même cadrage, B recule », le sujet reste en place et c’est
@@ -233,9 +233,13 @@ l’on en essaie plusieurs.
 
 ## Intégration dans une page (iframe)
 
-L’onglet affiché est porté par le hash de l’URL : `#programme`, `#nettete`
-ou `#vitesse`. Un hash inconnu ou absent ouvre l’onglet Programme. Changer le hash de l’iframe
-change d’onglet sans recharger la page.
+L’onglet affiché est porté par le hash de l’URL : `#programme`, `#nettete` ou
+`#vitesse`. Un hash inconnu ou absent ouvre l’onglet Programme. Changer le hash
+de l’iframe change d’onglet sans recharger la page.
+
+> **Changement :** sans hash, l’application s’ouvrait auparavant sur l’onglet
+> Netteté, elle s’ouvre désormais sur Programme. Une page qui l’intégrait sans
+> hash doit ajouter `#nettete` à l’adresse pour retrouver l’ancien affichage.
 
 À chaque changement de taille du document, la page envoie sa hauteur à la
 page parente :

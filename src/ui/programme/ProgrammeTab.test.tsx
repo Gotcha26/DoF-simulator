@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { I18nProvider, LOCALES } from '../../i18n';
 import { ProgrammeTab } from './ProgrammeTab';
 
@@ -77,6 +77,30 @@ test('loupe du simulateur recadrée sur la partie visible de l’écran', async 
   expect(modal.style.top).toBe('500px');
   expect(modal.style.height).toBe(`${window.innerHeight}px`);
   expect(modal.style.getPropertyValue('--shell-vh')).toBe(`${window.innerHeight}px`);
+});
+
+test('cadre invisible jusqu’à sa première hauteur (pas de saut de 900 px), puis visible', () => {
+  const iframe = monter();
+  expect(iframe.style.visibility).toBe('hidden');
+  envoyer({ apg: 'height', value: 1234 }, iframe.contentWindow);
+  expect(iframe.style.visibility).toBe('visible');
+});
+
+test('cadre révélé après un délai si le simulateur n’annonce jamais sa hauteur', () => {
+  vi.useFakeTimers();
+  try {
+    const iframe = monter();
+    act(() => {
+      iframe.dispatchEvent(new Event('load'));
+    });
+    expect(iframe.style.visibility).toBe('hidden');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(iframe.style.visibility).toBe('visible');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('message d’une autre source ignoré', () => {

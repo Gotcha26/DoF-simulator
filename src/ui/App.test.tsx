@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { strings } from '../i18n/fr/strings';
 import { App } from './App';
@@ -20,6 +20,19 @@ test('affiche le titre', () => {
   render(<App />);
   // textContent exact : le matcher toHaveTextContent normaliserait l'espace insécable
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(strings['app.title']);
+});
+
+test('arrivé sur Netteté, le simulateur Programme n’est monté qu’au premier affichage de son onglet, puis gardé', async () => {
+  window.history.replaceState(null, '', `${window.location.pathname}#nettete`);
+  render(<App />);
+  const cadre = () => document.querySelector(`iframe[title="${strings['programme.frame']}"]`);
+  expect(cadre()).toBeNull();
+  act(() => screen.getByRole('tab', { name: strings['tab.programme'] }).click());
+  await waitFor(() => expect(cadre()).not.toBeNull()); // le hash change, puis hashchange arrive
+  const monte = cadre();
+  act(() => screen.getByRole('tab', { name: strings['tab.vitesse'] }).click());
+  await waitFor(() => expect(screen.getByRole('tab', { name: strings['tab.vitesse'] })).toHaveAttribute('aria-selected', 'true'));
+  expect(cadre()).toBe(monte);
 });
 
 test('sans hash, l’onglet Programme est affiché avec son iframe', () => {

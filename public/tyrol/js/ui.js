@@ -75,6 +75,7 @@
     {
       key: 'ap', label: 'Ouverture', icon: I.aperture, n: E.AP_LABELS.length,
       get: () => st.apK - E.AP_MIN, set: i => { st.apK = i + E.AP_MIN; }, text: i => 'f/' + E.AP_LABELS[i],
+      lo: () => st.apMin - E.AP_MIN, hi: () => st.apMax - E.AP_MIN,
       auto: () => cur.ex.autoAp,
       sub: () => { if (!cur.r) return ''; const D = E.dof(cur.r.s, cur.ex.f, cur.ex.N); return `Zone nette : ${fmtDist(D.near)} → ${fmtDist(D.far)}`; },
     },
@@ -86,7 +87,8 @@
     },
     {
       key: 'iso', label: 'Sensibilité', icon: I.iso, n: E.ISO_LABELS.length + 1,
-      get: () => (st.isoAuto ? 0 : st.isoK + 1), set: i => { if (i === 0) st.isoAuto = true; else { st.isoAuto = false; st.isoK = i - 1; } },
+      get: () => (st.isoAuto ? 0 : st.isoK + 1), set: i => { if (i === 0) st.isoAuto = true; else { st.isoAuto = false; st.isoK = clamp(i - 1, st.isoMin, st.isoMax); } },
+      lo: () => 0, hi: () => st.isoMax + 1,
       text: i => (i === 0 ? 'AUTO · ' + E.isoLabel(cur.ex.isoK) : E.ISO_LABELS[i - 1]),
       sub: () => `Bruit : ${noiseInfo(cur.ex).word} · lumière captée ${lightText(E.photonInfo(cur.ex).X)}${st.isoAuto ? ' · ISO auto' : ''}`,
     },
@@ -122,7 +124,7 @@
       <div class="dial-sub"></div>`;
     d.el = el; d.val = el.querySelector('.dial-val'); d.range = el.querySelector('.dial-ctl input'); d.subEl = el.querySelector('.dial-sub');
     d.range.addEventListener('input', () => { d.set(+d.range.value); onChange(); });
-    el.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => { d.set(clamp(d.get() + +b.dataset.d, 0, d.n - 1)); onChange(); }));
+    el.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => { d.set(clamp(d.get() + +b.dataset.d, d.lo ? d.lo() : 0, d.hi ? d.hi() : d.n - 1)); onChange(); }));
     if (d.extra === 'kelvin') {
       d.kel = el.querySelector('.kelvin'); d.kelRange = d.kel.querySelector('input');
       d.kelRange.addEventListener('input', () => { st.wbK = +d.kelRange.value; onChange(); });
@@ -212,6 +214,23 @@
     { id: 'hand', label: 'À main levée', icon: I.hand }, { id: 'tripod', label: 'Trépied', icon: I.tripod },
   ], () => st.support, id => { st.support = id; }));
 
+  // --- Matériel : bornes ISO (boîtier) et ouverture (objectif) ------------
+  const boundSelects = {
+    isoMin: $('isoMin'), isoMax: $('isoMax'), apMin: $('apMin'), apMax: $('apMax'),
+  };
+  E.ISO_LABELS.forEach((l, k) => { for (const id of ['isoMin', 'isoMax']) boundSelects[id].add(new Option(l, k)); });
+  E.AP_LABELS.forEach((l, i) => { for (const id of ['apMin', 'apMax']) boundSelects[id].add(new Option('f/' + l, i + E.AP_MIN)); });
+  // La borne modifiée gagne : si mini dépasse maxi (ou l'inverse), l'autre la suit.
+  function setBounds(key, value) {
+    st[key] = value;
+    if (st.isoMin > st.isoMax) { if (key === 'isoMin') st.isoMax = value; else st.isoMin = value; }
+    if (st.apMin > st.apMax) { if (key === 'apMin') st.apMax = value; else st.apMin = value; }
+    st.apK = clamp(st.apK, st.apMin, st.apMax);
+    if (!st.isoAuto) st.isoK = clamp(st.isoK, st.isoMin, st.isoMax);
+    onChange();
+  }
+  for (const [key, el] of Object.entries(boundSelects)) el.addEventListener('change', () => setBounds(key, +el.value));
+
   const modeBtns = [...document.querySelectorAll('#modes button')];
   modeBtns.forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; onChange(); }));
 
@@ -221,6 +240,7 @@
       const auto = !!(d.auto && d.auto()), off = !!(d.off && d.off());
       d.el.classList.toggle('auto', auto); d.el.classList.toggle('off', off);
       const i = d.get();
+      d.range.min = d.lo ? d.lo() : 0; d.range.max = d.hi ? d.hi() : d.n - 1;
       d.range.value = i;
       d.val.textContent = d.text(i);
       d.subEl.textContent = d.sub ? d.sub() : '';
@@ -228,6 +248,7 @@
     }
     modeBtns.forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
     segRefresh.forEach(f => f());
+    for (const [key, el] of Object.entries(boundSelects)) el.value = st[key];
     refreshLight();
     const s = cur.r ? cur.r.s : E.focusDistance(st, performance.now() / 1000);
     const lbl = { girl: 'AF · visage', tractor: 'AF-C · suivi', inf: 'Infini', manual: 'MF', point: 'AF · point touché' }[st.focus];

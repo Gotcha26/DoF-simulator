@@ -134,6 +134,8 @@ kbd { background: #2c3038; border: 1px solid #454b56; border-bottom-width: 2px; 
 .row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .row-l { width: 62px; color: var(--muted); font-size: 13px; flex: none; }
 .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.bounds { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.bounds select { border: 1px solid #424752; background: #262a31; color: inherit; border-radius: 8px; padding: 4px 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .row-v { width: 64px; text-align: right; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; flex: none; }
 .sunline { margin: 4px 0 0; font-size: 12.5px; color: #c7ccd4; }
 

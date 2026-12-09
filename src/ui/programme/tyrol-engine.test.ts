@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { beforeAll, expect, test, vi } from 'vitest';
+import scene_js from '../../../public/tyrol/js/scene.js?raw';
+import light_js from '../../../public/tyrol/js/light.js?raw';
+import optics_js from '../../../public/tyrol/js/optics.js?raw';
+import engine_js from '../../../public/tyrol/js/engine.js?raw';
 
 /* Moteur d'exposition du simulateur « Un pré au Tyrol » : scripts classiques (IIFE sur window.SIM),
    chargés tels quels dans le window de jsdom. */
@@ -22,8 +24,7 @@ let LG: Lumiere;
 beforeAll(() => {
   // engine.js teste c.filter sur un contexte 2D au chargement : jsdom n'en fournit pas.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
-  for (const f of ['scene', 'light', 'optics', 'engine']) {
-    const src = readFileSync(resolve(__dirname, `../../../public/tyrol/js/${f}.js`), 'utf8');
+  for (const src of [scene_js, light_js, optics_js, engine_js]) {
     (window as unknown as { eval: (s: string) => void }).eval(src);
   }
   const SIM = (window as unknown as { SIM: { engine: Moteur; light: Lumiere } }).SIM;

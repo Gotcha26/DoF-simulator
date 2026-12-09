@@ -67,6 +67,19 @@ class SceneErrorBoundary extends Component<BoundaryProps, BoundaryState> {
     return props.resetKey !== state.resetKey ? { failed: false, resetKey: props.resetKey } : null;
   }
 
+  /**
+   * Un sujet quitté avant l'échec de son chargement fait remonter son erreur après le changement : elle
+   * tomberait sur le sujet suivant. Une première erreur par clé déclenche donc une seconde tentative ;
+   * si le sujet courant est réellement en échec, l'erreur revient aussitôt et le message reste affiché.
+   */
+  private retriedKey: string | null = null;
+
+  componentDidCatch(): void {
+    if (this.retriedKey === this.props.resetKey) return;
+    this.retriedKey = this.props.resetKey;
+    this.setState({ failed: false });
+  }
+
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }

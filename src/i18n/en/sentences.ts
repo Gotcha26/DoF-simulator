@@ -85,10 +85,10 @@ export function sentences(f: Format): Sentences {
   }
 
   // Different real apertures: B receives more or less light than A at the same shutter speed and ISO
-  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
-    if (Math.abs(da - db) < 0.1) return '';
+  function exposureCompare(a: Column, b: Column, gapB: number): string {
+    if (Math.abs(gapB) < 0.1) return '';
     const ev = strings['unit.il'];
-    const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${ev} ${db < da ? 'less' : 'more'} light`;
+    const diff = `${f.fmt(Math.abs(gapB), 2)}${NB}${ev} ${gapB < 0 ? 'less' : 'more'} light`;
     return `At the same shutter speed and ISO, B at ${f.fmtAperture(b.N)} receives ${diff} than A at ${f.fmtAperture(a.N)}: the equivalent aperture applies to depth of field, not to exposure.`;
   }
 

@@ -27,6 +27,13 @@ describe('deriveExposure', () => {
     expect(d.b.gap).toBeCloseTo(-2 * Math.log2(4.2 / 2.8), 9);
   });
 
+  test('interversion de A et B : l’écart de B change de signe, A garde toujours un écart nul', () => {
+    const direct = deriveExposure({ decorEv: 11, decorKelvin: 5200, NA: 2.8, NB: 4.2 });
+    const inverse = deriveExposure({ decorEv: 11, decorKelvin: 5200, NA: 4.2, NB: 2.8 });
+    expect(inverse.b.gap).toBeCloseTo(-direct.b.gap, 9);
+    expect(Math.abs(inverse.a.gap)).toBeLessThan(1e-9);
+  });
+
   test('nuit IL 4 à f/16 : ISO bute à 25 600, la vitesse prend le relais, écart de A 0', () => {
     const d = deriveExposure({ ...nuit, NA: 16, NB: 16 });
     expect(d.a.iso).toBe(AUTO_ISO_MAX);

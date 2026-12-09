@@ -266,10 +266,10 @@ describe('phrases d\'exposition', () => {
 
   test('exposureCompare : ouvertures réelles différentes', () => {
     const r = derive({ a: sel('ff', 50, 2.8), b: sel('apsc', 50, 2.8), dist: 3, mode: 'equiv' });
-    const txt = s.exposureCompare(r.a, r.b, 0, -1.17).replace(/\s/g, ' ');
+    const txt = s.exposureCompare(r.a, r.b, -1.17).replace(/\s/g, ' ');
     expect(txt).toContain('1,2 IL de moins');
     expect(txt).toContain('pas pour l\'exposition');
-    expect(s.exposureCompare(r.a, r.b, 0, 1.17).replace(/\s/g, ' ')).toContain('1,2 IL de plus');
-    expect(s.exposureCompare(r.a, r.b, 0.5, 0.55)).toBe('');
+    expect(s.exposureCompare(r.a, r.b, 1.17).replace(/\s/g, ' ')).toContain('1,2 IL de plus');
+    expect(s.exposureCompare(r.a, r.b, 0.05)).toBe('');
   });
 });

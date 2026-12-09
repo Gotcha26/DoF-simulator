@@ -18,18 +18,20 @@ const ok: ColExposure = { iso: 100, shutter: 1 / 125, gap: 0 };
 const monte = (col: Column, subjectDist: number) =>
   render(
     <I18nProvider>
-      <Viewfinder id="a" col={col} shutter={1 / 125} iso={100} exposure={ok} subjectDist={subjectDist} />
+      <Viewfinder id="a" col={col} exposure={ok} subjectDist={subjectDist} />
     </I18nProvider>,
   );
 
 describe('Viewfinder', () => {
-  it("un ISO manuel de 50 s'affiche tel quel, sans plancher à 100", () => {
+  it("la vitesse continue de A s'affiche au cran le plus proche, l'ISO au plus proche", () => {
     const { container } = render(
       <I18nProvider>
-        <Viewfinder id="a" col={colonne(2)} shutter={1 / 125} iso={50} exposure={ok} subjectDist={2} />
+        <Viewfinder id="a" col={colonne(2)} exposure={{ ...ok, shutter: 1 / 261, iso: 700 }} subjectDist={2} />
       </I18nProvider>,
     );
-    expect(container.querySelector('.nt-vf-bar')!.textContent).toContain(`ISO${NBSP}50`);
+    const bar = container.querySelector('.nt-vf-bar')!.textContent!;
+    expect(bar).toContain('1/250');
+    expect(bar).toContain(`ISO${NBSP}800`);
   });
 
   it('est un groupe étiqueté, non interactif', () => {
@@ -55,7 +57,7 @@ describe('Viewfinder', () => {
   const viseur = (exposure: ColExposure) =>
     render(
       <I18nProvider>
-        <Viewfinder id="b" col={colonne(2)} shutter={1 / 125} iso={1600} exposure={exposure} subjectDist={2} />
+        <Viewfinder id="b" col={colonne(2)} exposure={{ ...exposure, iso: 1600 }} subjectDist={2} />
       </I18nProvider>,
     );
 

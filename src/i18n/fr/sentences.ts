@@ -86,10 +86,10 @@ export function sentences(f: Format): Sentences {
   }
 
   // Ouvertures réelles différentes : B reçoit plus ou moins de lumière qu'A à vitesse et ISO identiques
-  function exposureCompare(a: Column, b: Column, da: number, db: number): string {
-    if (Math.abs(da - db) < 0.1) return '';
+  function exposureCompare(a: Column, b: Column, gapB: number): string {
+    if (Math.abs(gapB) < 0.1) return '';
     const il = strings['unit.il'];
-    const diff = `${f.fmt(Math.abs(db - da), 2)}${NB}${il} ${db < da ? 'de moins' : 'de plus'}`;
+    const diff = `${f.fmt(Math.abs(gapB), 2)}${NB}${il} ${gapB < 0 ? 'de moins' : 'de plus'}`;
     return `À vitesse et ISO identiques, B à ${f.fmtAperture(b.N)} reçoit ${diff} qu'A à ${f.fmtAperture(a.N)}${NB}: l'ouverture équivalente vaut pour la profondeur de champ, pas pour l'exposition.`;
   }
 

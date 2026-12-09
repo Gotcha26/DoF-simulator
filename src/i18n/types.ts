@@ -12,7 +12,7 @@ export interface Sentences {
 
   // Exposition : écart signé en IL, et comparaison quand les ouvertures réelles diffèrent ('' si écarts égaux)
   exposureDelta(delta: number): string;
-  exposureCompare(a: Column, b: Column, da: number, db: number): string;
+  exposureCompare(a: Column, b: Column, gapB: number): string;
 
   // Volet Vitesse (les cellules du tableau sont composées par le composant à partir de ces formats)
   vitesseRead(der: VitesseDerived): string;

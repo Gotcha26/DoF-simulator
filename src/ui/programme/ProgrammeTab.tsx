@@ -19,6 +19,7 @@ import { useI18n } from '../../i18n';
 import './programme.css';
 
 const INITIAL_HEIGHT = 900; // px, avant le premier message du simulateur
+const REVEAL_DELAY_MS = 2000; // après le chargement du cadre, si le simulateur n'a toujours pas annoncé sa hauteur
 
 // Remplace 100vh (la hauteur du cadre) par la hauteur de la fenêtre, posée en --shell-vh sur la loupe
 const FIT_CSS = `.polaroid.big { width: min(100%, max(320px, calc(1.5 * (var(--shell-vh, 100vh) - 142px) + 36px))); }`;
@@ -27,6 +28,8 @@ export function ProgrammeTab(): JSX.Element {
   const { t } = useI18n();
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(INITIAL_HEIGHT);
+  // Le cadre reste invisible jusqu'à sa première hauteur mesurée : pas de saut de 900 px à la hauteur réelle
+  const [pret, setPret] = useState(false);
   const heightRef = useRef(height);
   heightRef.current = height;
 
@@ -40,6 +43,7 @@ export function ProgrammeTab(): JSX.Element {
       const html = frame.contentDocument?.documentElement;
       const mesure = html ? Math.ceil(html.getBoundingClientRect().height) : 0;
       setHeight(mesure > 0 ? mesure : Math.ceil(d.value));
+      setPret(true);
     };
     window.addEventListener('message', surMessage);
     return () => window.removeEventListener('message', surMessage);
@@ -60,8 +64,11 @@ export function ProgrammeTab(): JSX.Element {
 
   // À chaque chargement du cadre : feuille d'ajustement et suivi de l'ouverture de la loupe
   const observer = useRef<MutationObserver | null>(null);
+  const revelation = useRef<ReturnType<typeof setTimeout>>(undefined);
   const surChargement = useCallback(() => {
     observer.current?.disconnect();
+    clearTimeout(revelation.current);
+    revelation.current = setTimeout(() => setPret(true), REVEAL_DELAY_MS);
     const doc = ref.current?.contentDocument;
     if (!doc?.head) return;
     if (!doc.getElementById('shell-fit')) {
@@ -83,6 +90,7 @@ export function ProgrammeTab(): JSX.Element {
       window.removeEventListener('scroll', placerLoupe);
       window.removeEventListener('resize', placerLoupe);
       observer.current?.disconnect();
+      clearTimeout(revelation.current);
     };
   }, [placerLoupe]);
 
@@ -92,7 +100,7 @@ export function ProgrammeTab(): JSX.Element {
       className="programme-frame"
       src="tyrol/index.html"
       title={t('programme.frame')}
-      style={{ height: `${height}px` }}
+      style={{ height: `${height}px`, visibility: pret ? 'visible' : 'hidden' }}
       onLoad={surChargement}
     />
   );

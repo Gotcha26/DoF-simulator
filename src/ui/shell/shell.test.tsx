@@ -1,12 +1,14 @@
 import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import pageHtml from '../../../index.html?raw';
 import { I18nProvider } from '../../i18n';
 import { useState } from 'react';
 import { Credits } from './Credits';
 import { Header, type Tab } from './Header';
 import { useApgHeight } from './useApgHeight';
 import { useHashTab } from './useHashTab';
+import { useProjecteur } from './useProjecteur';
 import { useTheme } from './useTheme';
 
 const TABS: Tab[] = ['programme', 'nettete', 'vitesse'];
@@ -15,6 +17,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '#');
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.projecteur;
 });
 
 afterEach(() => {
@@ -136,7 +139,17 @@ test('onglets : flèches, Début et Fin changent l’onglet actif ; focus itiné
   const user = userEvent.setup();
   function Banc() {
     const [actif, setActif] = useState<Tab>('programme');
-    return <Header tabs={TABS} active={actif} onTab={setActif} theme="light" onToggleTheme={() => {}} />;
+    return (
+      <Header
+        tabs={TABS}
+        active={actif}
+        onTab={setActif}
+        theme="light"
+        onToggleTheme={() => {}}
+        projecteur={false}
+        onToggleProjecteur={() => {}}
+      />
+    );
   }
   render(
     <I18nProvider>
@@ -169,7 +182,15 @@ test('sélecteur de langue présent avec deux options', async () => {
   const user = userEvent.setup();
   render(
     <I18nProvider>
-      <Header tabs={TABS} active="nettete" onTab={() => {}} theme="light" onToggleTheme={() => {}} />
+      <Header
+        tabs={TABS}
+        active="nettete"
+        onTab={() => {}}
+        theme="light"
+        onToggleTheme={() => {}}
+        projecteur={false}
+        onToggleProjecteur={() => {}}
+      />
     </I18nProvider>,
   );
   const select = screen.getByLabelText('Langue');
@@ -179,6 +200,112 @@ test('sélecteur de langue présent avec deux options', async () => {
   // l'en-tête reste fonctionnel : les unités se basculent
   await user.click(screen.getByRole('button', { name: 'Impérial' }));
   expect(screen.getByRole('button', { name: 'Impérial' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('vidéoprojecteur : inactif par défaut ; la bascule pose et retire data-projecteur et mémorise on / off', () => {
+  const { result } = renderHook(() => useProjecteur());
+  expect(result.current[0]).toBe(false);
+  expect(document.documentElement.dataset.projecteur).toBeUndefined();
+
+  act(() => result.current[1]());
+  expect(result.current[0]).toBe(true);
+  expect(document.documentElement.dataset.projecteur).toBe('on');
+  expect(localStorage.getItem('dof-projecteur')).toBe('on');
+
+  act(() => result.current[1]());
+  expect(result.current[0]).toBe(false);
+  expect(document.documentElement.dataset.projecteur).toBeUndefined();
+  expect(localStorage.getItem('dof-projecteur')).toBe('off');
+});
+
+test('vidéoprojecteur : un choix « on » mémorisé est actif dès le premier rendu', () => {
+  localStorage.setItem('dof-projecteur', 'on');
+  const { result } = renderHook(() => useProjecteur());
+  expect(result.current[0]).toBe(true);
+  expect(document.documentElement.dataset.projecteur).toBe('on');
+});
+
+test('vidéoprojecteur : localStorage inaccessible → inactif, et la bascule ne lève pas', () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('stockage refusé');
+  });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('stockage refusé');
+  });
+  const { result } = renderHook(() => useProjecteur());
+  expect(result.current[0]).toBe(false);
+  act(() => result.current[1]());
+  expect(result.current[0]).toBe(true);
+  expect(document.documentElement.dataset.projecteur).toBe('on');
+});
+
+test("en-tête : le bouton vidéoprojecteur reflète l'état (aria-pressed) et appelle la bascule", async () => {
+  const user = userEvent.setup();
+  const basculer = vi.fn();
+  const { rerender } = render(
+    <I18nProvider>
+      <Header
+        tabs={TABS}
+        active="nettete"
+        onTab={() => {}}
+        theme="light"
+        onToggleTheme={() => {}}
+        projecteur={false}
+        onToggleProjecteur={basculer}
+      />
+    </I18nProvider>,
+  );
+  // Le nom accessible est le libellé visible (commande vocale) ; l'explication est dans l'infobulle
+  const bouton = screen.getByRole('button', { name: 'Vidéoprojecteur' });
+  expect(bouton.getAttribute('title')).toMatch(/1\s280\s?px/);
+  expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  await user.click(bouton);
+  expect(basculer).toHaveBeenCalledTimes(1);
+  rerender(
+    <I18nProvider>
+      <Header
+        tabs={TABS}
+        active="nettete"
+        onTab={() => {}}
+        theme="light"
+        onToggleTheme={() => {}}
+        projecteur
+        onToggleProjecteur={basculer}
+      />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole('button', { name: 'Vidéoprojecteur' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+// Le script en ligne d'index.html pose l'attribut avant le premier rendu : on l'extrait et on l'exécute tel quel
+function scriptEnLigne(): string {
+  const m = pageHtml.match(/<script>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('script en ligne introuvable dans index.html');
+  return m[1];
+}
+
+test('index.html : « on » mémorisé → data-projecteur posé avant React ; absent ou « off » → rien', () => {
+  const script = scriptEnLigne();
+  localStorage.setItem('dof-projecteur', 'on');
+  new Function(script)();
+  expect(document.documentElement.getAttribute('data-projecteur')).toBe('on');
+
+  document.documentElement.removeAttribute('data-projecteur');
+  localStorage.setItem('dof-projecteur', 'off');
+  new Function(script)();
+  expect(document.documentElement.hasAttribute('data-projecteur')).toBe(false);
+
+  localStorage.clear();
+  new Function(script)();
+  expect(document.documentElement.hasAttribute('data-projecteur')).toBe(false);
+});
+
+test('index.html : localStorage inaccessible → ni exception ni attribut', () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('stockage refusé');
+  });
+  expect(() => new Function(scriptEnLigne())()).not.toThrow();
+  expect(document.documentElement.hasAttribute('data-projecteur')).toBe(false);
 });
 
 test('crédits : la licence CC BY 3.0 renvoie à son texte', () => {

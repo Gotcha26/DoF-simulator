@@ -38,7 +38,8 @@
   white-space: nowrap; /* « 1/500 s » ne se coupe jamais */
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 599px) {
+/* Seuils des @container : largeur du contenu de #root (ancienne fenêtre − 48 px), cf. shell/breakpoints.ts */
+@container (max-width: 552px) {
   .vitesse-line {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'label value' 'slider slider';
@@ -81,9 +82,9 @@
 
 .vitesse-unavailable { margin: 0; color: var(--muted, #6b7280); }
 
-/* Une colonne sous 1000 px ; au-delà, viseur (3/5, ≤ 720 px de canevas) et vue de dessus côte à côte, tableau en dessous */
+/* Une colonne sous 952 px de #root (fenêtre de 1 000 px) ; au-delà, viseur (3/5, ≤ 720 px de canevas) et vue de dessus côte à côte, tableau en dessous */
 .vitesse-stage { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 1000px) {
+@container (min-width: 952px) {
   .vitesse-stage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .vitesse-viewfinder canvas { max-width: 720px; }
   .vitesse-unavailable, .vitesse-figures { grid-column: 1 / -1; }

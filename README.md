@@ -266,6 +266,19 @@ unités (clé `dof-units`) et la langue (clé `dof-locale`) ; sans choix
 enregistré, le thème suit la préférence du système. Les réglages d’exposition
 ne sont pas mémorisés.
 
+## Mode vidéoprojecteur
+
+Le bouton **Vidéoprojecteur** de l’en-tête limite la page à 1 280 px de large,
+en colonne centrée, avec la disposition d’une fenêtre de cette largeur : c’est
+ce que montre un vidéoprojecteur FHD réglé à 150 % (1 920 px physiques
+÷ 1,5). Sur un écran 4K, il permet de préparer une présentation en voyant
+ce que verra la salle. Désactivé par défaut ; le choix est mémorisé dans
+`localStorage` (clé `dof-projecteur`).
+
+Les dispositions (étroite, bureau, large) se décident sur la largeur de la page
+et non sur celle de la fenêtre (requêtes de conteneur) ; leurs seuils sont dans
+`src/ui/shell/breakpoints.ts` et dans les feuilles de style de chaque onglet.
+
 ## Langues
 
 L’interface est en **français** par défaut (le navigateur n’est pas sondé).

@@ -6,6 +6,7 @@ import { Credits } from './shell/Credits';
 import { Header, type Tab } from './shell/Header';
 import { useApgHeight } from './shell/useApgHeight';
 import { useHashTab } from './shell/useHashTab';
+import { useProjecteur } from './shell/useProjecteur';
 import { useTheme } from './shell/useTheme';
 import { VitessePanel } from './vitesse/VitessePanel';
 import './shell/shell.css';
@@ -17,6 +18,7 @@ const TABS: Tab[] = ['programme', 'nettete', 'vitesse'];
 function Shell() {
   const [active, setActive] = useHashTab(TABS);
   const [theme, toggleTheme] = useTheme();
+  const [projecteur, toggleProjecteur] = useProjecteur();
   useApgHeight();
   // Le simulateur Programme n'est monté (scripts, sons, boucle de rendu) qu'au premier affichage de son onglet,
   // puis jamais démonté : il garde ses tirages.
@@ -25,7 +27,15 @@ function Shell() {
 
   return (
     <>
-      <Header tabs={TABS} active={active} onTab={setActive} theme={theme} onToggleTheme={toggleTheme} />
+      <Header
+        tabs={TABS}
+        active={active}
+        onTab={setActive}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        projecteur={projecteur}
+        onToggleProjecteur={toggleProjecteur}
+      />
       <main>
         {/* Sections masquées par hidden, jamais démontées : le simulateur Programme garde ses tirages */}
         <section

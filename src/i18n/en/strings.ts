@@ -11,6 +11,8 @@ export const strings: Record<StringKey, string> = {
   'units.metric': 'Metric',
   'units.imperial': 'Imperial',
   'theme.toggle': 'Switch between light and dark theme',
+  'projector.label': 'Projector',
+  'projector.toggle': 'Limit the page to 1,280 px, as on the projector',
   'lang.label': 'Language',
   'credits.title': 'Credits',
   'credits.intro': '3D models, textures, sounds, fonts and data used in these simulators:',

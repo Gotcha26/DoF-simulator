@@ -1,7 +1,8 @@
 /* =====================================================================
    Écran Netteté : possède l'état (useReducer) et assemble schéma de
    profil, cartes, scènes A et B, phrases, réglages et préréglages.
-   Trois dispositions (hook useLayout) :
+   Trois dispositions (hook useLayout, selon la largeur de #root, seuils dans
+   shell/breakpoints.ts ; largeurs de fenêtre équivalentes ci-dessous) :
    - Large (≥ 1 400 px) : en haut le schéma, la distance et les outils de
      scène (sujet, décor, viseur) ; deux colonnes A | B bien séparées
      (scène et phrase de lecture, cartes, réglages) ; dessous la barre des
@@ -13,7 +14,7 @@
    de la colonne affichée, les cartes, le schéma et les préréglages. Ce
    sont l'ordre du DOM et celui de lecture (pas de propriété CSS order).
    ===================================================================== */
-import { useCallback, useEffect, useId, useMemo, useReducer, useState, type JSX } from 'react';
+import { useCallback, useId, useMemo, useReducer, useState, type JSX } from 'react';
 import { DIST_STEPS, derive, distToSlider, sliderToDist } from '../../core/nettete';
 import { deriveExposure } from '../../core/exposure-model';
 import { useCaseOf } from '../../core/use-case';
@@ -23,6 +24,8 @@ import { lookParams, sceneParams } from '../../render/params';
 import { SceneFrame } from '../../render/SceneFrame';
 import { initialState, reducer, selectInput, type DecorId, type SubjectId } from '../../state/store';
 import { ProfileDiagram } from '../diagram/ProfileDiagram';
+import { BREAKPOINTS } from '../shell/breakpoints';
+import { useRootWidth } from '../shell/useRootWidth';
 import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
 import { GradSlider, type GradStep } from './GradSlider';
@@ -32,33 +35,17 @@ import { QuickPresets } from './QuickPresets';
 import { Viewfinder } from './Viewfinder';
 import './nettete.css';
 
-const NARROW = '(max-width: 799px)';
-const WIDE = '(min-width: 1400px)';
 // Crans gradués du curseur de distance (30 m omis : son étiquette touchait celle de ∞)
 const MAJOR_DIST = [0.5, 1, 2, 5, 10, Infinity];
 
 type Layout = 'narrow' | 'desktop' | 'wide';
 
-function layoutNow(): Layout {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'desktop';
-  if (window.matchMedia(NARROW).matches) return 'narrow';
-  return window.matchMedia(WIDE).matches ? 'wide' : 'desktop';
-}
-
-/** Disposition selon la largeur ; suit les changements de taille ; « desktop » sans matchMedia (jsdom). */
+/** Disposition selon la largeur de #root (pas celle de la fenêtre) ; « desktop » si elle n'est pas mesurable (jsdom). */
 function useLayout(): Layout {
-  const [layout, setLayout] = useState<Layout>(layoutNow);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const queries = [window.matchMedia(NARROW), window.matchMedia(WIDE)];
-    const update = () => setLayout(layoutNow());
-    update();
-    for (const mq of queries) mq.addEventListener?.('change', update);
-    return () => {
-      for (const mq of queries) mq.removeEventListener?.('change', update);
-    };
-  }, []);
-  return layout;
+  const width = useRootWidth();
+  if (width === null) return 'desktop';
+  if (width < BREAKPOINTS.narrow) return 'narrow';
+  return width >= BREAKPOINTS.wide ? 'wide' : 'desktop';
 }
 
 export function NettetePanel(): JSX.Element {
@@ -283,7 +270,7 @@ export function NettetePanel(): JSX.Element {
       onSwap={() => dispatch({ type: 'swap' })}
     />
   );
-  // Sous 800 px, seuls les réglages de la colonne affichée ; la barre des modes reste entre A et B
+  // En disposition étroite (#root < 752 px, soit une fenêtre < 800 px), seuls les réglages de la colonne affichée ; la barre des modes reste entre A et B
   const settings = (
     <div className="nt-settings">
       {(!narrow || shown === 'a') && controlsA}

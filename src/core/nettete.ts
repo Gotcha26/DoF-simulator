@@ -12,8 +12,8 @@ import { EQ_FOCALS, ratio, type SensorDef } from './sensors';
 export type Mode = 'equiv' | 'focal' | 'cadrage' | 'libre';
 
 // --- Curseur de distance : crans « ronds » dont le pas grandit avec la distance, dernière position = ∞ ---
-// 0,5 → 1 m par 10 cm · 1 → 2 m par 20 cm · 2 → 5 m par 50 cm · 5 → 10 m par 1 m · 10 → 20 m par 2 m · 20 → 30 m par 5 m
-const DISTS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30];
+// 0,4 → 0,5 m par 10 cm · 0,5 → 1 m par 10 cm · 1 → 2 m par 20 cm · 2 → 5 m par 50 cm · 5 → 10 m par 1 m · 10 → 20 m par 2 m · 20 → 30 m par 5 m
+const DISTS = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30];
 export const DIST_MIN = DISTS[0];
 export const DIST_MAX = DISTS[DISTS.length - 1];
 export const DIST_STEPS = DISTS.length;

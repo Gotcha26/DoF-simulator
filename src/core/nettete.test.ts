@@ -79,8 +79,8 @@ describe('netteté', () => {
     });
   });
 
-  test('distToSlider / sliderToDist : log de 0,5 à 30 m puis ∞', () => {
-    near(sliderToDist(0), 0.5, 1e-9);
+  test('distToSlider / sliderToDist : log de 0,4 à 30 m puis ∞', () => {
+    near(sliderToDist(0), 0.4, 1e-9);
     near(sliderToDist(DIST_STEPS - 1), 30, 1e-9);
     expect(sliderToDist(DIST_STEPS)).toBe(Infinity);
     expect(distToSlider(Infinity)).toBe(DIST_STEPS);
@@ -89,7 +89,7 @@ describe('netteté', () => {
 
   test('curseur de distance : crans ronds, pas croissant (10 cm, 20 cm, 50 cm, 1 m, 2 m, 5 m)', () => {
     const d = Array.from({ length: DIST_STEPS }, (_, i) => sliderToDist(i));
-    for (const m of [0.5, 0.9, 1, 1.2, 2, 2.5, 5, 6, 10, 12, 20, 25, 30]) expect(d, `cran ${m} m`).toContain(m);
+    for (const m of [0.4, 0.5, 0.9, 1, 1.2, 2, 2.5, 5, 6, 10, 12, 20, 25, 30]) expect(d, `cran ${m} m`).toContain(m);
     for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThan(d[i - 1]);
     near(sliderToDist(distToSlider(1.5)), 1.4, 0.21); // une distance hors cran (hyperfocale) est ramenée au cran voisin
   });

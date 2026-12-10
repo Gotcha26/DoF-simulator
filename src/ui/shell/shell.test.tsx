@@ -411,4 +411,5 @@ test.each(['programme', 'nettete', 'vitesse'])('crédits : liens de l’auteur s
   expect(github).toHaveAttribute('href', 'https://github.com/Gotcha26');
   expect(github.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   expect(screen.getByRole('link', { name: 'julien-moreau.fr' })).toHaveAttribute('href', 'https://julien-moreau.fr');
+  expect(screen.getByRole('link', { name: 'julien-moreau.fr' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 });

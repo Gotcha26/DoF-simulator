@@ -18,6 +18,11 @@ function Author() {
         Gotcha26
       </a>
       <a href="https://julien-moreau.fr" target="_blank" rel="noopener">
+        {/* Monogramme « MJ », repris de l'icône de galerie.julien-moreau.fr */}
+        <svg className="shell-monogramme" viewBox="24 18 353 359" width="16" height="16" aria-hidden="true">
+          <polygon className="m" points="28,22 72,22 201,150 322,30 322,98 201,214 75,92 75,370 28,370" />
+          <path className="j" d="M326 26H373V272A100 100 0 0 1 275 372V326A50 50 0 0 0 326 276Z" />
+        </svg>
         julien-moreau.fr
       </a>
     </p>

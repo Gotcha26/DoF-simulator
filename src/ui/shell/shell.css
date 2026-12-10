@@ -170,6 +170,11 @@ a {
   gap: 0.3rem;
 }
 
+/* Couleurs de l'icône ; blanc sur le thème sombre du simulateur (et non celui du système) */
+.shell-monogramme .m { fill: #110f3a; }
+.shell-monogramme .j { fill: #440e0e; }
+[data-theme='dark'] .shell-monogramme :is(.m, .j) { fill: #fff; }
+
 .shell-credits h2 {
   margin: 0 0 0.25rem;
   font-size: 1rem;

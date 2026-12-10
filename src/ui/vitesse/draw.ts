@@ -121,16 +121,15 @@ export interface TopLabels {
   right: string[];
 }
 
-// Géométrie de la vue de dessus : appareil en (cx, cy), distances en échelle log
+// Géométrie de la vue de dessus : appareil en (cx, cy), même échelle en largeur et en profondeur
 const TOP_CX = TW / 2, TOP_CY = TH - 20;
-const topY = (d: number): number => TH - 30 - (TH - 60) * Math.log(1 + d / 2) / Math.log(1 + 50 / 2);
-/** Pixels par mètre latéral à la distance d : à l'échelle du cône, qui est tracé à 90 % */
-const topScale = (d: number): number => (TOP_CY - topY(d)) * 0.9 / d;
+const TOP_SCALE = 5; // px par mètre : la route à 50 m tient dans la hauteur
+const topY = (d: number): number => TOP_CY - d * TOP_SCALE;
 
 /** Centre de la moto de la route i dans la vue de dessus, à l'instant tSec */
 export function topPoint(der: VitesseDerived, lp: LoopParams, i: number, tSec: number): { x: number; y: number } {
   const d = der.motos[i].d;
-  return { x: TOP_CX + motoX(lp, i, tSec) * topScale(d), y: topY(d) };
+  return { x: TOP_CX + motoX(lp, i, tSec) * TOP_SCALE, y: topY(d) };
 }
 
 export function drawTop(tc: Ctx, der: VitesseDerived, lp: LoopParams, tSec: number, colors: TopColors, labels: TopLabels): void {
@@ -141,14 +140,16 @@ export function drawTop(tc: Ctx, der: VitesseDerived, lp: LoopParams, tSec: numb
   // cône du champ
   const half = der.fov.h / 2 * Math.PI / 180;
   tc.strokeStyle = colors.accent; tc.setLineDash([4, 4]); tc.beginPath();
-  tc.moveTo(cx, cy); tc.lineTo(cx - Math.tan(half) * (cy - 10) * 0.9, 10); tc.moveTo(cx, cy); tc.lineTo(cx + Math.tan(half) * (cy - 10) * 0.9, 10); tc.stroke(); tc.setLineDash([]);
-  der.motos.forEach((m) => { // routes et distances
+  tc.moveTo(cx, cy); tc.lineTo(cx - Math.tan(half) * (cy - 10), 10); tc.moveTo(cx, cy); tc.lineTo(cx + Math.tan(half) * (cy - 10), 10); tc.stroke(); tc.setLineDash([]);
+  // routes : tracées sur la longueur de la boucle, les motos entrent par un bout et sortent par l'autre
+  const road = Math.min(lp.loopLen / 2 * TOP_SCALE, cx - 20);
+  der.motos.forEach((m) => {
     const yy = topY(m.d);
-    tc.strokeStyle = colors.muted; tc.beginPath(); tc.moveTo(20, yy); tc.lineTo(TW - 20, yy); tc.stroke();
+    tc.strokeStyle = colors.muted; tc.beginPath(); tc.moveTo(cx - road, yy); tc.lineTo(cx + road, yy); tc.stroke();
   });
   der.motos.forEach((m, i) => {
     const { x, y } = topPoint(der, lp, i, tSec);
-    const px = m.travelM * topScale(m.d); // parcours pendant la pose
+    const px = m.travelM * TOP_SCALE; // parcours pendant la pose
     tc.fillStyle = colors.blur; tc.globalAlpha = 0.5; tc.beginPath(); tc.moveTo(cx, cy); tc.lineTo(x - px / 2, y); tc.lineTo(x + px / 2, y); tc.closePath(); tc.fill(); tc.globalAlpha = 1;
     tc.fillStyle = colors.mark; tc.fillRect(x - Math.max(3, px / 2), y - 3, Math.max(6, px), 6);
     tc.beginPath(); tc.arc(x, y, 5, 0, Math.PI * 2); tc.fill(); // la moto : son centre

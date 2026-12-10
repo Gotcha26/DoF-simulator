@@ -413,3 +413,13 @@ test.each(['programme', 'nettete', 'vitesse'])('crédits : liens de l’auteur s
   expect(screen.getByRole('link', { name: 'julien-moreau.fr' })).toHaveAttribute('href', 'https://julien-moreau.fr');
   expect(screen.getByRole('link', { name: 'julien-moreau.fr' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 });
+
+test.each([['fr', 'Ressources additionnelles'], ['en', 'Additional resources']])('crédits (%s) : la liste est titrée « %s »', (langue, titre) => {
+  localStorage.setItem('dof-locale', langue);
+  render(
+    <I18nProvider>
+      <Credits tab="nettete" />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole('heading')).toHaveTextContent(titre);
+});

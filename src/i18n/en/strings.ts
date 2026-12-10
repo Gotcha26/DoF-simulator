@@ -14,7 +14,7 @@ export const strings: Record<StringKey, string> = {
   'projector.label': 'Projector',
   'projector.toggle': 'Limit the page to 1,280 px, as on the projector',
   'lang.label': 'Language',
-  'credits.title': 'Credits',
+  'credits.title': 'Additional resources',
   'credits.intro': '3D models, textures, sounds, fonts and data used in this simulator:',
   'credits.excerpt': 'excerpt',
   'credits.madeBy': 'Made by',

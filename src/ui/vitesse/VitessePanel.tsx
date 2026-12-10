@@ -69,13 +69,6 @@ export function VitessePanel(): JSX.Element {
   const enabled = canvas2d === 'ok';
   const showCanvas = canvas2d !== 'none';
 
-  // Animation et déclencheur : le volet masqué annule la prise de vue (renvoi par référence, l'un dépend de l'autre)
-  const onHiddenRef = useRef<() => void>(() => {});
-  const onHidden = useCallback(() => onHiddenRef.current(), []);
-  const anim = useVitesseAnimation({ enabled, viewRef, der, lp, onHidden });
-  const { shoot, trigger, cancel } = useShutter(anim);
-  useLayoutEffect(() => { onHiddenRef.current = cancel; }, [cancel]);
-
   // Ligne du tableau et étiquettes de la vue de dessus, composées à partir des formats de cellule
   const sep = t('vitesse.sep');
   const rows = useMemo(() => der.motos.map((m) => ({
@@ -91,7 +84,14 @@ export function VitessePanel(): JSX.Element {
     dist: rows.map((r) => r.dist),
     right: rows.map((r) => r.angle + sep + r.travel),
   }), [rows, sep]);
-  useTopView(enabled, topRef, der, lp, topLabels);
+  const drawTopAt = useTopView(enabled, topRef, der, lp, topLabels);
+
+  // Animation et déclencheur : le volet masqué annule la prise de vue (renvoi par référence, l'un dépend de l'autre)
+  const onHiddenRef = useRef<() => void>(() => {});
+  const onHidden = useCallback(() => onHiddenRef.current(), []);
+  const anim = useVitesseAnimation({ enabled, viewRef, topRef, der, lp, onFrame: drawTopAt, onHidden });
+  const { shoot, trigger, cancel } = useShutter(anim);
+  useLayoutEffect(() => { onHiddenRef.current = cancel; }, [cancel]);
 
   // Tout changement de réglage annule la prise de vue et relance l'animation
   const change = (type: Action['type'], value: number) => {

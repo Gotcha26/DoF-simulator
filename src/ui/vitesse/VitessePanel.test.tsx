@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FOCALS, SHUTTERS, derive } from '../../core/vitesse';
 import { I18nProvider, LOCALES } from '../../i18n';
 import { makeFormat } from '../../i18n/format';
-import { TW, VW } from './draw';
+import { TW, VW, loopParams, topPoint } from './draw';
 import { VitessePanel } from './VitessePanel';
 
 const fr = LOCALES.find((l) => l.id === 'fr')!;
@@ -119,7 +119,7 @@ test('vue de dessus : étiquettes « distance » et « angle · parcours » de l
   monter();
   const top = screen.getByRole('img', { name: t('vitesse.top.label') }) as HTMLCanvasElement;
   const textes = contexts.get(top)!.fillText.mock.calls.map((c) => c[0]);
-  expect(textes).toEqual([`5${NB}m`, `0,31° · 2,7${NB}cm`, `15${NB}m`, `0,1° · 2,7${NB}cm`, `50${NB}m`, `0,031° · 2,7${NB}cm`]);
+  expect(textes.slice(-6)).toEqual([`5${NB}m`, `0,31° · 2,7${NB}cm`, `15${NB}m`, `0,1° · 2,7${NB}cm`, `50${NB}m`, `0,031° · 2,7${NB}cm`]);
 });
 
 test('la phrase affichée est s.vitesseRead(derive(état))', () => {
@@ -174,26 +174,26 @@ test("l'animation démarre au montage et s'arrête au démontage (sans Intersect
 
 // IntersectionObserver factice : le test pilote lui-même les entrées (visible / masqué)
 function mockIntersectionObserver() {
-  const obs: { cb: IntersectionObserverCallback; target: Element | null; disconnect: ReturnType<typeof vi.fn> }[] = [];
+  const obs: { cb: IntersectionObserverCallback; targets: Element[]; disconnect: ReturnType<typeof vi.fn> }[] = [];
   class FakeIO {
     cb: IntersectionObserverCallback;
     disconnect = vi.fn();
     constructor(cb: IntersectionObserverCallback) {
       this.cb = cb;
-      obs.push({ cb, target: null, disconnect: this.disconnect });
+      obs.push({ cb, targets: [], disconnect: this.disconnect });
     }
-    observe(el: Element) { obs[obs.length - 1].target = el; }
+    observe(el: Element) { obs[obs.length - 1].targets.push(el); }
     unobserve() {}
     takeRecords() { return []; }
   }
   vi.stubGlobal('IntersectionObserver', FakeIO);
-  const emit = (visible: boolean) => {
+  const emit = (visible: boolean, cible: Element = viewCanvas()) => {
     const o = obs[obs.length - 1];
     const w = visible ? 600 : 0;
     act(() => {
       o.cb([{
         isIntersecting: visible,
-        target: o.target!,
+        target: cible,
         boundingClientRect: { width: w, height: w } as DOMRectReadOnly,
       } as IntersectionObserverEntry], {} as IntersectionObserver);
     });
@@ -204,7 +204,7 @@ function mockIntersectionObserver() {
 test('IntersectionObserver : boucle lancée quand le viseur est visible, annulée quand il est masqué', () => {
   const io = mockIntersectionObserver();
   const { unmount } = monter();
-  expect(io.obs.at(-1)!.target).toBe(viewCanvas());
+  expect(io.obs.at(-1)!.targets).toEqual([viewCanvas(), topCanvas()]);
   expect(raf).not.toHaveBeenCalled(); // en attente de la visibilité
   io.emit(true);
   expect(raf).toHaveBeenCalledTimes(1);
@@ -313,4 +313,74 @@ test('volet masqué avant que l’IntersectionObserver ne le signale : annulé a
   } finally {
     delete (HTMLElement.prototype as { checkVisibility?: unknown }).checkVisibility;
   }
+});
+
+// --- Vue de dessus synchronisée avec le viseur ---
+const topCanvas = (): HTMLCanvasElement => screen.getByRole('img', { name: t('vitesse.top.label') }) as HTMLCanvasElement;
+const points = (): number => contexts.get(topCanvas())!.arc.mock.calls.length;
+/** Les trois derniers points dessinés sur la vue de dessus */
+const derniers = (): number[][] => contexts.get(topCanvas())!.arc.mock.calls.slice(-3).map((c) => c.slice(0, 2) as number[]);
+const attendus = (tSec: number, vKmh = initial.vKmh): number[][] => {
+  const der = derive({ ...initial, vKmh }), lp = loopParams(der, vKmh);
+  return der.motos.map((_, i) => { const p = topPoint(der, lp, i, tSec); return [p.x, p.y]; });
+};
+/** Une image de la boucle d'animation, à l'instant ms */
+const image = (ms: number): void => act(() => { (raf.mock.calls.at(-1)![0] as FrameRequestCallback)(ms); });
+const figer = (): void => {
+  fireEvent.click(shootButton());
+  act(() => { vi.advanceTimersByTime(2500); }); // alignement à t = 4 s
+  act(() => { vi.advanceTimersByTime(120); });
+};
+
+test('la vue de dessus avance avec la boucle', () => {
+  const io = mockIntersectionObserver(); // jsdom : canevas de largeur nulle, le repli ne dessine pas
+  monter();
+  io.emit(true);
+  image(1000);
+  expect(derniers()).toEqual(attendus(1));
+});
+
+test("Déclencher fige la vue de dessus à l'instant de la photo", () => {
+  fakeClock();
+  const io = mockIntersectionObserver();
+  monter();
+  io.emit(true);
+  figer();
+  expect(derniers()).toEqual(attendus(4));
+  const avant = points();
+  image(5000);
+  expect(points()).toBe(avant);
+});
+
+test('changement de thème pendant l’image figée : mêmes positions', async () => {
+  fakeClock();
+  monter();
+  figer();
+  const avant = points();
+  try {
+    await act(async () => { document.documentElement.setAttribute('data-theme', 'dark'); });
+    expect(points()).toBe(avant + 3);
+    expect(derniers()).toEqual(attendus(4));
+  } finally {
+    document.documentElement.removeAttribute('data-theme');
+  }
+});
+
+test('changement de réglage pendant l’image figée : positions des nouveaux réglages', () => {
+  fakeClock();
+  monter();
+  figer();
+  fireEvent.change(screen.getByRole('slider', { name: t('vitesse.speed') }), { target: { value: '60' } });
+  expect(derniers()).toEqual(attendus(4, 60));
+});
+
+test('viseur hors écran, vue de dessus visible : la boucle continue', () => {
+  const io = mockIntersectionObserver();
+  monter();
+  io.emit(true);
+  io.emit(true, topCanvas());
+  io.emit(false);
+  expect(caf).not.toHaveBeenCalled();
+  io.emit(false, topCanvas());
+  expect(caf).toHaveBeenCalled();
 });

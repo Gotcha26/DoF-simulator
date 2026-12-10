@@ -1,6 +1,7 @@
 /* =====================================================================
-   Volet Vitesse — animation du viseur : boucle requestAnimationFrame,
-   pause quand le viseur n'est pas visible, image figée d'une pose.
+   Volet Vitesse — animation : boucle requestAnimationFrame commune au
+   viseur et à la vue de dessus, pause quand aucun des deux n'est visible,
+   image figée d'une pose.
    La boucle lit les dernières données dans une référence (pas de
    fermeture périmée) ; le dessin lui-même est dans draw.ts.
    ===================================================================== */
@@ -27,8 +28,12 @@ interface Options {
   /** Faux tant que la disponibilité du contexte 2D n'est pas établie (ou s'il manque) */
   enabled: boolean;
   viewRef: RefObject<HTMLCanvasElement | null>;
+  /** Canevas de la vue de dessus : sa visibilité suffit à faire tourner la boucle */
+  topRef: RefObject<HTMLCanvasElement | null>;
   der: VitesseDerived;
   lp: LoopParams;
+  /** Appelé après chaque image du viseur, avec son instant */
+  onFrame(tSec: number): void;
   /** Appelé quand le volet est masqué (onglet Netteté) : le déclencheur annule sa prise de vue */
   onHidden(): void;
 }
@@ -37,17 +42,19 @@ interface Live {
   der: VitesseDerived;
   lp: LoopParams;
   onHidden(): void;
+  onFrame(tSec: number): void;
   frozen: number | null; // instant de la pose figée, ou null si l'animation tourne
   ctx: ViewContexts | null;
 }
 
-export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Options): VitesseAnimation {
-  const live = useRef<Live>({ der, lp, onHidden, frozen: null, ctx: null });
+export function useVitesseAnimation({ enabled, viewRef, topRef, der, lp, onFrame, onHidden }: Options): VitesseAnimation {
+  const live = useRef<Live>({ der, lp, onHidden, onFrame, frozen: null, ctx: null });
   useLayoutEffect(() => {
     live.current.der = der;
     live.current.lp = lp;
     live.current.onHidden = onHidden;
-  }, [der, lp, onHidden]);
+    live.current.onFrame = onFrame;
+  }, [der, lp, onHidden, onFrame]);
 
   // Animation : démarrée quand le viseur est visible, suspendue sinon, arrêtée au démontage
   useEffect(() => {
@@ -63,7 +70,11 @@ export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Opt
     const ctx: ViewContexts = { view, acc, tmp };
     L.ctx = ctx;
     // Première image tout de suite, même si la boucle attend la visibilité
-    renderView(ctx, L.der, L.lp, performance.now() / 1000, 0);
+    const draw = (tSec: number) => {
+      renderView(ctx, L.der, L.lp, tSec, 0);
+      L.onFrame(tSec);
+    };
+    draw(performance.now() / 1000);
 
     const observed = typeof IntersectionObserver === 'function';
     let raf = 0, retry = 0, running = false;
@@ -75,7 +86,7 @@ export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Opt
         retry = window.setTimeout(() => { raf = requestAnimationFrame(frame); }, PAUSE_MS);
         return;
       }
-      if (L.frozen === null) renderView(ctx, L.der, L.lp, now / 1000, 0);
+      if (L.frozen === null) draw(now / 1000);
       raf = requestAnimationFrame(frame);
     };
     const start = () => {
@@ -91,17 +102,24 @@ export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Opt
 
     let io: IntersectionObserver | null = null;
     if (observed) {
+      const visible = new Set<Element>();
       io = new IntersectionObserver((entries) => {
-        const e = entries[entries.length - 1];
-        if (e.isIntersecting) {
+        let hidden = false;
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target);
+          else visible.delete(e.target);
+          // Taille nulle = volet masqué (et non simplement défilé hors de l'écran) : comme l'original au changement d'onglet
+          hidden ||= e.boundingClientRect.width === 0;
+        }
+        if (visible.size > 0) {
           start();
         } else {
           stop();
-          // Taille nulle = volet masqué (et non simplement défilé hors de l'écran) : comme l'original au changement d'onglet
-          if (e.boundingClientRect.width === 0) L.onHidden();
+          if (hidden) L.onHidden();
         }
       });
       io.observe(canvas);
+      if (topRef.current) io.observe(topRef.current);
     } else {
       start();
     }
@@ -111,7 +129,7 @@ export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Opt
       io?.disconnect();
       L.ctx = null;
     };
-  }, [enabled, viewRef]);
+  }, [enabled, viewRef, topRef]);
 
   return useMemo<VitesseAnimation>(() => ({
     alignT: () => live.current.lp.alignT,
@@ -123,7 +141,10 @@ export function useVitesseAnimation({ enabled, viewRef, der, lp, onHidden }: Opt
     freeze: (tSec) => {
       const L = live.current;
       L.frozen = tSec;
-      if (L.ctx) renderView(L.ctx, L.der, L.lp, tSec, L.der.t);
+      if (L.ctx) {
+        renderView(L.ctx, L.der, L.lp, tSec, L.der.t);
+        L.onFrame(tSec);
+      }
     },
     unfreeze: () => { live.current.frozen = null; },
   }), [viewRef]);

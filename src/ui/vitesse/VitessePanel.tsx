@@ -91,7 +91,7 @@ export function VitessePanel(): JSX.Element {
     dist: rows.map((r) => r.dist),
     right: rows.map((r) => r.angle + sep + r.travel),
   }), [rows, sep]);
-  useTopView(enabled, topRef, der, topLabels);
+  useTopView(enabled, topRef, der, lp, topLabels);
 
   // Tout changement de réglage annule la prise de vue et relance l'animation
   const change = (type: Action['type'], value: number) => {

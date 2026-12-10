@@ -4,7 +4,7 @@
    ===================================================================== */
 import { useEffect, type RefObject } from 'react';
 import type { VitesseDerived } from '../../core/vitesse';
-import { drawTop, type TopColors, type TopLabels } from './draw';
+import { drawTop, type LoopParams, type TopColors, type TopLabels } from './draw';
 
 // Couleurs de la vue de dessus : variables de la coque, replis sur les couleurs de l'original
 function topColors(): TopColors {
@@ -19,15 +19,15 @@ function topColors(): TopColors {
   };
 }
 
-export function useTopView(enabled: boolean, topRef: RefObject<HTMLCanvasElement | null>, der: VitesseDerived, labels: TopLabels): void {
+export function useTopView(enabled: boolean, topRef: RefObject<HTMLCanvasElement | null>, der: VitesseDerived, lp: LoopParams, labels: TopLabels): void {
   useEffect(() => {
     if (!enabled) return;
     const tc = topRef.current?.getContext('2d');
     if (!tc) return;
-    const draw = () => drawTop(tc, der, topColors(), labels);
+    const draw = () => drawTop(tc, der, lp, 0, topColors(), labels);
     draw();
     const mo = new MutationObserver(draw);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => mo.disconnect();
-  }, [enabled, topRef, der, labels]);
+  }, [enabled, topRef, der, lp, labels]);
 }

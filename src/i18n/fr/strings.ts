@@ -13,7 +13,7 @@ export const strings = {
   'projector.toggle': 'Limiter la page à 1 280 px, comme sur le vidéoprojecteur',
   'lang.label': 'Langue',
   'credits.title': 'Crédits',
-  'credits.intro': 'Modèles 3D, textures, sons, polices et données utilisés dans ces simulateurs :',
+  'credits.intro': 'Modèles 3D, textures, sons, polices et données utilisés dans ce simulateur :',
   'credits.excerpt': 'extrait',
   'credits.by': 'par',
   'credits.viaThree': 'via le dépôt three.js',

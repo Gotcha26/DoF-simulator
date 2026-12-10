@@ -1,14 +1,16 @@
 import { useI18n } from '../../i18n';
 import { CREDITS } from '../../render/catalog';
 
-export function Credits() {
+export function Credits({ tab }: { tab: string }) {
   const { t } = useI18n();
+  const credits = CREDITS.filter((c) => c.tab === tab);
+  if (credits.length === 0) return null;
   return (
     <footer className="shell-credits">
       <h2>{t('credits.title')}</h2>
       <p>{t('credits.intro')}</p>
       <ul>
-        {CREDITS.map((c) => (
+        {credits.map((c) => (
           <li key={c.url}>
             <a href={c.url} target="_blank" rel="noopener">
               {c.nameKey ? `${t(c.nameKey)} ${c.name}` : c.name}

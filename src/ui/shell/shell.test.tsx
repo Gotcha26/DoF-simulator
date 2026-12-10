@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import pageHtml from '../../../index.html?raw';
 import { I18nProvider } from '../../i18n';
 import { useState } from 'react';
+import { CREDITS } from '../../render/catalog';
 import { Credits } from './Credits';
 import { Header, type Tab } from './Header';
 import { useApgHeight } from './useApgHeight';
@@ -311,7 +312,7 @@ test('index.html : localStorage inaccessible → ni exception ni attribut', () =
 test('crédits : la licence CC BY 3.0 renvoie à son texte', () => {
   render(
     <I18nProvider>
-      <Credits />
+      <Credits tab="nettete" />
     </I18nProvider>,
   );
   const lien = screen.getByRole('link', { name: 'CC BY 3.0' });
@@ -323,7 +324,7 @@ test('crédits en anglais : base de matériel traduite, aucune prose française'
   localStorage.setItem('dof-locale', 'en');
   render(
     <I18nProvider>
-      <Credits />
+      <Credits tab="nettete" />
     </I18nProvider>,
   );
   const liste = screen.getByRole('list');
@@ -337,7 +338,7 @@ test('crédits en anglais : base de matériel traduite, aucune prose française'
 test('crédits en français : prose française', () => {
   render(
     <I18nProvider>
-      <Credits />
+      <Credits tab="nettete" />
     </I18nProvider>,
   );
   const liste = screen.getByRole('list');
@@ -348,7 +349,7 @@ test('crédits en français : prose française', () => {
 test('crédits : police Caveat et sons Pixabay, licences liées', () => {
   render(
     <I18nProvider>
-      <Credits />
+      <Credits tab="programme" />
     </I18nProvider>,
   );
   for (const nom of ['Caveat', 'Camera shutter', 'Red fox screeching']) {
@@ -366,9 +367,34 @@ test('crédits en anglais : intro et note du renard traduites', () => {
   localStorage.setItem('dof-locale', 'en');
   render(
     <I18nProvider>
-      <Credits />
+      <Credits tab="programme" />
     </I18nProvider>,
   );
-  expect(screen.getByText(/sounds, fonts and data used in these simulators/)).toBeInTheDocument();
+  expect(screen.getByText(/sounds, fonts and data used in this simulator/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Red fox screeching' }).closest('li')).toHaveTextContent('excerpt');
+});
+
+test('crédits : chaque onglet ne cite que ses propres ressources', () => {
+  const noms = (tab: string): string[] => {
+    const { unmount } = render(
+      <I18nProvider>
+        <Credits tab={tab} />
+      </I18nProvider>,
+    );
+    const liste = screen.getAllByRole('listitem').map((li) => li.querySelector('a')!.textContent!);
+    unmount();
+    return liste;
+  };
+  expect(noms('programme')).toEqual(['Caveat', 'Camera shutter', 'Red fox screeching']);
+  expect(noms('nettete')).toHaveLength(CREDITS.length - 3);
+  expect(noms('nettete')).not.toContain('Caveat');
+});
+
+test('crédits : aucun bloc sur l’onglet Vitesse, qui n’utilise aucune ressource extérieure', () => {
+  const { container } = render(
+    <I18nProvider>
+      <Credits tab="vitesse" />
+    </I18nProvider>,
+  );
+  expect(container).toBeEmptyDOMElement();
 });

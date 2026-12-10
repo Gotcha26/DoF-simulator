@@ -63,7 +63,7 @@ function Shell() {
           <VitessePanel />
         </section>
       </main>
-      <Credits />
+      <Credits tab={active} />
     </>
   );
 }

@@ -69,12 +69,14 @@ export const CREDITS: {
   licence: string;
   licenceUrl?: string;
   url: string;
+  tab: 'programme' | 'nettete'; // onglet qui utilise la ressource : seul à la créditer
 }[] = [
   {
     name: 'Marble Bust 01',
     author: 'Rico Cilliers (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/marble_bust_01',
+    tab: 'nettete',
   },
   {
     name: 'Infinite, 3D Head Scan',
@@ -83,24 +85,28 @@ export const CREDITS: {
     licence: 'CC BY 3.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
     url: 'https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/LeePerrySmith',
+    tab: 'nettete',
   },
   {
     name: 'Chess Set',
     author: 'Riley Queen (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/chess_set',
+    tab: 'nettete',
   },
   {
     name: 'George Washington Bust (NPG.70.4)',
     author: 'Smithsonian Institution (National Portrait Gallery)',
     licence: 'CC0',
     url: 'https://sketchfab.com/3d-models/george-washington-bust-23630d35f855409e9c00c810b1416c71',
+    tab: 'nettete',
   },
   {
     name: 'George Washington (NPG.78.1), Jean-Antoine Houdon',
     author: 'Smithsonian Institution (National Portrait Gallery)',
     licence: 'CC0',
     url: 'https://3d.si.edu/object/3d/george-washington:ff28cb3a-ad00-43b3-a928-fa61ab0a288f',
+    tab: 'nettete',
   },
   {
     name: 'Photogrammetry Headscan - Jon Tojek - 2022',
@@ -110,6 +116,7 @@ export const CREDITS: {
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     url: 'https://skfb.ly/owxt7',
+    tab: 'nettete',
   },
   {
     name: 'Bust of a rhetorician',
@@ -119,24 +126,28 @@ export const CREDITS: {
     licence: 'CC BY-NC-SA 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
     url: 'https://skfb.ly/6rxZ8',
+    tab: 'nettete',
   },
   {
     name: 'Street Lamp 01',
     author: 'Josh Dean (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/street_lamp_01',
+    tab: 'nettete',
   },
   {
     name: 'St. Peters Square Night',
     author: 'Andreas Mischok (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/st_peters_square_night',
+    tab: 'nettete',
   },
   {
     name: 'Piazza San Marco',
     author: 'Greg Zaal (Poly Haven)',
     licence: 'CC0',
     url: 'https://polyhaven.com/a/piazza_san_marco',
+    tab: 'nettete',
   },
   {
     name: '(src/data/gear.ts)',
@@ -144,6 +155,7 @@ export const CREDITS: {
     author: 'Jack Herrington (jherr/depth-of-field)',
     licence: 'MIT',
     url: 'https://github.com/jherr/depth-of-field',
+    tab: 'nettete',
   },
   // Onglet Programme (copie du « Pré au Tyrol ») : police des tirages et sons
   {
@@ -152,6 +164,7 @@ export const CREDITS: {
     licence: 'SIL OFL 1.1',
     licenceUrl: 'https://openfontlicense.org',
     url: 'https://fonts.google.com/specimen/Caveat',
+    tab: 'programme',
   },
   {
     name: 'Camera shutter',
@@ -159,6 +172,7 @@ export const CREDITS: {
     licence: 'Pixabay',
     licenceUrl: 'https://pixabay.com/service/license-summary/',
     url: 'https://pixabay.com/sound-effects/camera-shutter-474252/',
+    tab: 'programme',
   },
   {
     name: 'Red fox screeching',
@@ -167,5 +181,6 @@ export const CREDITS: {
     licence: 'Pixabay',
     licenceUrl: 'https://pixabay.com/service/license-summary/',
     url: 'https://pixabay.com/sound-effects/red-fox-screeching-64051/',
+    tab: 'programme',
   },
 ];

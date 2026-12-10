@@ -1,6 +1,6 @@
 /* =====================================================================
    Module optique — formules pures, aucune dépendance au DOM ni à React.
-   Copie typée de cours/simulateur/js/optics.js : comportement identique.
+   Version typée de public/tyrol/js/optics.js : comportement identique.
    Unités : distances d'appel en mètres, focale et cercle de confusion
    en millimètres, flous renvoyés en millimètres sur le capteur.
    Formules : fiche 09 (profondeur de champ et diffraction), fiche 14.

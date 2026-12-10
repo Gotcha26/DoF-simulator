@@ -21,14 +21,13 @@ d’exposition, la balance des blancs et les filtres ND, on choisit l’heure et
 les nuages, puis on déclenche. Les tirages (bruit, flou de bougé, profondeur
 de champ) s’alignent sur une planche et se revoient à la loupe.
 
-Cet onglet est une **copie telle quelle** du simulateur « Pré au Tyrol » du
-dépôt [Gotcha26/photography-club](https://github.com/Gotcha26/photography-club)
-(dossier `cours/simulateur`, commit `c3b3882`), affichée dans une iframe :
-ses styles, son thème sombre et son raccourci Espace restent isolés du reste
-de l’application. Il est en français uniquement. L’original reste la
-référence : pour mettre à jour l’onglet, recopier ce dossier dans
-`public/tyrol/` sans le modifier. Son propre README (`public/tyrol/README.md`)
-détaille ce qu’il simule.
+Cet onglet est le simulateur « Pré au Tyrol », en HTML/CSS/JavaScript sans
+compilation, affiché dans une iframe : ses styles, son thème sombre et son
+raccourci Espace restent isolés du reste de l’application. Il est en français
+uniquement. Né dans le dépôt
+[Gotcha26/photography-club](https://github.com/Gotcha26/photography-club), il
+vit désormais ici : ses sources de référence sont dans `public/tyrol/`. Son
+propre README (`public/tyrol/README.md`) détaille ce qu’il simule.
 
 ### Netteté
 
@@ -329,7 +328,7 @@ src/render/   scène three.js (React Three Fiber), effet de flou de profondeur d
 src/state/    état de l’écran Netteté (reducer)
 src/ui/       composants React : coque, Programme (iframe), Netteté (dont le viseur),
               schéma de profil, Vitesse
-public/tyrol/ copie telle quelle du simulateur « Pré au Tyrol » (onglet Programme)
+public/tyrol/ simulateur « Pré au Tyrol » (onglet Programme)
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
               buste de rhéteur (outils communs dans sketchfab.mjs)

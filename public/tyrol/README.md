@@ -6,7 +6,7 @@ Pur HTML/CSS/JavaScript : il n'y a ni dépendance, ni compilation, ni PHP néce
 ## Lancer
 
 - Double-cliquer sur `index.html`, ou
-- le copier tel quel sur un serveur (EasyPHP, O2Switch) : le dossier entier `simulateur/` suffit.
+- le copier tel quel sur un serveur (EasyPHP, O2Switch) : le dossier entier `tyrol/` suffit.
 
 La police manuscrite des polaroïds (Caveat, licence SIL OFL 1.1) est fournie dans `fonts/` (deux fichiers `.woff2`, sous-ensembles latin et latin étendu) : le simulateur n'appelle aucun serveur externe et fonctionne hors ligne. Une police cursive du système prend le relais si le fichier manque.
 
@@ -39,7 +39,7 @@ La police manuscrite des polaroïds (Caveat, licence SIL OFL 1.1) est fournie da
 
 ## Dépannage : canevas noirs ou tronqués dans Firefox
 
-Constaté une fois sous Firefox 157.0.1 (Windows 11, octobre 2026) : le viseur reste noir, la vue aérienne perd son relief, et les simulateurs de `../simulateur-nettete/` affichent des scènes vides ou tronquées, alors que les chiffres et les tableaux sont corrects. Le code n'est pas en cause : mêmes pages correctes dans Firefox 151 et dans Chromium, en local comme sur le serveur, fenêtre privée comprise.
+Constaté une fois sous Firefox 157.0.1 (Windows 11, octobre 2026) : le viseur reste noir et la vue aérienne perd son relief, alors que les chiffres et les tableaux sont corrects. Le code n'est pas en cause : mêmes pages correctes dans Firefox 151 et dans Chromium, en local comme sur le serveur, fenêtre privée comprise.
 
 Cause : un blocage du processus GPU de Firefox, qui reste dans cet état jusqu'à son redémarrage. `about:support` (section « Graphismes », « Journal des échecs ») y signale `DeviceReset … HUNG … WR_POST_UPDATE in GPU process` puis `Failed to play canvas event`.
 
@@ -47,7 +47,7 @@ Remède : **redémarrer complètement Firefox** (fermer toutes les fenêtres). 
 
 ## Fichiers
 
-- `js/optics.js` : formules optiques pures (profondeur de champ, hyperfocale, cercle de flou, équivalence plein format, diffraction, flou de filé), partagées avec le simulateur frère `../simulateur-nettete/`.
+- `js/optics.js` : formules optiques pures (profondeur de champ, hyperfocale, cercle de flou, équivalence plein format, diffraction, flou de filé).
 - `js/scene.js` : terrain, sujets et dessins (unités en mètres).
 - `js/light.js` : position du soleil, IL et température de la lumière, couleurs du ciel et des nuages.
 - `js/shading.js` : éclairage du premier plan (sol, volumes, ombres sous les formes) ; `INTENSITY` (1 = fidèle) permet d'accentuer l'effet.

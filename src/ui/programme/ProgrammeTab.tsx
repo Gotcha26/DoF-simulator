@@ -1,8 +1,8 @@
 /* =====================================================================
-   Onglet Programme : le simulateur « Pré au Tyrol » (P, A, S, M), copié
-   tel quel dans public/tyrol/ et affiché dans une iframe. Le cadre isole
+   Onglet Programme : le simulateur « Pré au Tyrol » (P, A, S, M), placé
+   dans public/tyrol/ et affiché dans une iframe. Le cadre isole
    ses styles globaux, son thème sombre et son raccourci Espace ; il reste
-   en français. Ses fichiers ne sont jamais modifiés : les deux ajustements
+   en français. La coque ne touche pas à ses fichiers : les deux ajustements
    ci-dessous passent par le document du cadre (même origine), à l'exécution.
 
    - Hauteur : le simulateur annonce document.documentElement.scrollHeight

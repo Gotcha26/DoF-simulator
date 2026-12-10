@@ -384,3 +384,27 @@ test('viseur hors écran, vue de dessus visible : la boucle continue', () => {
   io.emit(false, topCanvas());
   expect(caf).toHaveBeenCalled();
 });
+
+test('pendant le noir, la vue de dessus reste à l’instant de la photo', () => {
+  fakeClock();
+  const io = mockIntersectionObserver();
+  monter();
+  io.emit(true);
+  fireEvent.click(shootButton());
+  act(() => { vi.advanceTimersByTime(2500); }); // t = 4 s : noir
+  image(4100);
+  expect(derniers()).toEqual(attendus(4));
+});
+
+test('volet masqué pendant le noir : l’animation reprend au retour', () => {
+  fakeClock();
+  const io = mockIntersectionObserver();
+  monter();
+  io.emit(true);
+  fireEvent.click(shootButton());
+  act(() => { vi.advanceTimersByTime(2500); });
+  io.emit(false);
+  io.emit(true);
+  image(5000);
+  expect(derniers()).toEqual(attendus(5));
+});

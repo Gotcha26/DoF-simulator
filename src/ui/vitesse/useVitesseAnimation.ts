@@ -18,6 +18,8 @@ export interface VitesseAnimation {
   alignT(): number;
   /** Le viseur est-il affiché (volet non masqué) ? Vérification immédiate, sans attendre l'IntersectionObserver */
   shown(): boolean;
+  /** Noir de viseur : la vue de dessus, qui reste visible, s'arrête à l'instant de la photo */
+  hold(tSec: number): void;
   /** Dessine la pose (moyenne d'images sur le temps de pose) centrée sur tSec et fige le viseur */
   freeze(tSec: number): void;
   /** Rend la main à l'animation */
@@ -137,6 +139,11 @@ export function useVitesseAnimation({ enabled, viewRef, topRef, der, lp, onFrame
       // checkVisibility : faux sous un ancêtre display: none (volet masqué) ; absent de jsdom → visible
       const c = viewRef.current;
       return !c || typeof c.checkVisibility !== 'function' || c.checkVisibility();
+    },
+    hold: (tSec) => {
+      const L = live.current;
+      L.frozen = tSec;
+      L.onFrame(tSec);
     },
     freeze: (tSec) => {
       const L = live.current;

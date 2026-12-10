@@ -26,11 +26,16 @@ export function useShutter(anim: VitesseAnimation): Shutter {
   const [shoot, setShoot] = useState<ShootPhase>(IDLE);
   const timers = useRef({ wait: 0, black: 0, tick: 0 });
 
+  const holding = useRef(false); // noir en cours : vues arrêtées, image pas encore figée
+
   const clearTimers = useCallback(() => {
+    // Prise de vue abandonnée pendant le noir : l'animation doit repartir
+    if (holding.current) anim.unfreeze();
+    holding.current = false;
     clearTimeout(timers.current.wait);
     clearTimeout(timers.current.black);
     clearInterval(timers.current.tick);
-  }, []);
+  }, [anim]);
 
   const cancel = useCallback(() => {
     clearTimers();
@@ -53,7 +58,10 @@ export function useShutter(anim: VitesseAnimation): Shutter {
       if (!anim.shown()) { cancel(); return; }
       clearInterval(timers.current.tick);
       setShoot({ phase: 'black' });
+      holding.current = true;
+      anim.hold(tAl);
       timers.current.black = window.setTimeout(() => {
+        holding.current = false;
         anim.freeze(tAl);
         setShoot(IDLE);
       }, BLACK_MS);

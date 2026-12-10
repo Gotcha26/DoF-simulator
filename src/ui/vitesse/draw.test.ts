@@ -57,3 +57,11 @@ test('pose longue : le point reste au milieu de la marque du parcours', () => {
     expect(gauche + largeur / 2).toBeCloseTo(x);
   });
 });
+
+test('le point est cerné d’encre, pour rester lisible sur la marque du parcours', () => {
+  const tc = faux();
+  const traits: unknown[][] = [];
+  tc.stroke.mockImplementation(() => { traits.push([tc.strokeStyle, tc.arc.mock.calls.length]); });
+  drawTop(tc as unknown as CanvasRenderingContext2D, der, lp, 0, couleurs, etiquettes);
+  expect(traits.filter(([style]) => style === couleurs.ink).map(([, n]) => n)).toEqual([1, 2, 3]);
+});

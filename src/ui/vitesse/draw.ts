@@ -152,6 +152,7 @@ export function drawTop(tc: Ctx, der: VitesseDerived, lp: LoopParams, tSec: numb
     tc.fillStyle = colors.blur; tc.globalAlpha = 0.5; tc.beginPath(); tc.moveTo(cx, cy); tc.lineTo(x - px / 2, y); tc.lineTo(x + px / 2, y); tc.closePath(); tc.fill(); tc.globalAlpha = 1;
     tc.fillStyle = colors.mark; tc.fillRect(x - Math.max(3, px / 2), y - 3, Math.max(6, px), 6);
     tc.beginPath(); tc.arc(x, y, 5, 0, Math.PI * 2); tc.fill(); // la moto : son centre
+    tc.strokeStyle = colors.ink; tc.lineWidth = 1.5; tc.stroke(); tc.lineWidth = 1; // cerné : même couleur que la marque
   });
   der.motos.forEach((m, i) => { // étiquettes par-dessus
     const yy = topY(m.d);

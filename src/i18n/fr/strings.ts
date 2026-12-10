@@ -15,6 +15,7 @@ export const strings = {
   'credits.title': 'Crédits',
   'credits.intro': 'Modèles 3D, textures, sons, polices et données utilisés dans ce simulateur :',
   'credits.excerpt': 'extrait',
+  'credits.madeBy': 'Réalisé par',
   'credits.by': 'par',
   'credits.viaThree': 'via le dépôt three.js',
   'credits.portraitModified': 'textures converties en JPEG',

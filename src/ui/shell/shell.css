@@ -156,6 +156,20 @@ a {
   font-size: 0.875rem;
 }
 
+.shell-author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.shell-author a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .shell-credits h2 {
   margin: 0 0 0.25rem;
   font-size: 1rem;

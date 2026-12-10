@@ -390,11 +390,25 @@ test('crédits : chaque onglet ne cite que ses propres ressources', () => {
   expect(noms('nettete')).not.toContain('Caveat');
 });
 
-test('crédits : aucun bloc sur l’onglet Vitesse, qui n’utilise aucune ressource extérieure', () => {
-  const { container } = render(
+test('crédits : sur l’onglet Vitesse, qui n’utilise aucune ressource extérieure, seul l’auteur est cité', () => {
+  render(
     <I18nProvider>
       <Credits tab="vitesse" />
     </I18nProvider>,
   );
-  expect(container).toBeEmptyDOMElement();
+  expect(screen.queryByRole('heading')).toBeNull();
+  expect(screen.queryByRole('list')).toBeNull();
+  expect(screen.getByRole('contentinfo')).toHaveTextContent('Réalisé par Julien Moreau');
+});
+
+test.each(['programme', 'nettete', 'vitesse'])('crédits : liens de l’auteur sur l’onglet %s', (tab) => {
+  render(
+    <I18nProvider>
+      <Credits tab={tab} />
+    </I18nProvider>,
+  );
+  const github = screen.getByRole('link', { name: 'Gotcha26' });
+  expect(github).toHaveAttribute('href', 'https://github.com/Gotcha26');
+  expect(github.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  expect(screen.getByRole('link', { name: 'julien-moreau.fr' })).toHaveAttribute('href', 'https://julien-moreau.fr');
 });

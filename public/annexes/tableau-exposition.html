@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau d'exposition interactif</title>
+<style>
+  :root {
+    --encre: #1f2937;
+    --gris: #6b7280;
+    --accent1: #f59e0b;
+    --accent2: #2563eb;
+    --accent3: #c2410c;
+    --vert: #16a34a;
+    --fond-zone: #f3f4f6;
+    --blanc: #ffffff;
+    --trait: #d1d5db;
+    --ligne-a: rgba(37, 99, 235, 0.13);
+    --colonne-a: rgba(22, 163, 74, 0.16);
+    --diagonale-a: rgba(245, 158, 11, 0.24);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --encre: #e5e7eb;
+      --gris: #9ca3af;
+      --accent3: #fb923c;
+      --fond-zone: #1f2937;
+      --blanc: #111827;
+      --trait: #374151;
+      --ligne-a: rgba(96, 165, 250, 0.20);
+      --colonne-a: rgba(74, 222, 128, 0.16);
+      --diagonale-a: rgba(251, 191, 36, 0.20);
+    }
+  }
+  :root[data-theme="dark"] {
+    --encre: #e5e7eb;
+    --gris: #9ca3af;
+    --accent3: #fb923c;
+    --fond-zone: #1f2937;
+    --blanc: #111827;
+    --trait: #374151;
+    --ligne-a: rgba(96, 165, 250, 0.20);
+    --colonne-a: rgba(74, 222, 128, 0.16);
+    --diagonale-a: rgba(251, 191, 36, 0.20);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--blanc);
+    color: var(--encre);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 8px 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  p.intro { color: var(--gris); margin: 0 0 16px; font-size: 14px; }
+  .panneau {
+    background: var(--fond-zone);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  [hidden] { display: none !important; }
+  select, button {
+    font: inherit;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--gris);
+    background: var(--blanc);
+    color: var(--encre);
+  }
+  select:disabled { opacity: 1; border-style: dashed; font-weight: bold; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .case { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+  .case input { width: 17px; height: 17px; accent-color: var(--accent2); cursor: pointer; }
+  .options .titre { font-weight: bold; font-size: 14px; }
+  .pastille { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--gris); vertical-align: -2px; }
+  .pastille.ligne { background: var(--ligne-a); }
+  .pastille.colonne { background: var(--colonne-a); }
+  .pastille.diagonale { background: var(--diagonale-a); }
+
+  .postulats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .postulat { background: var(--fond-zone); border-radius: 8px; padding: 16px; border-top: 4px solid var(--accent2); }
+  .postulat.b { border-top-color: var(--accent3); }
+  .postulat h2 { color: var(--accent2); }
+  .postulat.b h2 { color: var(--accent3); }
+  .reglages { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 14px; }
+  .reglages label { font-weight: bold; }
+  .reglages select { width: 100%; }
+  .bilan { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 12px; }
+  .bilan dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 14px; }
+  .bilan dt { color: var(--gris); }
+  .bilan dd { margin: 0; font-weight: bold; }
+  .temoin {
+    width: 92px; height: 92px; border-radius: 8px; border: 1px solid var(--gris);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 12px; font-weight: bold; padding: 4px;
+  }
+  .alerte { color: var(--accent3); font-size: 13px; margin: 8px 0 0; }
+
+  .comparaison-zone table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .comparaison-zone th, .comparaison-zone td { padding: 4px 8px; border-bottom: 1px solid var(--trait); text-align: left; }
+  .comparaison-zone td.num { text-align: right; white-space: nowrap; }
+  .comparaison-zone .va { color: var(--accent2); font-weight: bold; }
+  .comparaison-zone .vb { color: var(--accent3); font-weight: bold; }
+  .comparaison-zone .equation { font-family: Consolas, monospace; font-size: 14px; margin: 12px 0 4px; overflow-wrap: anywhere; }
+  .comparaison-zone ul { font-size: 14px; margin: 8px 0 0; padding-left: 20px; }
+  .comparaison-zone li { margin-bottom: 4px; }
+  .defile-x { overflow-x: auto; }
+
+  .tableau-zone {
+    overflow: auto;
+    max-height: 78vh;
+    border: 1px solid var(--trait);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: var(--blanc);
+  }
+  table.grille { border-collapse: separate; border-spacing: 0; font-size: 13px; white-space: nowrap; }
+  .grille th, .grille td { padding: 3px 6px; text-align: center; border-right: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
+  .grille thead th { position: sticky; top: 0; z-index: 2; background: var(--fond-zone); font-size: 13px; }
+  .grille th.il { position: sticky; left: 0; z-index: 1; background: var(--fond-zone); min-width: 46px; }
+  .grille thead th.il { z-index: 3; }
+  .grille td.vit { min-width: 54px; cursor: pointer; }
+  .grille td.vit:hover { outline: 2px solid var(--gris); outline-offset: -2px; }
+  .grille .tiers { font-size: 11px; color: var(--gris); font-weight: normal; }
+  .grille tr.entier td.vit, .grille tr.entier th { font-weight: bold; }
+  .grille tr.entier td.vit.tiers { font-weight: normal; }
+  .grille tr.entier > * { border-top: 1px solid var(--gris); }
+  .grille td.facteur { color: var(--gris); font-size: 12px; }
+  .grille td.gris { min-width: 64px; font-size: 11px; font-weight: bold; }
+  .grille td.scene { text-align: left; font-size: 12px; color: var(--gris); min-width: 210px; }
+  .grille td.scene b { color: var(--encre); }
+  .grille td.long { color: var(--accent3); font-style: italic; }
+  .grille .iso { display: block; font-size: 10px; font-weight: normal; color: var(--gris); line-height: 1.1; }
+  .grille .en-ligne { background: var(--ligne-a); }
+  .grille .en-colonne { background: var(--colonne-a); }
+  .grille .en-diagonale { background: var(--diagonale-a); }
+  .grille .en-colonne.en-ligne, .grille .en-diagonale.en-ligne { background-image: linear-gradient(var(--ligne-a), var(--ligne-a)); }
+  .grille th.col-a { box-shadow: inset 0 -3px 0 var(--vert); }
+  .grille tr.ligne-b > td, .grille tr.ligne-b > th { box-shadow: inset 0 2px 0 var(--accent3), inset 0 -2px 0 var(--accent3); }
+  .grille td.case-a { background: var(--accent2) !important; color: #fff !important; font-weight: bold; }
+  .grille td.case-a .iso { color: #dbeafe; }
+  .grille td.case-b { background: var(--accent3) !important; color: #fff !important; font-weight: bold; }
+  .grille td.case-b .iso { color: #ffedd5; }
+  .grille td.case-a.case-b { background: linear-gradient(135deg, var(--accent2) 50%, var(--accent3) 50%) !important; }
+
+  .legende { font-size: 13px; color: var(--gris); display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; }
+  .legende .pastille.case-a { background: var(--accent2); }
+  .legende .pastille.case-b { background: var(--accent3); }
+  .explication { font-size: 14px; }
+  .explication li { margin-bottom: 6px; }
+  @media (max-width: 480px) {
+    .bilan { grid-template-columns: 1fr; }
+    .temoin { width: 100%; height: 56px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tableau d'exposition interactif</h1>
+  <p class="intro">Toutes les règles de la fiche 02 dans un seul tableau : IL = log₂(N²/t), un stop = ×2 de lumière, et IL₁₀₀ de la scène = IL du couple − log₂(ISO/100). On pose une situation (le postulat A), puis on peut la comparer à une seconde (le postulat B) pour voir l'effet d'un changement.</p>
+
+  <section class="panneau options" aria-label="Affichage">
+    <label class="case"><input type="checkbox" id="opt-tiers"> Afficher les tiers de stop</label>
+    <label class="case"><input type="checkbox" id="opt-comparer"> Comparer avec un second postulat (B)</label>
+    <span id="choix-clic" hidden>
+      <span class="titre">Un clic dans le tableau règle :</span>
+      <label class="case" style="display:inline-flex"><input type="radio" name="cible" value="A" checked> A</label>
+      <label class="case" style="display:inline-flex"><input type="radio" name="cible" value="B"> B</label>
+    </span>
+  </section>
+
+  <section class="panneau options" aria-label="Mise en évidence du triangle d'exposition">
+    <span class="titre">Triangle d'exposition autour de A, à exposition constante :</span>
+    <label class="case"><input type="checkbox" id="opt-ligne" checked> <span class="pastille ligne"></span> ISO fixe : ouverture ↔ vitesse (la ligne)</label>
+    <label class="case"><input type="checkbox" id="opt-colonne"> <span class="pastille colonne"></span> Ouverture fixe : vitesse ↔ ISO (la colonne)</label>
+    <label class="case"><input type="checkbox" id="opt-diagonale"> <span class="pastille diagonale"></span> Vitesse fixe : ouverture ↔ ISO (la diagonale)</label>
+  </section>
+
+  <section class="postulats" id="postulats"></section>
+
+  <section class="panneau comparaison-zone" id="comparaison" hidden aria-live="polite">
+    <h2>B par rapport à A</h2>
+    <div class="defile-x"><table id="table-comparaison"></table></div>
+    <p class="equation" id="equation"></p>
+    <ul id="incidences"></ul>
+  </section>
+
+  <p class="legende">
+    <span><span class="pastille case-a"></span> réglage A</span>
+    <span id="legende-b" hidden><span class="pastille case-b"></span> réglage B (ligne encadrée : ses équivalences)</span>
+    <span><i style="color:var(--accent3)">40"</i> au-delà de 30 s : pose B</span>
+    <span>Petit « ISO » dans une case : sensibilité qui expose correctement la scène A avec ce couple</span>
+  </p>
+  <div class="tableau-zone" id="tableau-zone">
+    <table class="grille" id="grille"></table>
+  </div>
+
+  <section class="panneau explication">
+    <h2>Comment lire le tableau</h2>
+    <ul>
+      <li><strong>Une ligne = un IL de couple.</strong> Toutes les cases d'une même ligne laissent passer la même quantité de lumière : f/8 à 1/125 s, f/5,6 à 1/250 s, f/11 à 1/60 s… On choisit entre elles pour la profondeur de champ ou le mouvement.</li>
+      <li><strong>Descendre d'une ligne entière = un stop de moins</strong> : la lumière admise est divisée par 2 (colonne « Lumière »). Les tiers de stop intercalent deux lignes et deux colonnes entre chaque valeur entière.</li>
+      <li><strong>La colonne « Gris rendu »</strong> montre comment le gris moyen de la scène A (un gris 18 %, la référence des posemètres) ressort sur l'image avec le couple de chaque ligne : 18 % sur la ligne juste, plus clair au-dessus (surexposition : 36 %, 72 %, puis brûlé), plus sombre au-dessous (9 %, 4,5 %…).</li>
+      <li><strong>La colonne « Scène »</strong> dépend de l'ISO de A : à ISO 100, la ligne IL 15 correspond au plein soleil ; à ISO 400 (+2 stops), cette même ligne expose correctement une scène deux stops plus sombre (IL₁₀₀ 13).</li>
+      <li><strong>Le triangle</strong> : en fixant un des trois réglages, les deux autres se compensent. Ligne = ISO fixe ; colonne = ouverture fixe, chaque ligne vers le bas se paie d'un stop d'ISO ; diagonale = même vitesse partout, chaque cran d'ouverture fermé se paie d'un stop d'ISO.</li>
+      <li>Les valeurs sont les valeurs nominales des boîtiers (1/125 pour 1/128, f/11 pour 11,3) : les calculs sont faits en tiers de stop exacts, l'affichage seul est arrondi.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+  // Toutes les grandeurs sont repérées en tiers de stop entiers : les calculs sont exacts.
+  // Ouverture a : N² = 2^(a/3) (a = 0 → f/1). Vitesse s : log₂ t = 5 − s/3 (s = 0 → 30", s = 15 → 1").
+  // ISO i : log₂(ISO/100) = (i − 3)/3. IL du couple = a + s − 15 (en tiers).
+  const OUVERTURES = [1, 1.1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.5, 2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9, 10, 11, 13, 14, 16, 18, 20, 22, 25, 29, 32];
+  const VITESSES = ['30"', '25"', '20"', '15"', '13"', '10"', '8"', '6"', '5"', '4"', '3,2"', '2,5"', '2"', '1,6"', '1,3"', '1"',
+    '0,8"', '0,6"', '0,5"', '0,4"', '0,3"', '1/4', '1/5', '1/6', '1/8', '1/10', '1/13', '1/15', '1/20', '1/25', '1/30',
+    '1/40', '1/50', '1/60', '1/80', '1/100', '1/125', '1/160', '1/200', '1/250', '1/320', '1/400', '1/500', '1/640', '1/800',
+    '1/1000', '1/1250', '1/1600', '1/2000', '1/2500', '1/3200', '1/4000', '1/5000', '1/6400', '1/8000'];
+  const POSES_LONGUES = ['40"', '50"', "1'", "1'20\"", "1'40\"", "2'", "2'40\"", "3'20\"", "4'"];
+  const ISOS = [50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000,
+    5000, 6400, 8000, 10000, 12800, 16000, 20000, 25600];
+  const ISO_100 = 3;
+  const SCENE_MIN = -18, SCENE_MAX = 51;   // IL₁₀₀ de −6 à 17
+  const LIGNE_MIN = -18, LIGNE_MAX = 69;   // IL du couple de −6 à 23
+  const SITUATIONS = {
+    '-6': 'nuit sans lune, étoiles', '-3': 'pleine lune', '3': 'ville de nuit, horizon éclairé',
+    '4': 'intérieur éclairé', '5': 'intérieur éclairé', '6': 'spectacle, concert', '7': 'spectacle, concert',
+    '8': 'ville éclairée la nuit, salle de sport', '11': 'coucher de soleil', '12': 'ciel très nuageux',
+    '13': 'ciel clair mais couvert', '14': 'soleil voilé', '15': 'plein soleil, ombres nettes', '16': 'neige ou sable au soleil'
+  };
+  const MODES = [
+    ['ouverture', 'Priorité ouverture (A / Av) : vitesse calculée'],
+    ['vitesse', 'Priorité vitesse (S / Tv) : ouverture calculée'],
+    ['iso', 'ISO auto : sensibilité calculée'],
+    ['manuel', 'Manuel (M) : écart d\'exposition calculé']
+  ];
+
+  const etat = {
+    tiers: false,
+    comparer: false,
+    cible: 'A',
+    A: { scene: 45, iso: ISO_100, mode: 'ouverture', a: 24, s: 36 },
+    B: null
+  };
+
+  const mod3 = x => ((x % 3) + 3) % 3;
+  const entier = x => mod3(x) === 0;
+  const borne = (x, min, max) => Math.min(max, Math.max(min, x));
+
+  function nombre(x, decimales) {
+    return x.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: decimales });
+  }
+  function texteTiers(k, signe) {
+    const s = k < 0 ? '−' : (signe && k > 0 ? '+' : '');
+    const n = Math.floor(Math.abs(k) / 3), r = Math.abs(k) % 3;
+    const frac = r === 1 ? '⅓' : r === 2 ? '⅔' : '';
+    return s + (n === 0 && frac ? frac : n + frac);
+  }
+  function texteStops(k) {
+    return texteTiers(k, true) + ' stop' + (Math.abs(k) >= 6 ? 's' : '');
+  }
+  function texteFacteur(k) {
+    if (k === 0) return '×1';
+    const v = Math.pow(2, Math.abs(k) / 3);
+    const txt = entier(k) ? nombre(v, 0) : nombre(v, v < 10 ? 2 : v < 100 ? 1 : 0);
+    return (k > 0 ? '×' : '÷') + txt;
+  }
+  const texteOuverture = a => 'f/' + nombre(OUVERTURES[a], 1);
+  function texteVitesse(s) {
+    if (s >= 0 && s < VITESSES.length) return VITESSES[s];
+    if (s < 0 && s >= -POSES_LONGUES.length) return POSES_LONGUES[-s - 1];
+    return null;
+  }
+  const texteVitesseUnite = s => texteVitesse(s) + (texteVitesse(s).includes('/') ? ' s' : '');
+  const texteISO = i => 'ISO ' + ISOS[i].toLocaleString('fr-FR');
+  const texteIL = k => texteTiers(k, false);
+  function texteLux(il100) {
+    const lux = 2.5 * Math.pow(2, il100 / 3);
+    return lux.toLocaleString('fr-FR', { maximumSignificantDigits: 2 }) + ' lx';
+  }
+
+  // Calcule le réglage complet d'un postulat selon son mode.
+  function resoudre(p) {
+    const r = { ...p };
+    const requis = p.scene + p.iso - ISO_100;   // IL du couple qui expose juste
+    if (p.mode === 'ouverture') r.s = borne(requis - p.a + 15, 0, VITESSES.length - 1);
+    if (p.mode === 'vitesse') r.a = borne(requis + 15 - p.s, 0, OUVERTURES.length - 1);
+    if (p.mode === 'iso') r.iso = borne(p.a + p.s - 15 - p.scene + ISO_100, 0, ISOS.length - 1);
+    r.il = r.a + r.s - 15;
+    r.requis = r.scene + r.iso - ISO_100;
+    r.ecart = r.requis - r.il;                  // > 0 : surexposition
+    return r;
+  }
+
+  function couleurGris(ecart) {
+    const v = Math.min(1, 0.18 * Math.pow(2, ecart / 3));
+    const c = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    const n = Math.round(c * 255);
+    let texte;
+    if (0.18 * Math.pow(2, ecart / 3) >= 1) texte = 'brûlé';
+    else if (v < 0.005) texte = 'bouché';
+    else texte = nombre(v * 100, v < 0.1 ? 1 : 0) + ' %';
+    return { fond: `rgb(${n},${n},${n})`, encre: n > 135 ? '#111827' : '#f9fafb', texte };
+  }
+
+  // ---------- Panneaux des postulats ----------
+  function creerPostulat(nom) {
+    const section = document.createElement('section');
+    section.className = 'postulat' + (nom === 'B' ? ' b' : '');
+    section.id = 'postulat-' + nom;
+    section.innerHTML = `
+      <h2>Postulat ${nom}</h2>
+      <div class="reglages">
+        <label for="${nom}-scene">Scène</label><select id="${nom}-scene"></select>
+        <label for="${nom}-mode">Mode</label><select id="${nom}-mode"></select>
+        <label for="${nom}-iso">ISO</label><select id="${nom}-iso"></select>
+        <label for="${nom}-a">Ouverture</label><select id="${nom}-a"></select>
+        <label for="${nom}-s">Vitesse</label><select id="${nom}-s"></select>
+      </div>
+      <div class="bilan">
+        <dl>
+          <dt>IL du couple</dt><dd id="${nom}-il"></dd>
+          <dt>IL requis à cet ISO</dt><dd id="${nom}-requis"></dd>
+          <dt>Exposition</dt><dd id="${nom}-ecart"></dd>
+        </dl>
+        <div class="temoin" id="${nom}-temoin" title="Valeur à laquelle ressort le gris moyen de la scène (18 % si l'exposition est juste)"></div>
+      </div>
+      <p class="alerte" id="${nom}-alerte" hidden></p>`;
+    document.getElementById('postulats').appendChild(section);
+    ['scene', 'mode', 'iso', 'a', 's'].forEach(champ => {
+      document.getElementById(nom + '-' + champ).addEventListener('change', e => {
+        const v = e.target.value;
+        if (champ === 'mode') {
+          // On fige d'abord les valeurs calculées pour que le changement de mode ne fasse pas sauter le réglage.
+          Object.assign(etat[nom], resoudre(etat[nom]), { mode: v });
+        } else {
+          etat[nom][champ] = Number(v);
+        }
+        mettreAJour();
+      });
+    });
+  }
+
+  function remplir(select, min, max, libelle, valeur) {
+    let html = '';
+    for (let k = min; k <= max; k++) {
+      if (!etat.tiers && !entier(k)) continue;
+      html += `<option value="${k}"${k === valeur ? ' selected' : ''}>${libelle(k)}</option>`;
+    }
+    select.innerHTML = html;
+  }
+
+  function libelleScene(k) {
+    const situation = entier(k) ? SITUATIONS[String(k / 3)] : '';
+    return 'IL₁₀₀ ' + texteIL(k) + (situation ? ' — ' + situation : '');
+  }
+
+  function afficherPostulat(nom, r) {
+    const p = etat[nom];
+    remplir(document.getElementById(nom + '-scene'), SCENE_MIN, SCENE_MAX, libelleScene, p.scene);
+    remplir(document.getElementById(nom + '-iso'), 0, ISOS.length - 1, texteISO, r.iso);
+    remplir(document.getElementById(nom + '-a'), 0, OUVERTURES.length - 1, texteOuverture, r.a);
+    remplir(document.getElementById(nom + '-s'), 0, VITESSES.length - 1, texteVitesseUnite, r.s);
+    document.getElementById(nom + '-mode').innerHTML = MODES.map(([v, t]) =>
+      `<option value="${v}"${v === p.mode ? ' selected' : ''}>${t}</option>`).join('');
+    document.getElementById(nom + '-iso').disabled = p.mode === 'iso';
+    document.getElementById(nom + '-a').disabled = p.mode === 'vitesse';
+    document.getElementById(nom + '-s').disabled = p.mode === 'ouverture';
+
+    document.getElementById(nom + '-il').textContent = 'IL ' + texteIL(r.il) + ' (' + texteOuverture(r.a) + ' · ' + texteVitesseUnite(r.s) + ')';
+    document.getElementById(nom + '-requis').textContent = 'IL ' + texteIL(r.requis) + ' (IL₁₀₀ ' + texteIL(r.scene) + ' + ' + texteTiers(r.iso - ISO_100, false) + ' d\'ISO)';
+    document.getElementById(nom + '-ecart').textContent = r.ecart === 0 ? 'juste (0 stop)'
+      : (r.ecart > 0 ? 'surexposée de ' : 'sous-exposée de ') + texteStops(Math.abs(r.ecart)).replace('+', '') + ' (' + texteFacteur(r.ecart) + ')';
+    const g = couleurGris(r.ecart);
+    const temoin = document.getElementById(nom + '-temoin');
+    temoin.style.background = g.fond;
+    temoin.style.color = g.encre;
+    temoin.innerHTML = 'gris rendu<br>' + g.texte;
+
+    const alerte = document.getElementById(nom + '-alerte');
+    const calcule = { ouverture: 'la vitesse', vitesse: 'l\'ouverture', iso: 'l\'ISO' }[p.mode];
+    alerte.hidden = !(calcule && r.ecart !== 0);
+    alerte.textContent = calcule ? `Butée : ${calcule} ne peut pas aller plus loin dans ce tableau, il reste ${texteStops(Math.abs(r.ecart)).replace('+', '')} d'écart.` : '';
+  }
+
+  // ---------- Comparaison ----------
+  const sens = (k, plus, moins) => k === 0 ? '0 stop' : (k > 0 ? plus : moins) + ' de ' + texteStops(Math.abs(k)).replace('+', '');
+
+  function afficherComparaison(A, B) {
+    const ligne = (nom, va, vb, delta) =>
+      `<tr><th>${nom}</th><td class="num va">${va}</td><td class="num vb">${vb}</td><td class="num">${delta}</td></tr>`;
+    const gA = couleurGris(A.ecart), gB = couleurGris(B.ecart);
+    const temoin = g => `<span class="pastille" style="background:${g.fond};width:28px"></span> ${g.texte}`;
+    document.getElementById('table-comparaison').innerHTML =
+      '<tr><th></th><th class="va">A</th><th class="vb">B</th><th>Écart</th></tr>' +
+      ligne('Scène (IL₁₀₀)', texteIL(A.scene), texteIL(B.scene), texteStops(B.scene - A.scene)) +
+      ligne('Sensibilité', texteISO(A.iso), texteISO(B.iso), texteStops(B.iso - A.iso)) +
+      ligne('Ouverture', texteOuverture(A.a), texteOuverture(B.a), sens(B.a - A.a, 'fermée', 'ouverte')) +
+      ligne('Vitesse', texteVitesseUnite(A.s), texteVitesseUnite(B.s), sens(B.s - A.s, 'plus courte', 'plus longue')) +
+      ligne('IL du couple', texteIL(A.il), texteIL(B.il), texteStops(B.il - A.il)) +
+      ligne('Lumière sur le capteur', '', '', texteFacteur((B.scene - A.scene) - (B.il - A.il))) +
+      ligne('Gris rendu (juste = 18 %)', temoin(gA), temoin(gB), texteStops(B.ecart - A.ecart));
+
+    const dS = B.scene - A.scene, dI = B.iso - A.iso, dA = B.a - A.a, dV = B.s - A.s, dE = B.ecart - A.ecart;
+    document.getElementById('equation').textContent =
+      `Bilan en stops : écart d'image = scène (${texteTiers(dS, true)}) + ISO (${texteTiers(dI, true)}) − ouverture (${texteTiers(dA, true)}) − vitesse (${texteTiers(dV, true)}) = ${texteTiers(dE, true)}`;
+
+    const items = [];
+    if (dS) items.push(`La scène B est ${dS > 0 ? 'plus lumineuse' : 'plus sombre'} de ${texteStops(Math.abs(dS)).replace('+', '')} (${texteFacteur(dS)} de lumière).`);
+    if (dA) items.push(`B ${dA > 0 ? 'ferme' : 'ouvre'} de ${texteStops(Math.abs(dA)).replace('+', '')} : ${texteFacteur(-dA)} de lumière, profondeur de champ ${dA > 0 ? 'plus grande' : 'plus faible'}.`);
+    if (dV) items.push(`B pose ${dV > 0 ? 'plus court' : 'plus long'} de ${texteStops(Math.abs(dV)).replace('+', '')} : ${texteFacteur(-dV)} de lumière, ${dV > 0 ? 'mouvement plus figé, moins de flou de bougé' : 'plus de risque de flou de bougé, mouvement plus filé'}.`);
+    if (dI) items.push(`B ${dI > 0 ? 'monte' : 'baisse'} l'ISO de ${texteStops(Math.abs(dI)).replace('+', '')} : gain ${texteFacteur(dI)}, ${dI > 0 ? 'plus de bruit' : 'moins de bruit'}.`);
+    items.push(dE === 0 ? 'Résultat : même luminosité d\'image. Les changements se compensent exactement.'
+      : `Résultat : l'image B est ${dE > 0 ? 'plus claire' : 'plus sombre'} de ${texteStops(Math.abs(dE)).replace('+', '')} (${texteFacteur(dE)}).`);
+    document.getElementById('incidences').innerHTML = items.map(t => '<li>' + t + '</li>').join('');
+  }
+
+  // ---------- Grand tableau ----------
+  function afficherGrille(A, B) {
+    const voirLigne = document.getElementById('opt-ligne').checked;
+    const voirColonne = document.getElementById('opt-colonne').checked;
+    const voirDiagonale = document.getElementById('opt-diagonale').checked;
+    const colonnes = [];
+    for (let a = 0; a < OUVERTURES.length; a++) if (etat.tiers || entier(a)) colonnes.push(a);
+
+    let html = '<thead><tr><th class="il" scope="col">IL</th><th scope="col">Lumière<br><span class="tiers">par rapport à A</span></th>' +
+      '<th scope="col">Gris rendu<br><span class="tiers">scène A, juste = 18 %</span></th>' +
+      `<th scope="col">Scène exposée juste<br><span class="tiers">à ${texteISO(A.iso)} (IL₁₀₀ · éclairement)</span></th>`;
+    colonnes.forEach(a => {
+      html += `<th scope="col" class="${entier(a) ? '' : 'tiers'}${a === A.a ? ' col-a' : ''}">${texteOuverture(a)}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    for (let e = LIGNE_MIN; e <= LIGNE_MAX; e++) {
+      if (!etat.tiers && !entier(e)) continue;
+      const classesLigne = [entier(e) ? 'entier' : ''];
+      if (B && e === B.il) classesLigne.push('ligne-b');
+      const enLigne = voirLigne && e === A.il;
+      html += `<tr class="${classesLigne.join(' ')}">`;
+      html += `<th class="il${entier(e) ? '' : ' tiers'}" scope="row">${texteIL(e)}</th>`;
+      html += `<td class="facteur${enLigne ? ' en-ligne' : ''}">${e === A.il ? 'réf. A' : texteFacteur(A.il - e)}</td>`;
+      const g = couleurGris(A.requis - e);
+      html += `<td class="gris" style="background:${g.fond};color:${g.encre}">${g.texte}</td>`;
+      const il100 = e - (A.iso - ISO_100);
+      const situation = entier(il100) ? SITUATIONS[String(il100 / 3)] : '';
+      html += `<td class="scene${enLigne ? ' en-ligne' : ''}"><b>${texteIL(il100)}</b> · ${texteLux(il100)}${situation ? ' · ' + situation : ''}</td>`;
+
+      colonnes.forEach(a => {
+        const s = e - a + 15;
+        const txt = texteVitesse(s);
+        const classes = ['vit'];
+        if (!entier(a) || !entier(e)) classes.push('tiers');
+        if (s < 0) classes.push('long');
+        if (enLigne) classes.push('en-ligne');
+        const enColonne = voirColonne && a === A.a;
+        const enDiagonale = voirDiagonale && s === A.s;
+        if (enColonne) classes.push('en-colonne');
+        if (enDiagonale) classes.push('en-diagonale');
+        if (txt && e === A.il && a === A.a) classes.push('case-a');
+        if (txt && B && e === B.il && a === B.a) classes.push('case-b');
+        let contenu = txt || '';
+        const iso = e - A.scene + ISO_100;   // ISO qui expose juste la scène A avec ce couple
+        if (txt && (enColonne || enDiagonale) && e !== A.il) {
+          contenu += `<span class="iso">${iso >= 0 && iso < ISOS.length ? texteISO(iso) : 'ISO hors plage'}</span>`;
+        }
+        const titre = txt ? `${texteOuverture(a)} · ${texteVitesseUnite(s)} · IL ${texteIL(e)}` +
+          (iso >= 0 && iso < ISOS.length ? ` · scène A juste à ${texteISO(iso)}` : '') : '';
+        html += txt
+          ? `<td class="${classes.join(' ')}" data-a="${a}" data-s="${s}" title="${titre}">${contenu}</td>`
+          : `<td class="${classes.join(' ')}"></td>`;
+      });
+      html += '</tr>';
+    }
+    document.getElementById('grille').innerHTML = html + '</tbody>';
+  }
+
+  // ---------- Orchestration ----------
+  function mettreAJour() {
+    const A = resoudre(etat.A);
+    const B = etat.comparer ? resoudre(etat.B) : null;
+    afficherPostulat('A', A);
+    document.getElementById('postulat-B').hidden = !etat.comparer;
+    document.getElementById('comparaison').hidden = !etat.comparer;
+    document.getElementById('choix-clic').hidden = !etat.comparer;
+    document.getElementById('legende-b').hidden = !etat.comparer;
+    if (B) {
+      afficherPostulat('B', B);
+      afficherComparaison(A, B);
+    }
+    afficherGrille(A, B);
+  }
+
+  function arrondirAuStop(p) {
+    const r = resoudre(p);
+    ['scene', 'iso', 'a', 's'].forEach(k => { p[k] = Math.round(r[k] / 3) * 3; });
+    p.s = borne(p.s, 0, VITESSES.length - 1);
+    p.a = borne(p.a, 0, OUVERTURES.length - 1);
+    p.iso = borne(p.iso, 0, ISOS.length - 1);
+  }
+
+  creerPostulat('A');
+  creerPostulat('B');
+
+  document.getElementById('opt-tiers').addEventListener('change', e => {
+    etat.tiers = e.target.checked;
+    if (!etat.tiers) {
+      arrondirAuStop(etat.A);
+      if (etat.B) arrondirAuStop(etat.B);
+    }
+    mettreAJour();
+  });
+  document.getElementById('opt-comparer').addEventListener('change', e => {
+    etat.comparer = e.target.checked;
+    if (etat.comparer) etat.B = { ...resoudre(etat.A), mode: etat.A.mode };
+    mettreAJour();
+  });
+  document.querySelectorAll('input[name="cible"]').forEach(r =>
+    r.addEventListener('change', e => { etat.cible = e.target.value; }));
+  ['opt-ligne', 'opt-colonne', 'opt-diagonale'].forEach(id =>
+    document.getElementById(id).addEventListener('change', mettreAJour));
+
+  // Un clic sur une case pose ce couple ouverture/vitesse en mode manuel.
+  document.getElementById('grille').addEventListener('click', e => {
+    const td = e.target.closest('td[data-a]');
+    if (!td) return;
+    const nom = etat.comparer ? etat.cible : 'A';
+    const p = etat[nom];
+    const r = resoudre(p);
+    const s = Number(td.dataset.s);
+    if (s < 0) return;
+    Object.assign(p, { iso: r.iso, a: Number(td.dataset.a), s, mode: 'manuel' });
+    mettreAJour();
+  });
+
+  mettreAJour();
+</script>
+</body>
+</html>

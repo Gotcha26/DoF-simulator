@@ -467,9 +467,10 @@ window.SIM = window.SIM || {};
     if (!isFinite(m) || m > 1e4) return '∞';
     if (units === 'imperial') {
       const ft = m / M_PAR_PIED;
-      if (ft < 1) return Math.round(ft * 12) + ' in';
-      if (ft < 10) return num(ft, 1) + ' ft';
-      if (ft < 1000) return Math.round(ft) + ' ft';
+      // Unité choisie sur la valeur arrondie : 0,99 ft → « 1.0 ft » et non « 12 in », 999,6 ft → « 0.2 mi »
+      if (Math.round(ft * 12) < 12) return Math.round(ft * 12) + ' in';
+      if (Math.round(ft * 10) < 100) return num(ft, 1) + ' ft';
+      if (Math.round(ft) < 1000) return Math.round(ft) + ' ft';
       return num(m / M_PAR_MILLE, 1) + ' mi';
     }
     if (m >= 1000) return num(m / 1000, 1) + ' km';

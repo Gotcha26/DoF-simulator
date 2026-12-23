@@ -122,7 +122,7 @@ test('message mal formé ignoré', () => {
 test('copie du Pré au Tyrol présente', () => {
   const fichiers = [
     'index.html', 'simulateur.css', 'README.md',
-    'js/engine.js', 'js/light.js', 'js/optics.js', 'js/scene.js', 'js/shading.js', 'js/ui.js', 'js/i18n.js',
+    'js/engine.js', 'js/light.js', 'js/optics.js', 'js/scene.js', 'js/shading.js', 'js/ui.js', 'js/i18n.js', 'js/analysis.js',
     'audio/declencheur.mp3', 'audio/renard.mp3',
     'fonts/Caveat-latin.woff2', 'fonts/Caveat-latin-ext.woff2',
   ];

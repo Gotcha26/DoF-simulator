@@ -56,6 +56,14 @@ test('dist impérial', () => {
   ]);
 });
 
+test('dist impérial : l’unité se choisit sur la valeur arrondie (pas de « 12 in », « 10.0 ft », « 1000 ft »)', () => {
+  I.set({ lang: 'en', units: 'imperial' });
+  const ft = (x: number) => x * 0.3048;
+  expect([ft(0.99), ft(0.94), ft(9.96), ft(9.94), ft(999.6), ft(999.4)].map(I.dist)).toEqual([
+    '1.0 ft', '11 in', '10 ft', '9.9 ft', '0.2 mi', '999 ft',
+  ]);
+});
+
 test('num, int, dec selon la langue', () => {
   I.set({ lang: 'fr' });
   expect([I.num(15, 1), I.num(39.6, 0), I.int(12345), I.dec('5,6')]).toEqual(['15,0', '40', '12\u202f345', '5,6']);

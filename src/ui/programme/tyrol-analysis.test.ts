@@ -6,6 +6,7 @@ import optics_js from '../../../public/tyrol/js/optics.js?raw';
 import engine_js from '../../../public/tyrol/js/engine.js?raw';
 import i18n_js from '../../../public/tyrol/js/i18n.js?raw';
 import analysis_js from '../../../public/tyrol/js/analysis.js?raw';
+import { analyseAvant } from './fixtures/analyse-avant.js';
 
 /* Faits d'une prise et leur rédaction (« Lecture de la photo », légende, nom de fichier).
    Les textes français attendus sont ceux qu'écrivait analyse() de ui.js avant la séparation. */
@@ -178,6 +179,39 @@ test('légende et nom de fichier en anglais', () => {
   expect(A.file(avec({ apLabel: '5,6' }))).toBe('photo-50mm-f5.6-1-250s-iso100.jpg');
   expect(A.file(avec({ shLabel: '30"' }))).toBe('photo-50mm-f8-30s-iso100.jpg');
   expect(A.file(avec({ shLabel: '0,8"' }))).toBe('photo-50mm-f8-0.8s-iso100.jpg');
+});
+
+// Différentiel : sur des états réels de la scène (caméra, mise au point, lumière calculées par le moteur),
+// les notes françaises de facts() → notes() sont celles de l'ancienne analyse(), au caractère près.
+test('différentiel : notes FR identiques à l’ancienne analyse sur des états réels', () => {
+  const E = SIM.engine, LG = SIM.light;
+  const analyse = analyseAvant(SIM as never, E.state);
+  const reglages: Faits[] = [];
+  const presets = Object.keys(LG.PRESETS);
+  const visees = [{ yaw: -0.03, pitch: 0.03 }, { yaw: 0.06, pitch: 0.19 }, { yaw: 0.35, pitch: 0.02 }, { yaw: -0.6, pitch: -0.1 }];
+  const focales = [0, Math.floor(E.FOCALS.length / 2), E.FOCALS.length - 1];
+  let k = 0;
+  for (const light of presets) for (const v of visees) for (const focalIdx of focales) {
+    k++;
+    reglages.push({
+      light, hour: LG.PRESETS[light].hour, cover: LG.PRESETS[light].cover, ...v, focalIdx,
+      mode: ['A', 'S', 'P', 'M'][k % 4], comp: [0, 3, -6, 2][k % 4], isoAuto: k % 3 === 0,
+      support: k % 2 ? 'hand' : 'tripod', wb: ['auto', 'tungstene', 'kelvin', 'jour'][k % 4], wbK: 3800,
+      nd: [0, 3, E.ND_FILTERS.length - 1][k % 3], focus: ['girl', 'tractor', 'inf', 'manual'][k % 4], manualDist: 2.5,
+    });
+  }
+  const sauve = { ...E.state };
+  try {
+    for (const [i, p] of reglages.entries()) {
+      Object.assign(E.state, sauve, p);
+      const st = E.state, t = 3 + i * 0.37;
+      const r = { ex: E.solveExposure(st), wb: E.wbInfo(st), cam: E.makeCam(st), s: E.focusDistance(st, t), light: LG.compute(st) };
+      expect(A.notes(A.facts(r, t, st)), JSON.stringify(p)).toEqual(analyse(r, t));
+    }
+  } finally {
+    Object.assign(E.state, sauve);
+  }
+  expect(reglages.length).toBe(60);
 });
 
 test('les faits ne lisent pas l’état courant', () => {

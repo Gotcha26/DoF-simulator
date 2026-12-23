@@ -7,28 +7,20 @@
   const W = E.W, H = E.H, TAU = Math.PI * 2;
   const $ = id => document.getElementById(id);
   const clamp = S.clamp;
-  const fmt = (n, d = 1) => n.toFixed(d).replace('.', ',');
-  function fmtDist(m) {
-    if (!isFinite(m) || m > 1e4) return '∞';
-    if (m >= 1000) return fmt(m / 1000, 1) + ' km';
-    if (m >= 100) return Math.round(m) + ' m';
-    if (m >= 10) return fmt(m, 0) + ' m';
-    return fmt(m, 1) + ' m';
-  }
-  const shText = k => { const l = E.shLabel(k); return l.endsWith('"') ? l.slice(0, -1) + ' s' : l + ' s'; };
-  // Bruit : dépend des photons réellement captés (scène, ND, ouverture, vitesse), pas de l'ISO seul
-  function noiseInfo(ex) {
-    const p = E.photonInfo(ex), snr = p.snrMid;
-    const lvl = snr > 40 ? 0 : snr > 20 ? 1 : snr > 9 ? 2 : 3;
-    return { p, snr, lvl, word: ['imperceptible', 'discret', 'visible', 'marqué'][lvl] };
-  }
-  const lightText = X => (X >= 0.95 ? (X < 1.05 ? '100 %' : '×' + fmt(X, X < 10 ? 1 : 0)) : '1/' + Math.round(1 / X));
-  const compText = c3 => (c3 === 0 ? '±0' : (c3 > 0 ? '+' : '−') + fmt(Math.abs(c3) / 3, 1));
+  // Langue et unités (js/i18n.js) ; lecture d'une prise (js/analysis.js)
+  const I = SIM.i18n, A = SIM.analysis, tr = (k, v) => I.t(k, v);
+  const fmt = (n, d = 1) => I.num(n, d);
+  const fmtDist = m => I.dist(m);
+  const shText = k => A.shText(E.shLabel(k));
+  const { lightText, compText } = A;
+  // Libellés posés une seule fois puis réécrits à chaque changement de langue (pas de nouvel élément ni écouteur)
+  const relabelers = [];
+  const relabel = () => relabelers.forEach(f => f());
 
   // --- Icônes --------------------------------------------------------
   const sv = (body, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}>${body}</svg>`;
   const txt = (t, size = 7.5) => `<text x="12" y="${12 + size * 0.36}" text-anchor="middle" font-size="${size}" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">${t}</text>`;
-  const I = {
+  const Ic = {
     focal: sv('<rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 9h3a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-3"/><path d="M6.5 7v10M10.5 7v10"/>'),
     aperture: sv('<circle cx="12" cy="12" r="9.5"/><path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"/>'),
     shutter: sv('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2.2M9.5 2.5h5M12 2.5v3.5M18.5 6.5l1.5-1.5"/>'),
@@ -50,7 +42,7 @@
     hand: sv('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 6 17.8l-2.6-4.4a1.5 1.5 0 0 1 2.5-1.6L7 13.5"/>'),
     tripod: sv('<rect x="7" y="2.5" width="10" height="6" rx="1.2"/><path d="M12 8.5v3M12 11.5L5 21.5M12 11.5l7 10M12 11.5v10"/>'),
   };
-  const WB_ICON = { auto: I.awb, jour: I.sun, nuageux: I.cloud, ombre: I.shade, tungstene: I.bulb, fluo: I.fluo, flash: I.flash, kelvin: I.kelvin };
+  const WB_ICON = { auto: Ic.awb, jour: Ic.sun, nuageux: Ic.cloud, ombre: Ic.shade, tungstene: Ic.bulb, fluo: Ic.fluo, flash: Ic.flash, kelvin: Ic.kelvin };
 
   // --- Rendu courant ------------------------------------------------
   const view = $('view'), vctx = view.getContext('2d', { willReadFrequently: true });
@@ -68,51 +60,51 @@
   // --- Molettes ------------------------------------------------------
   const dialDefs = [
     {
-      key: 'focal', label: 'Focale', icon: I.focal, n: E.FOCALS.length,
+      key: 'focal', label: 'dial.focal', icon: Ic.focal, n: E.FOCALS.length,
       get: () => st.focalIdx, set: i => { st.focalIdx = i; }, text: i => E.FOCALS[i] + ' mm',
-      sub: () => { const f = E.FOCALS[st.focalIdx]; return `Champ ${fmt(2 * Math.atan(18 / f) * 180 / Math.PI, f > 200 ? 1 : 0)}° · ${f < 35 ? 'grand-angle' : f <= 70 ? 'standard' : 'téléobjectif'}`; },
+      sub: () => { const f = E.FOCALS[st.focalIdx]; return tr('sub.focal', { deg: fmt(2 * Math.atan(18 / f) * 180 / Math.PI, f > 200 ? 1 : 0), kind: tr(f < 35 ? 'kind.wide' : f <= 70 ? 'kind.std' : 'kind.tele') }); },
     },
     {
-      key: 'ap', label: 'Ouverture', icon: I.aperture, n: E.AP_LABELS.length,
-      get: () => st.apK - E.AP_MIN, set: i => { st.apK = i + E.AP_MIN; }, text: i => 'f/' + E.AP_LABELS[i],
+      key: 'ap', label: 'dial.ap', icon: Ic.aperture, n: E.AP_LABELS.length,
+      get: () => st.apK - E.AP_MIN, set: i => { st.apK = i + E.AP_MIN; }, text: i => 'f/' + I.dec(E.AP_LABELS[i]),
       lo: () => st.apMin - E.AP_MIN, hi: () => st.apMax - E.AP_MIN,
       auto: () => cur.ex.autoAp,
-      sub: () => { if (!cur.r) return ''; const D = E.dof(cur.r.s, cur.ex.f, cur.ex.N); return `Zone nette : ${fmtDist(D.near)} → ${fmtDist(D.far)}`; },
+      sub: () => { if (!cur.r) return ''; const D = E.dof(cur.r.s, cur.ex.f, cur.ex.N); return tr('sub.ap', { near: fmtDist(D.near), far: fmtDist(D.far) }); },
     },
     {
-      key: 'sh', label: 'Vitesse', icon: I.shutter, n: E.SH_LABELS.length,
-      get: () => st.shK - E.SH_MIN, set: i => { st.shK = i + E.SH_MIN; }, text: i => E.SH_LABELS[i],
+      key: 'sh', label: 'dial.sh', icon: Ic.shutter, n: E.SH_LABELS.length,
+      get: () => st.shK - E.SH_MIN, set: i => { st.shK = i + E.SH_MIN; }, text: i => I.dec(E.SH_LABELS[i]),
       lo: () => st.shMin - E.SH_MIN, hi: () => st.shMax - E.SH_MIN,
       auto: () => cur.ex.autoSh,
-      sub: () => { const rot = 360 * S.SPIN * cur.ex.t; return `Moulin : ${rot < 4 ? 'figé' : rot < 25 ? 'légèrement filé' : rot < 180 ? 'filé' : 'disque flou'} (${rot < 10 ? fmt(rot, 1) : Math.round(rot)}° pendant la pose)`; },
+      sub: () => { const rot = 360 * S.SPIN * cur.ex.t; return tr('sub.sh', { state: tr(rot < 4 ? 'mill.s0' : rot < 25 ? 'mill.s1' : rot < 180 ? 'mill.s2' : 'mill.s3'), rot: rot < 10 ? fmt(rot, 1) : Math.round(rot) }); },
     },
     {
-      key: 'iso', label: 'Sensibilité', icon: I.iso, n: E.ISO_LABELS.length + 1,
+      key: 'iso', label: 'dial.iso', icon: Ic.iso, n: E.ISO_LABELS.length + 1,
       // Échelle compacte : 0 = AUTO, puis les crans de isoMin à isoMax (aucune position inutile)
       get: () => (st.isoAuto ? 0 : clamp(st.isoK, st.isoMin, st.isoMax) - st.isoMin + 1),
       set: i => { if (i === 0) st.isoAuto = true; else { st.isoAuto = false; st.isoK = st.isoMin + i - 1; } },
       lo: () => 0, hi: () => st.isoMax - st.isoMin + 1,
       text: i => (i === 0 ? 'AUTO · ' + E.isoLabel(cur.ex.isoK) : E.ISO_LABELS[st.isoMin + i - 1]),
-      sub: () => `Bruit : ${noiseInfo(cur.ex).word} · lumière captée ${lightText(E.photonInfo(cur.ex).X)}${st.isoAuto ? ' · ISO auto' : ''}`,
+      sub: () => { const nz = A.noiseLevel(cur.ex); return tr('sub.iso', { word: tr('noise.w' + nz.lvl), light: lightText(nz.X), auto: st.isoAuto ? tr('sub.isoAuto') : '' }); },
     },
     {
-      key: 'comp', label: 'Correction expo', icon: I.comp, n: 19,
-      get: () => st.comp + 9, set: i => { st.comp = i - 9; }, text: i => compText(i - 9) + ' IL',
+      key: 'comp', label: 'dial.comp', icon: Ic.comp, n: 19,
+      get: () => st.comp + 9, set: i => { st.comp = i - 9; }, text: i => tr('dial.compVal', { c: compText(i - 9) }),
       off: () => st.mode === 'M' && !st.isoAuto,
-      sub: () => (st.mode === 'M' && !st.isoAuto ? 'Sans effet en M : lire la cellule' : st.comp === 0 ? 'Exposition proposée par la cellule' : st.comp > 0 ? 'Image volontairement plus claire' : 'Image volontairement plus sombre'),
+      sub: () => tr(st.mode === 'M' && !st.isoAuto ? 'sub.comp.off' : st.comp === 0 ? 'sub.comp.zero' : st.comp > 0 ? 'sub.comp.plus' : 'sub.comp.minus'),
     },
     {
-      key: 'wb', label: 'Balance des blancs', icon: I.wb, n: E.WB_ORDER.length,
+      key: 'wb', label: 'dial.wb', icon: Ic.wb, n: E.WB_ORDER.length,
       get: () => E.WB_ORDER.indexOf(st.wb), set: i => { st.wb = E.WB_ORDER[i]; },
-      text: i => { const id = E.WB_ORDER[i]; return id === 'auto' ? 'AWB' : id === 'kelvin' ? st.wbK + ' K' : E.WB_PRESETS[id].label; },
-      sub: () => { const w = E.wbInfo(st); return `Lumière ${Math.round(w.Ts / 100) * 100} K · réglage ${Math.round(w.Tw / 100) * 100} K`; },
+      text: i => { const id = E.WB_ORDER[i]; return id === 'auto' ? 'AWB' : id === 'kelvin' ? st.wbK + ' K' : tr('wb.' + id); },
+      sub: () => { const w = E.wbInfo(st); return tr('sub.wb', { Ts: Math.round(w.Ts / 100) * 100, Tw: Math.round(w.Tw / 100) * 100 }); },
       extra: 'kelvin',
     },
     {
-      key: 'nd', label: 'Filtre ND', icon: I.nd, n: E.ND_FILTERS.length,
+      key: 'nd', label: 'dial.nd', icon: Ic.nd, n: E.ND_FILTERS.length,
       get: () => st.nd, set: i => { st.nd = i; },
-      text: i => { const f = E.ND_FILTERS[i]; return f.stops ? `${f.label} · −${f.stops} IL` : 'Aucun'; },
-      sub: () => { const s = E.ND_FILTERS[st.nd].stops; return s ? `Lumière divisée par ${Math.pow(2, s).toLocaleString('fr-FR')}` : 'Pour poser plus long ou ouvrir en plein soleil'; },
+      text: i => { const f = E.ND_FILTERS[i]; return f.stops ? tr('nd.on', { label: f.label, n: f.stops }) : tr('nd.none'); },
+      sub: () => { const s = E.ND_FILTERS[st.nd].stops; return s ? tr('sub.nd.on', { x: I.int(Math.pow(2, s)) }) : tr('sub.nd.off'); },
     },
   ];
 
@@ -120,12 +112,19 @@
   for (const d of dialDefs) {
     const el = document.createElement('div');
     el.className = 'dial'; el.dataset.key = d.key;
-    el.innerHTML = `<div class="dial-head"><span class="ico">${d.icon}</span><span>${d.label}</span><span class="tag">auto</span></div>
+    el.innerHTML = `<div class="dial-head"><span class="ico">${d.icon}</span><span class="dial-name"></span><span class="tag">auto</span></div>
       <div class="dial-val"></div>
-      <div class="dial-ctl"><button class="step" data-d="-1" aria-label="moins">‹</button><input type="range" min="0" max="${d.n - 1}" step="1" aria-label="${d.label}"><button class="step" data-d="1" aria-label="plus">›</button></div>
-      ${d.extra === 'kelvin' ? '<div class="kelvin"><span>2500</span><input type="range" min="2500" max="10000" step="100" aria-label="Température de couleur"><span>10000</span></div>' : ''}
+      <div class="dial-ctl"><button class="step" data-d="-1">‹</button><input type="range" min="0" max="${d.n - 1}" step="1"><button class="step" data-d="1">›</button></div>
+      ${d.extra === 'kelvin' ? '<div class="kelvin"><span>2500</span><input type="range" min="2500" max="10000" step="100"><span>10000</span></div>' : ''}
       <div class="dial-sub"></div>`;
     d.el = el; d.val = el.querySelector('.dial-val'); d.range = el.querySelector('.dial-ctl input'); d.subEl = el.querySelector('.dial-sub');
+    relabelers.push(() => {
+      el.querySelector('.dial-name').textContent = tr(d.label);
+      d.range.setAttribute('aria-label', tr(d.label));
+      el.querySelector('.step[data-d="-1"]').setAttribute('aria-label', tr('dial.minus'));
+      el.querySelector('.step[data-d="1"]').setAttribute('aria-label', tr('dial.plus'));
+      const k = el.querySelector('.kelvin input'); if (k) k.setAttribute('aria-label', tr('dial.kelvin'));
+    });
     d.range.addEventListener('input', () => { d.set(+d.range.value); onChange(); });
     el.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => { d.set(clamp(d.get() + +b.dataset.d, d.lo ? d.lo() : 0, d.hi ? d.hi() : d.n - 1)); onChange(); }));
     if (d.extra === 'kelvin') {
@@ -138,27 +137,36 @@
   // Molette de mise au point (spécifique)
   const focusDial = document.createElement('div');
   focusDial.className = 'dial';
-  focusDial.innerHTML = `<div class="dial-head"><span class="ico">${I.focus}</span><span>Mise au point</span></div>
+  focusDial.innerHTML = `<div class="dial-head"><span class="ico">${Ic.focus}</span><span class="dial-name"></span></div>
     <div class="dial-val" id="focusVal"></div>
     <div class="seg" id="focusSeg"></div>
-    <div class="mf" id="mfRow"><input type="range" min="0" max="100" step="1" style="flex:1;accent-color:var(--accent)" aria-label="Distance de mise au point"></div>
-    <div class="dial-sub">Ou cliquer dans le viseur</div>`;
+    <div class="mf" id="mfRow"><input type="range" min="0" max="100" step="1" style="flex:1;accent-color:var(--accent)"></div>
+    <div class="dial-sub"></div>`;
   dialsEl.appendChild(focusDial);
   const mfRow = focusDial.querySelector('#mfRow'), mfRange = mfRow.querySelector('input');
+  relabelers.push(() => {
+    focusDial.querySelector('.dial-name').textContent = tr('dial.focus');
+    focusDial.querySelector('.dial-sub').textContent = tr('focus.hint');
+    mfRange.setAttribute('aria-label', tr('focus.mfAria'));
+  });
   const mfToDist = v => (v >= 100 ? 1e6 : 0.35 * Math.pow(3000 / 0.35, v / 100));
   const distToMf = d => (d > 1e5 ? 100 : clamp(Math.round(100 * Math.log(d / 0.35) / Math.log(3000 / 0.35)), 0, 99));
   mfRange.addEventListener('input', () => { st.focus = 'manual'; st.manualDist = mfToDist(+mfRange.value); refreshControls(); });
 
   // --- Boutons segmentés --------------------------------------------
+  // label et title : fonctions, réévaluées à chaque changement de langue
   function makeSeg(container, options, get, set) {
     container.innerHTML = '';
     const btns = options.map(o => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.innerHTML = (o.icon || '') + `<span>${o.label}</span>`;
-      if (o.title) b.title = o.title;
+      b.innerHTML = (o.icon || '') + '<span></span>';
       b.addEventListener('click', () => { set(o.id); refreshControls(); });
       container.appendChild(b);
+      relabelers.push(() => {
+        b.querySelector('span').textContent = o.label();
+        if (o.title) b.title = o.title();
+      });
       return [o.id, b];
     });
     return () => btns.forEach(([id, b]) => b.classList.toggle('on', get() === id));
@@ -166,10 +174,10 @@
 
   const segRefresh = [];
   segRefresh.push(makeSeg($('focusSeg'), [
-    { id: 'girl', label: 'Fillette', title: 'Autofocus sur le visage de la fillette' },
-    { id: 'tractor', label: 'Tracteur', title: 'Autofocus continu : suit le tracteur' },
-    { id: 'inf', label: '∞', title: 'Mise au point sur l\'infini (montagnes)' },
-    { id: 'manual', label: 'Manuel', title: 'Mise au point manuelle à la bague' },
+    { id: 'girl', label: () => tr('focus.girl'), title: () => tr('focus.girlTitle') },
+    { id: 'tractor', label: () => tr('focus.tractor'), title: () => tr('focus.tractorTitle') },
+    { id: 'inf', label: () => '∞', title: () => tr('focus.infTitle') },
+    { id: 'manual', label: () => tr('focus.manual'), title: () => tr('focus.manualTitle') },
   ], () => (st.focus === 'point' ? null : st.focus), id => {
     if (id === 'manual') st.manualDist = E.focusDistance(st, performance.now() / 1000);
     st.focus = id;
@@ -177,30 +185,23 @@
 
   const LG = SIM.light;
   segRefresh.push(makeSeg($('lights'), Object.entries(LG.PRESETS).map(([id, P]) => ({
-    id, label: P.label, icon: { matin: I.sunset, midi: I.sun, couvert: I.cloud, dore: I.sunset, crepuscule: I.moon }[id],
-    title: `${LG.fmtHour(P.hour)} · nuages ${Math.round(P.cover * 100)} %`,
+    id, label: () => tr('light.' + id), icon: { matin: Ic.sunset, midi: Ic.sun, couvert: Ic.cloud, dore: Ic.sunset, crepuscule: Ic.moon }[id],
+    title: () => tr('light.title', { hour: I.hour(P.hour), pct: Math.round(P.cover * 100) }),
   })), () => st.light, id => { if (id === 'crepuscule') foxUnlock(); st.light = id; st.hour = LG.PRESETS[id].hour; st.cover = LG.PRESETS[id].cover; onChange(); }));
 
   // Heure et nuages : réglage libre
   const hourIn = $('hour'), coverIn = $('cover');
   hourIn.addEventListener('input', () => { st.hour = +hourIn.value; st.light = 'custom'; onChange(); });
   coverIn.addEventListener('input', () => { st.cover = +coverIn.value / 100; st.light = 'custom'; onChange(); });
-  // Position du soleil par rapport à l'axe de visée (rel en radians, + = à droite)
-  function sunSide(rel, el) {
-    const d = Math.abs(rel) * 180 / Math.PI;
-    if (el > 50) return { short: 'lumière zénithale', long: 'Soleil haut : ombres courtes et dures, orbites des yeux dans l\'ombre, peu de modelé. La pire heure pour le portrait.' };
-    if (d < 50) return { short: 'contre-jour', long: 'Le soleil est face à l\'objectif : sujets assombris, presque en silhouette ; gare au voile et aux reflets.' };
-    if (d < 130) return { short: `lumière latérale (${rel > 0 ? 'droite' : 'gauche'})`, long: 'Lumière de côté : elle sculpte les volumes et étire les ombres en travers du cadre.' };
-    return { short: 'lumière frontale', long: 'Le soleil est dans votre dos : sujets bien éclairés, couleurs franches, ombres qui fuient vers le fond.' };
-  }
   function refreshLight() {
     const L = LG.compute(st);
     hourIn.value = st.hour; coverIn.value = Math.round(st.cover * 100);
-    $('hourVal').textContent = LG.fmtHour(st.hour);
-    $('coverVal').textContent = Math.round(st.cover * 100) + ' %';
+    $('hourVal').textContent = I.hour(st.hour);
+    $('coverVal').textContent = tr('pct', { n: Math.round(st.cover * 100) });
+    const K = Math.round(L.K / 100) * 100, ev = fmt(L.ev, 1);
     $('sunLine').textContent = L.el < -0.5
-      ? `Soleil couché (${fmt(L.el, 0)}°) · IL ${fmt(L.ev, 1)} · ${Math.round(L.K / 100) * 100} K`
-      : `Soleil à ${Math.round(L.el)}° au ${L.sunDir}, ${sunSide(L.rel - st.yaw, L.el).short} · IL ${fmt(L.ev, 1)} · ${Math.round(L.K / 100) * 100} K`;
+      ? tr('sunline.set', { el: fmt(L.el, 0), ev, K })
+      : tr('sunline.up', { el: Math.round(L.el), dir: tr('compass.' + L.sunDir), side: A.sunShort(A.sunSide(L.rel - st.yaw, L.el)), ev, K });
   }
 
   const AIMS = {
@@ -209,12 +210,11 @@
     tractor: () => { const x = (S.TR.x0 + S.TR.x1) / 2, z = (S.TR.z0 + S.TR.z1) / 2; return { yaw: Math.atan2(x, z), pitch: Math.atan2(S.groundH(x, z) + 1.3 - S.CAM_H, Math.hypot(x, z)) }; },
     mountains: () => ({ yaw: 0.06, pitch: 0.19 }),
   };
-  segRefresh.push(makeSeg($('aims'), [
-    { id: 'scene', label: 'Ensemble' }, { id: 'girl', label: 'Fillette' }, { id: 'tractor', label: 'Tracteur' }, { id: 'mountains', label: 'Montagnes' },
-  ], () => st.aim, id => { st.aim = id; Object.assign(st, AIMS[id]()); }));
+  segRefresh.push(makeSeg($('aims'), ['scene', 'girl', 'tractor', 'mountains'].map(id => ({ id, label: () => tr('aim.' + id) })),
+    () => st.aim, id => { st.aim = id; Object.assign(st, AIMS[id]()); }));
 
   segRefresh.push(makeSeg($('supports'), [
-    { id: 'hand', label: 'À main levée', icon: I.hand }, { id: 'tripod', label: 'Trépied', icon: I.tripod },
+    { id: 'hand', label: () => tr('support.hand'), icon: Ic.hand }, { id: 'tripod', label: () => tr('support.tripod'), icon: Ic.tripod },
   ], () => st.support, id => { st.support = id; }));
 
   // --- Matériel : bornes ISO (boîtier) et ouverture (objectif) ------------
@@ -224,6 +224,11 @@
   E.SH_LABELS.forEach((l, i) => { for (const id of ['shMin', 'shMax']) boundSelects[id].add(new Option(l, i + E.SH_MIN)); });
   E.ISO_LABELS.forEach((l, k) => { for (const id of ['isoMin', 'isoMax']) boundSelects[id].add(new Option(l, k)); });
   E.AP_LABELS.forEach((l, i) => { for (const id of ['apMin', 'apMax']) boundSelects[id].add(new Option('f/' + l, i + E.AP_MIN)); });
+  // Libellés des options : séparateur décimal de la langue (les valeurs ne changent pas)
+  relabelers.push(() => {
+    for (const id of ['shMin', 'shMax']) [...boundSelects[id].options].forEach((o, i) => { o.text = I.dec(E.SH_LABELS[i]); });
+    for (const id of ['apMin', 'apMax']) [...boundSelects[id].options].forEach((o, i) => { o.text = 'f/' + I.dec(E.AP_LABELS[i]); });
+  });
   // La borne modifiée gagne : si mini dépasse maxi (ou l'inverse), l'autre la suit.
   function setBounds(key, value) {
     st[key] = value;
@@ -257,8 +262,7 @@
     for (const [key, el] of Object.entries(boundSelects)) el.value = st[key];
     refreshLight();
     const s = cur.r ? cur.r.s : E.focusDistance(st, performance.now() / 1000);
-    const lbl = { girl: 'AF · visage', tractor: 'AF-C · suivi', inf: 'Infini', manual: 'MF', point: 'AF · point touché' }[st.focus];
-    $('focusVal').textContent = `${lbl} · ${fmtDist(s)}`;
+    $('focusVal').textContent = `${tr('af.' + st.focus)} · ${fmtDist(s)}`;
     mfRow.classList.toggle('on', st.focus === 'manual');
     if (st.focus === 'manual') mfRange.value = distToMf(st.manualDist);
     updateAnalysis();
@@ -294,10 +298,10 @@
     setT(ev.mode, st.mode);
     setT(ev.af, st.focus === 'tractor' ? 'AF-C' : (st.focus === 'manual' || st.focus === 'inf') ? 'MF' : 'AF-S');
     setT(ev.focal, ex.f + ' mm');
-    setT(ev.dist, 'MAP ' + fmtDist(r.s));
-    setH(ev.stab, st.support === 'hand' ? '<span style="display:inline-block;width:1.3em;vertical-align:middle">' + I.hand + '</span>' : '<span style="display:inline-block;width:1.3em;vertical-align:middle">' + I.tripod + '</span>');
-    setT(ev.sh, E.shLabel(ex.shK));
-    setT(ev.ap, 'F' + E.apLabel(ex.apK));
+    setT(ev.dist, tr('evf.focus', { d: fmtDist(r.s) }));
+    setH(ev.stab, st.support === 'hand' ? '<span style="display:inline-block;width:1.3em;vertical-align:middle">' + Ic.hand + '</span>' : '<span style="display:inline-block;width:1.3em;vertical-align:middle">' + Ic.tripod + '</span>');
+    setT(ev.sh, I.dec(E.shLabel(ex.shK)));
+    setT(ev.ap, 'F' + I.dec(E.apLabel(ex.apK)));
     setT(ev.iso, (ex.autoIso ? 'ISO AUTO ' : 'ISO ') + E.isoLabel(ex.isoK));
     ev.sh.classList.toggle('auto', ex.autoSh); ev.ap.classList.toggle('auto', ex.autoAp); ev.iso.classList.toggle('auto', ex.autoIso);
     const blink = ex.outOfRange;
@@ -333,88 +337,14 @@
     }
   }
 
-  // --- Lecture des réglages ----------------------------------------
-  function analyse(r, t) {
-    const { ex, wb, cam, s } = r;
-    const f = ex.f, N = ex.N, T = ex.t;
-    const out = [];
-    const inF = P => { const p = cam.proj(P.x, P.y, P.z); return !!p && p.u > 0 && p.u < W && p.v > 0 && p.v < H; };
-    const gF = E.girlFace(), tP = E.tractorPoint(t), trs = S.tractorState(t);
-    const mt = { x: 11500 * Math.tan(cam.yaw), y: 2500, z: 11500 };
-    const dG = Math.hypot(gF.x, gF.y - S.CAM_H, gF.z), dT = Math.hypot(tP.x, tP.y - S.CAM_H, tP.z);
-
-    // Cadrage
-    const seen = [];
-    if (inF(gF)) seen.push('la fillette');
-    if (inF(tP)) seen.push(`le tracteur (${Math.round(3.6 * cam.F / dT / W * 100)} % de la largeur)`);
-    if (inF(mt)) seen.push('les sommets');
-    const hf = 2 * Math.atan(18 / f) * 180 / Math.PI;
-    const kind = f < 35 ? 'Grand-angle' : f <= 70 ? 'Focale standard' : 'Téléobjectif';
-    out.push({ lvl: 'info', ico: 'i', title: `${kind} ${f} mm — champ horizontal ${fmt(hf, hf < 10 ? 1 : 0)}°`, text: seen.length ? `Dans le cadre : ${seen.join(', ')}.` : 'Ni la fillette, ni le tracteur, ni les sommets dans le cadre.' });
-
-    // Netteté
-    const D = E.dof(s, f, N);
-    const sharp = d => { const b = E.blurPx(d, s, f, N); return b < 1.3 ? 'net' : b < 5 ? 'légèrement flou' : 'flou'; };
-    out.push({ lvl: 'info', ico: 'i', title: `Mise au point à ${fmtDist(s)} — f/${E.apLabel(ex.apK)}`, text: `Zone nette de ${fmtDist(D.near)} à ${fmtDist(D.far)}. Fillette : ${sharp(dG)} · tracteur : ${sharp(dT)} · montagnes : ${sharp(8000)}.` });
-
-    // Mouvement
-    const rot = 360 * S.SPIN * T;
-    const mw = rot < 4 ? 'figé net' : rot < 25 ? 'légèrement filé' : rot < 180 ? 'filé, les pales se brouillent' : 'transformé en disque coloré';
-    const trPx = trs.speed * T * cam.F / dT;
-    out.push({ lvl: rot < 4 ? 'ok' : rot < 25 ? 'info' : 'warn', ico: rot < 4 ? '✓' : '!', title: `Vitesse ${shText(ex.shK)} — le moulin tourne de ${rot < 10 ? fmt(rot, 1) : Math.round(rot)}° pendant la pose`, text: `Moulin à vent : ${mw}. Tracteur : ${trPx < 1 ? 'net' : trPx < 6 ? 'un peu filé' : 'filé'} (déplacement ≈ ${fmt(trPx, 1)} px).` });
-
-    // Bougé
-    if (st.support === 'hand') {
-      const L = cam.F * 0.035 * T;
-      out.push({ lvl: L < 1 ? 'ok' : L < 3 ? 'warn' : 'bad', ico: L < 1 ? '✓' : '!', title: `À main levée : vitesse de sécurité ≈ 1/${f} s`, text: L < 1 ? 'Pas de flou de bougé à craindre.' : `Flou de bougé sur toute l'image (≈ ${fmt(L, 1)} px). Monter en ISO, ouvrir le diaphragme ou passer sur trépied.` });
-    } else {
-      out.push({ lvl: 'ok', ico: '✓', title: 'Sur trépied', text: 'Aucun bougé de l\'appareil, même en pose longue. Les sujets qui bougent, eux, restent flous.' });
-    }
-
-    // Exposition
-    const dv = ex.delta / 3;
-    // Lumière
-    const LT = r.light;
-    if (LT.el < -0.5) {
-      out.push({ lvl: 'info', ico: '☾', title: LT.el > -6 ? 'Heure bleue : soleil couché' : 'Nuit tombante', text: `Soleil ${fmt(-LT.el, 0)}° sous l'horizon : plus d'ombres portées, lumière douce et froide (${Math.round(LT.K / 100) * 100} K), poses longues à prévoir.` });
-    } else {
-      const sd = sunSide(LT.rel - cam.yaw, LT.el);
-      const sh = LT.direct < 0.15 ? 'Ciel couvert : lumière diffuse, ombres presque effacées, couleurs ternes.'
-        : `Ombre de la fillette ≈ ${fmt(1.12 * LT.Lf, 1)} m${LT.el < 12 ? ' : soleil bas, ombres longues et lumière chaude.' : '.'}`;
-      out.push({ lvl: 'info', ico: '☀', title: `Soleil à ${Math.round(LT.el)}° au ${LT.sunDir} — ${sd.short}`, text: `${sd.long} ${sh}` });
-    }
-
-    const settings = `IL ${fmt(ex.ev, 1)} de la scène${ex.nd ? ` · filtre ${ex.ndLabel} (−${ex.nd} IL)` : ''} · f/${E.apLabel(ex.apK)} · ${shText(ex.shK)} · ISO ${E.isoLabel(ex.isoK)}`;
-    if (ex.target !== null && ex.target !== 0 && ex.delta === ex.target) {
-      out.push({ lvl: 'info', ico: '±', title: `Correction d'exposition ${compText(ex.target)} IL`, text: `Image volontairement plus ${ex.target > 0 ? 'claire' : 'sombre'} que ce que propose la cellule. ${settings}.` });
-    } else if (Math.abs(dv) < 0.34) {
-      out.push({ lvl: 'ok', ico: '✓', title: 'Exposition correcte', text: settings + '.' });
-    } else if (dv > 0) {
-      out.push({ lvl: dv > 1.4 ? 'bad' : 'warn', ico: '!', title: `Surexposée de +${fmt(dv, 1)} IL`, text: `Le ciel et les fleurs blanches risquent d'être « brûlés ». ${ex.outOfRange ? 'L\'appareil est en butée : il ne peut pas compenser. ' : ''}${settings}.` });
-    } else {
-      out.push({ lvl: dv < -1.4 ? 'bad' : 'warn', ico: '!', title: `Sous-exposée de −${fmt(-dv, 1)} IL`, text: `Les ombres se bouchent et le bruit ressort. ${ex.outOfRange ? 'L\'appareil est en butée : il ne peut pas compenser. ' : ''}${settings}.` });
-    }
-
-    // Bruit
-    const nz = noiseInfo(ex);
-    const nMid = Math.round(0.18 * nz.p.X * 20000);
-    let ntxt = `Le capteur a reçu ${lightText(nz.p.X)} de la lumière d'une photo bien exposée à 100 ISO : ≈ ${nMid.toLocaleString('fr-FR')} photons pour un gris moyen, rapport signal/bruit ≈ ${Math.round(nz.snr)} : 1.`;
-    if (ex.delta <= -3) ntxt += ' Image sous-exposée : moins de photons, et le bruit ressort d\'autant plus dans une image sombre.';
-    else if (ex.isoK > 0) ntxt += ' L\'ISO ne crée pas le bruit : il amplifie un signal faible, avec son bruit.';
-    out.push({ lvl: ['ok', 'ok', 'warn', 'bad'][nz.lvl], ico: nz.lvl < 2 ? '✓' : '!', title: `Bruit ${nz.word} — ISO ${E.isoLabel(ex.isoK)}${ex.autoIso ? ' (auto)' : ''}`, text: ntxt });
-
-    // Couleur
-    const c = wb.cast;
-    out.push({ lvl: Math.abs(c) < 0.1 ? 'ok' : Math.abs(c) < 0.35 ? 'info' : 'warn', ico: Math.abs(c) < 0.1 ? '✓' : 'i', title: Math.abs(c) < 0.1 ? 'Couleurs neutres' : c > 0 ? 'Dominante bleue (froide)' : 'Dominante orangée (chaude)', text: `Lumière à ${Math.round(wb.Ts / 100) * 100} K, balance des blancs réglée à ${Math.round(wb.Tw / 100) * 100} K${st.wb === 'auto' ? ' (automatique, qui garde un peu d\'ambiance)' : ''}.` });
-    return out;
-  }
+  // --- Lecture des réglages (faits et rédaction : js/analysis.js) ----
   function renderList(ul, items) {
     ul.innerHTML = items.map(it => `<li class="${it.lvl}"><span class="dot">${it.ico}</span><div><b>${it.title}</b><span class="t">${it.text}</span></div></li>`).join('');
   }
   let lastAnalysis = 0;
   function updateAnalysis() {
     if (!cur.r) return;
-    renderList($('analysis'), analyse(cur.r, performance.now() / 1000));
+    renderList($('analysis'), A.notes(A.facts(cur.r, performance.now() / 1000, st)));
     lastAnalysis = performance.now();
   }
 
@@ -424,7 +354,8 @@
   const AR = d => AK * Math.log(1 + d / 1.2);
   function amap(x, z) { const d = Math.hypot(x, z), a = Math.atan2(x, z), r = AR(d); return [AOX + r * Math.sin(a), AOY - r * Math.cos(a) * ASQ]; }
   const amapPolar = (a, d) => amap(d * Math.sin(a), d * Math.cos(a));
-  const aBg = (function () {
+  // Fond pré-calculé (terrain, sprites, anneaux de distance) ; recalculé quand les unités changent
+  function buildAerialBg() {
     const c = document.createElement('canvas'); c.width = AW; c.height = AH;
     const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, AH); gr.addColorStop(0, '#b7d4ec'); gr.addColorStop(1, '#e6f0f7');
@@ -468,24 +399,37 @@
     }
     sprites.sort((a, b) => a.v - b.v).forEach(s => s.draw());
 
-    // Anneaux de distance
+    // Anneaux de distance : valeurs rondes dans l'unité choisie, seuls les majeurs sont étiquetés
     g.setLineDash([3, 4]); g.lineWidth = 1;
-    for (const d of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
-      const r = AR(d), major = [1, 10, 100, 1000, 10000].includes(d);
-      g.strokeStyle = major ? 'rgba(20,30,40,.45)' : 'rgba(20,30,40,.18)';
+    for (const ring of aerialRings()) {
+      const r = AR(ring.m);
+      g.strokeStyle = ring.lab ? 'rgba(20,30,40,.45)' : 'rgba(20,30,40,.18)';
       g.beginPath(); g.ellipse(AOX, AOY, r, r * ASQ, 0, Math.PI, TAU); g.stroke();
-      if (major) {
-        const [u, v] = amapPolar(1.12, d);
+      if (ring.lab) {
+        const [u, v] = amapPolar(1.12, ring.m);
         g.font = '600 10.5px system-ui, sans-serif'; g.textAlign = 'left';
         g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.75)'; g.setLineDash([]);
-        const lab = d >= 1000 ? d / 1000 + ' km' : d + ' m';
-        g.strokeText(lab, u + 3, v - 2); g.fillStyle = '#1b2731'; g.fillText(lab, u + 3, v - 2);
+        g.strokeText(ring.lab, u + 3, v - 2); g.fillStyle = '#1b2731'; g.fillText(ring.lab, u + 3, v - 2);
         g.setLineDash([3, 4]); g.lineWidth = 1;
       }
     }
     g.setLineDash([]);
     return c;
-  })();
+  }
+  const FT = 0.3048, MI = 1609.344;
+  // { m : rayon en mètres, lab : étiquette des anneaux majeurs }
+  function aerialRings() {
+    if (I.units === 'imperial') {
+      return [
+        { m: 3 * FT, lab: '3 ft' }, { m: 10 * FT }, { m: 30 * FT, lab: '30 ft' }, { m: 100 * FT }, { m: 300 * FT, lab: '300 ft' },
+        { m: 1000 * FT }, { m: 0.5 * MI }, { m: MI, lab: '1 mi' }, { m: 2 * MI }, { m: 5 * MI, lab: '5 mi' },
+      ];
+    }
+    return [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].map(d => ({
+      m: d, lab: [1, 10, 100, 1000, 10000].includes(d) ? (d >= 1000 ? d / 1000 + ' km' : d + ' m') : undefined,
+    }));
+  }
+  let aBg = buildAerialBg(), aBgUnits = I.units;
 
   function label(text, u, v) {
     actx.font = '600 11px system-ui, sans-serif'; actx.textAlign = 'center';
@@ -528,7 +472,7 @@
     actx.fillStyle = '#c4161c'; actx.fillRect(-8, -9, 15, 6); actx.fillRect(-8, -14, 6, 5);
     actx.fillStyle = '#1d1d1d'; actx.beginPath(); actx.arc(-5, -3, 4, 0, TAU); actx.arc(5, -2, 2.4, 0, TAU); actx.fill();
     actx.restore();
-    label('tracteur', tu, tv - 17);
+    label(I.t('aerial.tractor'), tu, tv - 17);
 
     // Ombre portée de la fillette (direction et longueur réelles, échelle logarithmique)
     const LT = r.light;
@@ -546,8 +490,8 @@
     actx.fillStyle = '#f0cf6e'; actx.beginPath(); actx.arc(gu, gv - 15, 3.3, 0, TAU); actx.fill();
     const ang = t * S.SPIN * TAU;
     for (let k = 0; k < 4; k++) { actx.fillStyle = ['#e53935', '#fdd835', '#1e88e5', '#43a047'][k]; actx.beginPath(); actx.arc(gu + 6 + Math.cos(ang + k * TAU / 4) * 2, gv - 19 + Math.sin(ang + k * TAU / 4) * 2, 1.6, 0, TAU); actx.fill(); }
-    label('fillette', gu - 18, gv - 4);
-    label('chalet', ...amap(-42, 150 - 30).map((v, i) => i ? v - 12 : v));
+    label(I.t('aerial.girl'), gu - 18, gv - 4);
+    label(I.t('aerial.chalet'), ...amap(-42, 150 - 30).map((v, i) => i ? v - 12 : v));
 
     // Photographe
     actx.save(); actx.translate(AOX, AOY); actx.rotate(yaw);
@@ -555,7 +499,7 @@
     actx.fillStyle = '#3a3f47'; actx.fillRect(-4.5, -11, 9, 7);
     actx.fillStyle = '#f5b301'; actx.fillRect(-1.5, -12, 3, 2);
     actx.restore();
-    label('vous', AOX + 26, AOY + 4);
+    label(I.t('aerial.you'), AOX + 26, AOY + 4);
 
     // Boussole : le haut de la carte regarde vers le nord (azimut 0°)
     {
@@ -564,18 +508,18 @@
       actx.fillStyle = 'rgba(255,255,255,.8)'; actx.strokeStyle = 'rgba(20,30,40,.5)'; actx.lineWidth = 1;
       actx.beginPath(); actx.arc(cx, cy, R0, 0, TAU); actx.fill(); actx.stroke();
       actx.font = '700 9px system-ui, sans-serif'; actx.textAlign = 'center'; actx.textBaseline = 'middle'; actx.fillStyle = '#1b2731';
-      for (const [lab, az] of [['N', 0], ['E', 90], ['S', 180], ['O', 270]]) { const [u, v] = at(az * Math.PI / 180, R0 - 7); actx.fillText(lab, u, v); }
+      for (const [lab, az] of [[I.t('compass.N'), 0], [I.t('compass.E'), 90], [I.t('compass.S'), 180], [I.t('compass.O'), 270]]) { const [u, v] = at(az * Math.PI / 180, R0 - 7); actx.fillText(lab, u, v); }
       if (LT.el > -8) {
         const [u, v] = at(LT.az * Math.PI / 180, R0);
         actx.fillStyle = LT.el > 0 ? S.css(S.mix(S.hex('#ffd23a'), S.hex('#ff7a3a'), LT.golden)) : '#8a8fb0';
         actx.strokeStyle = '#7a4a00'; actx.beginPath(); actx.arc(u, v, 5.5, 0, TAU); actx.fill(); actx.stroke();
       }
       actx.textBaseline = 'alphabetic'; actx.font = '600 10.5px system-ui, sans-serif';
-      label(LT.el > -0.5 ? `soleil ${Math.round(LT.el)}°` : 'soleil couché', cx, cy + R0 + 13);
+      label(LT.el > -0.5 ? I.t('aerial.sun', { el: Math.round(LT.el) }) : I.t('aerial.sunset'), cx, cy + R0 + 13);
     }
 
     actx.font = '600 11px system-ui, sans-serif'; actx.textAlign = 'left'; actx.fillStyle = 'rgba(20,30,40,.75)';
-    actx.fillText(`Champ ${fmt(2 * hh * 180 / Math.PI, 0)}° · zone nette ${fmtDist(D.near)} → ${fmtDist(D.far)}`, 10, 18);
+    actx.fillText(I.t('aerial.line', { deg: fmt(2 * hh * 180 / Math.PI, 0), near: fmtDist(D.near), far: fmtDist(D.far) }), 10, 18);
   }
 
   // --- Son du déclencheur (échantillon audio/declencheur.mp3, repli synthétisé) ---
@@ -621,23 +565,20 @@
     busy = true; shutterBtn.disabled = true; shutterBtn.classList.add('press');
     audio(); click(1, 2600);
     const ex = E.solveExposure(st);
-    blackoutTxt.textContent = ex.t >= 0.5 ? `Pose de ${shText(ex.shK)}${ex.t > 4 ? ' (accélérée)' : ''}…` : '';
+    blackoutTxt.textContent = ex.t >= 0.5 ? tr('blackout', { sh: shText(ex.shK), fast: ex.t > 4 ? tr('blackout.fast') : '' }) : '';
     blackout.classList.add('on');
     await nextFrame();
     const t0 = performance.now();
     const pc = document.createElement('canvas'); pc.width = W * E.CAPTURE_SCALE; pc.height = H * E.CAPTURE_SCALE;
     const r = E.render(pc.getContext('2d'), t0 / 1000, { capture: true });
-    const notes = analyse(r, t0 / 1000);
+    const facts = A.facts(r, t0 / 1000, st);   // faits figés ici ; textes composés à l'affichage
     const wait = Math.max(0, Math.min(Math.max(ex.t, 0.09), 4) * 1000 - (performance.now() - t0));
     setTimeout(() => {
       if (!shutterOk || ex.t >= 0.5) click(0.8, 1900); // l'échantillon contient déjà ouverture + fermeture
       blackout.classList.remove('on'); shutterBtn.classList.remove('press');
       shots = Math.max(0, shots - 1);
       const shot = {
-        url: pc.toDataURL('image/jpeg', 0.92),
-        caption: `Mode ${r.ex.mode} · ${r.ex.f} mm · f/${E.apLabel(r.ex.apK)} · ${shText(r.ex.shK)} · ISO ${E.isoLabel(r.ex.isoK)}${r.ex.nd ? ' · ' + r.ex.ndLabel : ''}`,
-        file: `photo-${r.ex.f}mm-f${E.apLabel(r.ex.apK).replace(',', '.')}-${E.shLabel(r.ex.shK).replace('/', 'sur').replace('"', 's').replace(',', '.')}-iso${E.isoLabel(r.ex.isoK)}.jpg`,
-        notes,
+        url: pc.toDataURL('image/jpeg', 0.92), facts,
       };
       shotsList.unshift(shot);
       addPrint(shot);
@@ -661,14 +602,19 @@
   }
   $('shotPrev').addEventListener('click', () => stepShot(-1));
   $('shotNext').addEventListener('click', () => stepShot(1));
+  // Légende, notes et nom de fichier du tirage ouvert, dans la langue et les unités courantes
+  function showShotText(shot) {
+    $('bigCap').textContent = A.caption(shot.facts);
+    renderList($('bigNotes'), A.notes(shot.facts));
+    $('dlPhoto').download = A.file(shot.facts);
+  }
   function openModal(shot, develop) {
     currentShot = shot; updateShotNav();
     bigImg.src = shot.url;
     zoom.s = 1; zoom.x = 0; zoom.y = 0; bigImg.style.transform = ''; bigImg.classList.remove('pixel');
-    zoomLbl.textContent = 'Ajusté'; bigPhoto.classList.remove('zoomed'); bigPrint.classList.remove('zoomed');
-    $('bigCap').textContent = shot.caption;
-    renderList($('bigNotes'), shot.notes);
-    const dl = $('dlPhoto'); dl.href = shot.url; dl.download = shot.file;
+    zoomLbl.textContent = tr('loupe.fitLbl'); bigPhoto.classList.remove('zoomed'); bigPrint.classList.remove('zoomed');
+    showShotText(shot);
+    $('dlPhoto').href = shot.url;
     bigPrint.classList.remove('develop');
     bigPrint.style.animation = 'none'; void bigPrint.offsetWidth; bigPrint.style.animation = '';
     if (develop) { void bigImg.offsetWidth; bigPrint.classList.add('develop'); }
@@ -685,7 +631,7 @@
     bigImg.style.transform = zoom.s === 1 ? '' : `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`;
     const pct = zoom.s / natRatio() * 100;
     bigImg.classList.toggle('pixel', pct > 101);
-    zoomLbl.textContent = zoom.s === 1 ? 'Ajusté' : Math.round(pct) + ' %';
+    zoomLbl.textContent = zoom.s === 1 ? tr('loupe.fitLbl') : tr('pct', { n: Math.round(pct) });
     bigPhoto.classList.toggle('zoomed', zoom.s > 1);
     bigPrint.classList.toggle('zoomed', zoom.s > 1);
   }
@@ -720,15 +666,26 @@
   $('closeModal').addEventListener('click', closeModal);
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
+  // Textes d'un polaroïd de la planche (réécrits à chaque changement de langue ou d'unités)
+  function labelPrint(fig) {
+    fig.querySelector('img').alt = tr('print.alt');
+    const del = fig.querySelector('.del'); del.title = tr('print.del'); del.setAttribute('aria-label', tr('print.del'));
+    fig.querySelector('figcaption').textContent = A.caption(fig._shot.facts);
+  }
+  function rewritePrints() {
+    document.querySelectorAll('#prints .print').forEach(labelPrint);
+    if (currentShot && modal.classList.contains('on')) { showShotText(currentShot); applyZoom(); }
+  }
   function addPrint(shot) {
     const prints = $('prints');
     const empty = prints.querySelector('.empty'); if (empty) empty.remove();
     const fig = document.createElement('figure');
     fig.className = 'polaroid print';
     fig.style.transform = `rotate(${(Math.random() * 7 - 3.5).toFixed(1)}deg)`;
-    fig.innerHTML = `<div class="photo"><img alt="Tirage"></div><figcaption></figcaption><button type="button" class="del" title="Retirer ce tirage" aria-label="Retirer ce tirage">×</button>`;
+    fig.innerHTML = `<div class="photo"><img></div><figcaption></figcaption><button type="button" class="del">×</button>`;
+    fig._shot = shot;
     fig.querySelector('img').src = shot.url;
-    fig.querySelector('figcaption').textContent = shot.caption;
+    labelPrint(fig);
     fig.addEventListener('click', () => openModal(shot, false));
     fig.querySelector('.del').addEventListener('click', e => {
       e.stopPropagation();
@@ -737,7 +694,7 @@
       fig.classList.add('leaving');
       setTimeout(() => {
         fig.remove();
-        if (!prints.querySelector('.print')) prints.innerHTML = '<p class="empty">Aucune photo pour l\'instant. Déclenchez !</p>';
+        if (!prints.querySelector('.print')) { prints.innerHTML = '<p class="empty" data-i18n="prints.empty"></p>'; prints.firstChild.textContent = tr('prints.empty'); }
       }, 250);
     });
     prints.prepend(fig);
@@ -840,6 +797,15 @@
     if (now - lastAnalysis > 400) { updateAnalysis(); refreshLight(); const ap = dialDefs[1]; ap.subEl.textContent = ap.sub(); $('focusVal').textContent = $('focusVal').textContent.replace(/· [^·]+$/, '· ' + fmtDist(cur.r.s)); }
   }
 
+  // Langue ou unités changées (message de la coque) : tout est réécrit, rien n'est recréé ni réinitialisé
+  I.onChange(() => {
+    relabel();
+    if (I.units !== aBgUnits) { aBg = buildAerialBg(); aBgUnits = I.units; }
+    refreshControls();
+    rewritePrints();
+  });
+
+  relabel();
   onChange();
   requestAnimationFrame(loop);
 })(window.SIM);

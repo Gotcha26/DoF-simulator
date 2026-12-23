@@ -225,6 +225,13 @@ onglet, vers l’onglet voulu :
 - Netteté : https://gotcha26.github.io/DoF-simulator/#nettete
 - Vitesse : https://gotcha26.github.io/DoF-simulator/#vitesse
 
+Trois pages autonomes du cours (HTML/CSS/JavaScript sans compilation, hors de
+l’application) sont publiées telles quelles depuis `public/annexes/` :
+
+- Animation du verre d’eau : https://gotcha26.github.io/DoF-simulator/annexes/animation-verre-d-eau.html
+- Simulateur d’ouverture : https://gotcha26.github.io/DoF-simulator/annexes/simulateur-diaphragme.html
+- Tableau d’exposition : https://gotcha26.github.io/DoF-simulator/annexes/tableau-exposition.html
+
 Le site demande une connexion (pas d’usage hors ligne). GitHub Pages fixe une
 limite indicative de 100 Go de trafic par mois : une visite de l’onglet
 Netteté charge environ 25 à 55 Mo selon le sujet et le décor, davantage si
@@ -332,6 +339,7 @@ src/state/    état de l’écran Netteté (reducer)
 src/ui/       composants React : coque, Programme (iframe), Netteté (dont le viseur),
               schéma de profil, Vitesse
 public/tyrol/ simulateur « Pré au Tyrol » (onglet Programme)
+public/annexes/ pages autonomes du cours du club (verre d’eau, ouverture, tableau d’exposition)
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
 scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
               buste de rhéteur (outils communs dans sketchfab.mjs)

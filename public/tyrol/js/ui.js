@@ -557,6 +557,9 @@
 
   // --- Déclenchement ------------------------------------------------
   const shutterBtn = $('shutter'), blackout = $('blackout'), blackoutTxt = $('blackoutTxt');
+  // Texte de l'écran noir d'une pose longue ; réécrit si la langue change pendant la pose
+  let poseEx = null;
+  const writeBlackout = () => { const ex = poseEx; blackoutTxt.textContent = ex && ex.t >= 0.5 ? tr('blackout', { sh: shText(ex.shK), fast: ex.t > 4 ? tr('blackout.fast') : '' }) : ''; };
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const shotsList = [];
 
@@ -565,7 +568,7 @@
     busy = true; shutterBtn.disabled = true; shutterBtn.classList.add('press');
     audio(); click(1, 2600);
     const ex = E.solveExposure(st);
-    blackoutTxt.textContent = ex.t >= 0.5 ? tr('blackout', { sh: shText(ex.shK), fast: ex.t > 4 ? tr('blackout.fast') : '' }) : '';
+    poseEx = ex; writeBlackout();
     blackout.classList.add('on');
     await nextFrame();
     const t0 = performance.now();
@@ -803,6 +806,7 @@
     if (I.units !== aBgUnits) { aBg = buildAerialBg(); aBgUnits = I.units; }
     refreshControls();
     rewritePrints();
+    writeBlackout();
   });
 
   relabel();

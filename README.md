@@ -6,7 +6,7 @@ capteur, une focale, une ouverture ou un temps de pose. Les chiffres viennent
 de formules optiques testées ; les images les montrent.
 
 Interface en français ou en anglais, unités métriques ou impériales, thème
-clair ou sombre (l’onglet Programme reste en français, avec son propre thème
+clair ou sombre (l’onglet Programme garde son propre thème
 sombre).
 
 ## Ce que font les simulateurs
@@ -23,8 +23,8 @@ de champ) s’alignent sur une planche et se revoient à la loupe.
 
 Cet onglet est le simulateur « Pré au Tyrol », en HTML/CSS/JavaScript sans
 compilation, affiché dans une iframe : ses styles, son thème sombre et son
-raccourci Espace restent isolés du reste de l’application. Il est en français
-uniquement. Né dans le dépôt
+raccourci Espace restent isolés du reste de l’application. Il suit la langue et les unités
+choisies dans l’en-tête, sans recharger ni perdre ses tirages. Né dans le dépôt
 [Gotcha26/photography-club](https://github.com/Gotcha26/photography-club), il
 vit désormais ici : ses sources de référence sont dans `public/tyrol/`. Son
 propre README (`public/tyrol/README.md`) détaille ce qu’il simule.
@@ -285,7 +285,7 @@ L’**anglais** est disponible dans le sélecteur de langue de l’en-tête ; l
 choix est mémorisé. Tous les textes visibles, les phrases de lecture et le
 formatage des nombres suivent la langue.
 
-Ajouter une langue tient en deux fichiers, plus une ligne d’enregistrement :
+Ajouter une langue tient en deux fichiers, une ligne d’enregistrement et une table pour le simulateur Programme :
 
 1. copier `src/i18n/en/strings.ts` vers `src/i18n/<code>/strings.ts` et
    traduire les valeurs (les clés ne changent pas) ;
@@ -293,7 +293,10 @@ Ajouter une langue tient en deux fichiers, plus une ligne d’enregistrement :
    traduire les phrases de lecture ;
 3. déclarer la langue dans `LOCALES` (`src/i18n/index.tsx`) avec son code, son
    nom, son étiquette de locale (par exemple `de-DE`), ses textes et ses
-   phrases.
+   phrases ;
+4. ajouter sa table au simulateur Programme, dans `public/tyrol/js/i18n.js`
+   (chaque appel `add(fr, en)` y reçoit la langue en plus, et la langue
+   rejoint `LANGS`).
 
 Le test de complétude `src/i18n/locales.test.ts` échoue si une langue
 déclarée n’a pas exactement les mêmes clés que le français (il attend aussi

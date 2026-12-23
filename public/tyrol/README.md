@@ -8,6 +8,8 @@ Pur HTML/CSS/JavaScript : il n'y a ni dépendance, ni compilation, ni PHP néce
 - Double-cliquer sur `index.html`, ou
 - le copier tel quel sur un serveur (EasyPHP, O2Switch) : le dossier entier `tyrol/` suffit.
 
+Langue et unités : français et métrique par défaut ; `index.html?lang=en&units=imperial` l'ouvre en anglais, en pieds et en miles. Dans l'application, l'en-tête les transmet au simulateur (message `{ apg: 'locale', lang, units }`), qui se ré-affiche sans recharger, tirages compris.
+
 La police manuscrite des polaroïds (Caveat, licence SIL OFL 1.1) est fournie dans `fonts/` (deux fichiers `.woff2`, sous-ensembles latin et latin étendu) : le simulateur n'appelle aucun serveur externe et fonctionne hors ligne. Une police cursive du système prend le relais si le fichier manque.
 
 ## Scène
@@ -52,4 +54,6 @@ Remède : **redémarrer complètement Firefox** (fermer toutes les fenêtres). 
 - `js/light.js` : position du soleil, IL et température de la lumière, couleurs du ciel et des nuages.
 - `js/shading.js` : éclairage du premier plan (sol, volumes, ombres sous les formes) ; `INTENSITY` (1 = fidèle) permet d'accentuer l'effet.
 - `js/engine.js` : caméra, exposition, profondeur de champ, flou de mouvement, développement.
+- `js/i18n.js` : langue et unités, tables FR / EN, formats des nombres, des distances et des heures.
+- `js/analysis.js` : faits d'une prise (figés au déclenchement) et leur rédaction (lecture de la photo, légende, nom de fichier).
 - `js/ui.js` : molettes, viseur, vue aérienne, son du déclencheur (échantillon `audio/declencheur.mp3`, repli synthétisé), polaroïds.

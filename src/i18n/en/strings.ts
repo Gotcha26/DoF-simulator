@@ -4,7 +4,7 @@ import type { StringKey } from '../types';
 export const strings: Record<StringKey, string> = {
   // Shell: tabs, units, theme, credits
   'tab.list': 'Simulator sections',
-  'tab.programme': 'Program (French)',
+  'tab.programme': 'Program',
   'tab.nettete': 'Sharpness',
   'tab.vitesse': 'Speed',
   'units.group': 'Units',

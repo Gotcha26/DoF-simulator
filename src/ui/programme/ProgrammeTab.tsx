@@ -1,8 +1,14 @@
 /* =====================================================================
    Onglet Programme : le simulateur « Pré au Tyrol » (P, A, S, M), placé
    dans public/tyrol/ et affiché dans une iframe. Le cadre isole
-   ses styles globaux, son thème sombre et son raccourci Espace ; il reste
-   en français. La coque ne touche pas à ses fichiers : les deux ajustements
+   ses styles globaux, son thème sombre et son raccourci Espace.
+
+   - Langue et unités : posées dans l'adresse du cadre au montage (pas
+     d'éclair dans la mauvaise langue), puis envoyées par message
+     { apg: 'locale', lang, units } à chaque chargement et à chaque
+     changement ; le simulateur se ré-affiche sans recharger, tirages compris.
+
+   La coque ne touche pas à ses fichiers : les deux ajustements
    ci-dessous passent par le document du cadre (même origine), à l'exécution.
 
    - Hauteur : le simulateur annonce document.documentElement.scrollHeight
@@ -25,8 +31,16 @@ const REVEAL_DELAY_MS = 2000; // après le chargement du cadre, si le simulateur
 const FIT_CSS = `.polaroid.big { width: min(100%, max(320px, calc(1.5 * (var(--shell-vh, 100vh) - 142px) + 36px))); }`;
 
 export function ProgrammeTab(): JSX.Element {
-  const { t } = useI18n();
+  const { t, locale, units } = useI18n();
   const ref = useRef<HTMLIFrameElement>(null);
+  // Adresse fixée au montage : la changer rechargerait le simulateur et viderait sa planche
+  const [src] = useState(() => `tyrol/index.html?lang=${locale.id}&units=${units}`);
+  const reglages = useRef({ lang: locale.id, units });
+  reglages.current = { lang: locale.id, units };
+  const envoyerReglages = useCallback(() => {
+    ref.current?.contentWindow?.postMessage({ apg: 'locale', ...reglages.current }, '*');
+  }, []);
+  useEffect(envoyerReglages, [locale.id, units, envoyerReglages]);
   const [height, setHeight] = useState(INITIAL_HEIGHT);
   // Le cadre reste invisible jusqu'à sa première hauteur mesurée : pas de saut de 900 px à la hauteur réelle
   const [pret, setPret] = useState(false);
@@ -66,6 +80,7 @@ export function ProgrammeTab(): JSX.Element {
   const observer = useRef<MutationObserver | null>(null);
   const revelation = useRef<ReturnType<typeof setTimeout>>(undefined);
   const surChargement = useCallback(() => {
+    envoyerReglages();
     observer.current?.disconnect();
     clearTimeout(revelation.current);
     revelation.current = setTimeout(() => setPret(true), REVEAL_DELAY_MS);
@@ -81,7 +96,7 @@ export function ProgrammeTab(): JSX.Element {
     if (!modal) return;
     observer.current = new MutationObserver(placerLoupe);
     observer.current.observe(modal, { attributes: true, attributeFilter: ['class'] });
-  }, [placerLoupe]);
+  }, [placerLoupe, envoyerReglages]);
 
   useEffect(() => {
     window.addEventListener('scroll', placerLoupe, { passive: true });
@@ -98,7 +113,7 @@ export function ProgrammeTab(): JSX.Element {
     <iframe
       ref={ref}
       className="programme-frame"
-      src="tyrol/index.html"
+      src={src}
       title={t('programme.frame')}
       style={{ height: `${height}px`, visibility: pret ? 'visible' : 'hidden' }}
       onLoad={surChargement}

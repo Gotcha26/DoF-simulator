@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { I18nProvider, LOCALES } from '../../i18n';
+import { I18nProvider, LOCALES, useI18n, type I18n } from '../../i18n';
 import { ProgrammeTab } from './ProgrammeTab';
 
 const fr = LOCALES.find((l) => l.id === 'fr')!;
@@ -23,7 +23,7 @@ const envoyer = (data: unknown, source: MessageEventSource | null) =>
   });
 
 test('iframe titrée, pointant sur la copie du simulateur', () => {
-  expect(monter()).toHaveAttribute('src', 'tyrol/index.html');
+  expect(monter()).toHaveAttribute('src', 'tyrol/index.html?lang=fr&units=metric');
 });
 
 test('un message de hauteur venant de l’iframe fixe sa hauteur', () => {
@@ -122,11 +122,52 @@ test('message mal formé ignoré', () => {
 test('copie du Pré au Tyrol présente', () => {
   const fichiers = [
     'index.html', 'simulateur.css', 'README.md',
-    'js/engine.js', 'js/light.js', 'js/optics.js', 'js/scene.js', 'js/shading.js', 'js/ui.js',
+    'js/engine.js', 'js/light.js', 'js/optics.js', 'js/scene.js', 'js/shading.js', 'js/ui.js', 'js/i18n.js',
     'audio/declencheur.mp3', 'audio/renard.mp3',
     'fonts/Caveat-latin.woff2', 'fonts/Caveat-latin-ext.woff2',
   ];
   // import.meta.glob (Vite) liste les fichiers sans les charger
   const presents = Object.keys(import.meta.glob('../../../public/tyrol/**/*')).map((k) => k.replace('../../../public/tyrol/', ''));
   for (const f of fichiers) expect(presents, f).toContain(f);
+});
+
+// Langue et unités transmises au simulateur : { apg: 'locale', lang, units }
+function monterAvecReglages(): { iframe: HTMLIFrameElement; i18n: () => I18n } {
+  let courant: I18n | null = null;
+  function Espion() {
+    courant = useI18n();
+    return null;
+  }
+  render(
+    <I18nProvider>
+      <Espion />
+      <ProgrammeTab />
+    </I18nProvider>,
+  );
+  return { iframe: screen.getByTitle(t('programme.frame')) as HTMLIFrameElement, i18n: () => courant! };
+}
+
+test('au chargement, le cadre reçoit la langue et les unités', () => {
+  const { iframe } = monterAvecReglages();
+  const poste = vi.spyOn(iframe.contentWindow!, 'postMessage');
+  act(() => {
+    iframe.dispatchEvent(new Event('load'));
+  });
+  expect(poste).toHaveBeenCalledWith({ apg: 'locale', lang: 'fr', units: 'metric' }, '*');
+});
+
+test('changer de langue ou d’unités renvoie le message sans recharger le cadre', () => {
+  const { iframe, i18n } = monterAvecReglages();
+  const src = iframe.getAttribute('src');
+  const poste = vi.spyOn(iframe.contentWindow!, 'postMessage');
+  act(() => i18n().setLocale('en'));
+  expect(poste).toHaveBeenLastCalledWith({ apg: 'locale', lang: 'en', units: 'metric' }, '*');
+  act(() => i18n().setUnits('imperial'));
+  expect(poste).toHaveBeenLastCalledWith({ apg: 'locale', lang: 'en', units: 'imperial' }, '*');
+  expect(iframe.getAttribute('src')).toBe(src);
+  // réglages mémorisés : on rend les défauts aux tests suivants
+  act(() => {
+    i18n().setLocale('fr');
+    i18n().setUnits('metric');
+  });
 });

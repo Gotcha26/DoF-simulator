@@ -7,34 +7,34 @@
   <link rel="stylesheet" href="simulateur.css">
 </head>
 <body>
+  <!-- Textes traduits : data-i18n (texte), data-i18n-html (avec balises), data-i18n-title, data-i18n-aria-label, data-i18n-alt ; tables dans js/i18n.js -->
   <header class="page-head">
-    <h1>Simulateur photo <span>· un pré au Tyrol</span></h1>
-    <p>Réglez la focale, l'ouverture, la vitesse, la sensibilité, la correction d'exposition et la balance des blancs, puis déclenchez.
-      <kbd>Espace</kbd> déclenche · glisser dans le viseur recadre · un clic dans le viseur fait la mise au point.</p>
+    <h1 data-i18n-html="head.title">Simulateur photo <span>· un pré au Tyrol</span></h1>
+    <p data-i18n-html="head.help">Réglez la focale, l'ouverture, la vitesse, la sensibilité, la correction d'exposition et la balance des blancs, puis déclenchez. <kbd>Espace</kbd> déclenche · glisser dans le viseur recadre · un clic dans le viseur fait la mise au point.</p>
   </header>
 
   <main class="layout">
-    <section class="camera" aria-label="Appareil photo">
+    <section class="camera" aria-label="Appareil photo" data-i18n-aria-label="camera.label">
       <div class="body">
         <div class="evf" id="evf">
-          <canvas id="view" width="960" height="640" aria-label="Viseur électronique"></canvas>
+          <canvas id="view" width="960" height="640" aria-label="Viseur électronique" data-i18n-aria-label="evf.label"></canvas>
           <div class="evf-grid" aria-hidden="true"></div>
           <div class="af" id="af" aria-hidden="true"></div>
           <div class="evf-top">
             <span class="badge" id="evMode">A</span>
             <span id="evAf">AF-S</span>
             <span id="evFocal">50 mm</span>
-            <span id="evDist">MAP 5,0 m</span>
+            <span id="evDist"></span>
             <span class="badge" id="evNd" style="display:none"></span>
             <span class="grow"></span>
-            <span id="evStab" title="Prise en main"></span>
+            <span id="evStab" title="Prise en main" data-i18n-title="evf.stab"></span>
             <span class="batt" aria-hidden="true"><i></i></span>
             <span id="evShots">[ 999 ]</span>
           </div>
           <canvas id="hist" width="128" height="56" aria-hidden="true"></canvas>
           <div class="evf-bar">
             <span id="evShutter" class="v">1/250</span>
-            <span id="evAperture" class="v">F5,6</span>
+            <span id="evAperture" class="v"></span>
             <div class="meter" id="meter"></div>
             <span id="evIso" class="v">ISO 100</span>
             <span id="evWb" class="wb"></span>
@@ -43,13 +43,13 @@
         </div>
 
         <div class="deck">
-          <div class="modes" id="modes" role="radiogroup" aria-label="Mode d'exposition">
-            <button data-mode="P" title="Programme : l'appareil choisit ouverture et vitesse">P</button>
-            <button data-mode="A" title="Priorité ouverture : vous choisissez l'ouverture, l'appareil la vitesse">A</button>
-            <button data-mode="S" title="Priorité vitesse : vous choisissez la vitesse, l'appareil l'ouverture">S</button>
-            <button data-mode="M" title="Manuel : vous choisissez tout, la cellule indique l'écart">M</button>
+          <div class="modes" id="modes" role="radiogroup" aria-label="Mode d'exposition" data-i18n-aria-label="modes.label">
+            <button data-mode="P" title="Programme : l'appareil choisit ouverture et vitesse" data-i18n-title="mode.P">P</button>
+            <button data-mode="A" title="Priorité ouverture : vous choisissez l'ouverture, l'appareil la vitesse" data-i18n-title="mode.A">A</button>
+            <button data-mode="S" title="Priorité vitesse : vous choisissez la vitesse, l'appareil l'ouverture" data-i18n-title="mode.S">S</button>
+            <button data-mode="M" title="Manuel : vous choisissez tout, la cellule indique l'écart" data-i18n-title="mode.M">M</button>
           </div>
-          <button class="shutter" id="shutter" title="Déclencher (Espace)"><span>Déclencher</span></button>
+          <button class="shutter" id="shutter" title="Déclencher (Espace)" data-i18n-title="shutter.title"><span data-i18n="shutter.label">Déclencher</span></button>
         </div>
 
         <div class="dials" id="dials"></div>
@@ -58,72 +58,72 @@
 
     <aside class="side">
       <section class="panel">
-        <h2>Vue aérienne de la scène</h2>
+        <h2 data-i18n="aerial.title">Vue aérienne de la scène</h2>
         <canvas id="aerial" width="520" height="340"></canvas>
         <p class="legend">
-          <i class="sw cone"></i> champ couvert par l'objectif
-          <i class="sw dof"></i> zone de netteté
-          <i class="sw focus"></i> plan de mise au point
-          <br><small>Distances en échelle logarithmique : 1 m, 10 m, 100 m, 1 km, 10 km.</small>
+          <i class="sw cone"></i> <span data-i18n="aerial.cone">champ couvert par l'objectif</span>
+          <i class="sw dof"></i> <span data-i18n="aerial.dof">zone de netteté</span>
+          <i class="sw focus"></i> <span data-i18n="aerial.focus">plan de mise au point</span>
+          <br><small id="aerialScale" data-i18n="aerial.scale">Distances en échelle logarithmique : 1 m, 10 m, 100 m, 1 km, 10 km.</small>
         </p>
       </section>
 
       <section class="panel">
-        <h2>Scène</h2>
-        <div class="row"><span class="row-l">Lumière</span><div class="seg" id="lights"></div></div>
-        <div class="row"><span class="row-l">Heure</span><input type="range" id="hour" min="4.5" max="22.5" step="0.0833" aria-label="Heure de la journée"><span class="row-v" id="hourVal"></span></div>
-        <div class="row"><span class="row-l">Nuages</span><input type="range" id="cover" min="0" max="100" step="1" aria-label="Couverture nuageuse"><span class="row-v" id="coverVal"></span></div>
+        <h2 data-i18n="scene.title">Scène</h2>
+        <div class="row"><span class="row-l" data-i18n="scene.light">Lumière</span><div class="seg" id="lights"></div></div>
+        <div class="row"><span class="row-l" data-i18n="scene.hour">Heure</span><input type="range" id="hour" min="4.5" max="22.5" step="0.0833" aria-label="Heure de la journée" data-i18n-aria-label="scene.hourAria"><span class="row-v" id="hourVal"></span></div>
+        <div class="row"><span class="row-l" data-i18n="scene.cover">Nuages</span><input type="range" id="cover" min="0" max="100" step="1" aria-label="Couverture nuageuse" data-i18n-aria-label="scene.coverAria"><span class="row-v" id="coverVal"></span></div>
         <p class="sunline" id="sunLine"></p>
-        <div class="row"><span class="row-l">Viser</span><div class="seg" id="aims"></div></div>
+        <div class="row"><span class="row-l" data-i18n="scene.aim">Viser</span><div class="seg" id="aims"></div></div>
       </section>
 
       <section class="panel">
-        <h2>Matériel</h2>
-        <div class="row"><span class="row-l">ISO</span><span class="bounds"><select id="isoMin" aria-label="ISO mini"></select><span aria-hidden="true">à</span><select id="isoMax" aria-label="ISO maxi"></select></span></div>
-        <div class="row"><span class="row-l">Ouverture</span><span class="bounds"><select id="apMin" aria-label="Ouverture mini (la plus ouverte)"></select><span aria-hidden="true">à</span><select id="apMax" aria-label="Ouverture maxi (la plus fermée)"></select></span></div>
-        <div class="row"><span class="row-l">Vitesse</span><span class="bounds"><select id="shMin" aria-label="Vitesse la plus lente"></select><span aria-hidden="true">à</span><select id="shMax" aria-label="Vitesse la plus rapide"></select></span></div>
-        <div class="row"><span class="row-l">Tenue</span><div class="seg" id="supports"></div></div>
+        <h2 data-i18n="gear.title">Matériel</h2>
+        <div class="row"><span class="row-l">ISO</span><span class="bounds"><select id="isoMin" aria-label="ISO mini" data-i18n-aria-label="gear.isoMin"></select><span aria-hidden="true" data-i18n="gear.to">à</span><select id="isoMax" aria-label="ISO maxi" data-i18n-aria-label="gear.isoMax"></select></span></div>
+        <div class="row"><span class="row-l" data-i18n="gear.aperture">Ouverture</span><span class="bounds"><select id="apMin" aria-label="Ouverture mini (la plus ouverte)" data-i18n-aria-label="gear.apMin"></select><span aria-hidden="true" data-i18n="gear.to">à</span><select id="apMax" aria-label="Ouverture maxi (la plus fermée)" data-i18n-aria-label="gear.apMax"></select></span></div>
+        <div class="row"><span class="row-l" data-i18n="gear.shutter">Vitesse</span><span class="bounds"><select id="shMin" aria-label="Vitesse la plus lente" data-i18n-aria-label="gear.shMin"></select><span aria-hidden="true" data-i18n="gear.to">à</span><select id="shMax" aria-label="Vitesse la plus rapide" data-i18n-aria-label="gear.shMax"></select></span></div>
+        <div class="row"><span class="row-l" data-i18n="gear.support">Tenue</span><div class="seg" id="supports"></div></div>
       </section>
 
       <section class="panel">
-        <h2>Ce que la photo va montrer</h2>
+        <h2 data-i18n="analysis.title">Ce que la photo va montrer</h2>
         <ul class="analysis" id="analysis"></ul>
       </section>
     </aside>
   </main>
 
-  <section class="table" aria-label="Planche des tirages">
-    <h2>Planche des tirages <small>— cliquer sur un tirage pour le revoir</small></h2>
-    <div class="prints" id="prints"><p class="empty">Aucune photo pour l'instant. Déclenchez !</p></div>
+  <section class="table" aria-label="Planche des tirages" data-i18n-aria-label="prints.label">
+    <h2 data-i18n-html="prints.title">Planche des tirages <small>— cliquer sur un tirage pour le revoir</small></h2>
+    <div class="prints" id="prints"><p class="empty" data-i18n="prints.empty">Aucune photo pour l'instant. Déclenchez !</p></div>
   </section>
 
   <div class="modal" id="modal" aria-hidden="true">
     <div class="modal-inner">
       <figure class="polaroid big" id="bigPrint">
         <div class="photo" id="bigPhoto">
-          <img id="bigImg" alt="Photo simulée" draggable="false">
+          <img id="bigImg" alt="Photo simulée" data-i18n-alt="loupe.alt" draggable="false">
           <div class="zoombar">
-            <button type="button" data-z="out" title="Dézoomer">−</button>
-            <span id="zoomLbl">Ajusté</span>
-            <button type="button" data-z="in" title="Zoomer">+</button>
-            <button type="button" data-z="1" title="Taille réelle : 1 pixel de la photo = 1 pixel de l'écran">1:1</button>
-            <button type="button" data-z="fit" title="Ajuster à la fenêtre">⤢</button>
+            <button type="button" data-z="out" title="Dézoomer" data-i18n-title="loupe.out">−</button>
+            <span id="zoomLbl"></span>
+            <button type="button" data-z="in" title="Zoomer" data-i18n-title="loupe.in">+</button>
+            <button type="button" data-z="1" title="Taille réelle : 1 pixel de la photo = 1 pixel de l'écran" data-i18n-title="loupe.one">1:1</button>
+            <button type="button" data-z="fit" title="Ajuster à la fenêtre" data-i18n-title="loupe.fit">⤢</button>
           </div>
         </div>
         <figcaption id="bigCap"></figcaption>
       </figure>
       <div class="notes">
-        <h3>Lecture de la photo</h3>
-        <p class="zoomhint">🔍 Molette ou double-clic sur la photo pour zoomer, glisser pour se déplacer : flou et grain se jugent à 100 % et au-delà.</p>
+        <h3 data-i18n="loupe.notes">Lecture de la photo</h3>
+        <p class="zoomhint" data-i18n="loupe.hint">🔍 Molette ou double-clic sur la photo pour zoomer, glisser pour se déplacer : flou et grain se jugent à 100 % et au-delà.</p>
         <ul class="analysis" id="bigNotes"></ul>
         <div class="shot-nav" id="shotNav">
-          <button type="button" id="shotPrev" class="btn ghost" title="Photo plus récente (flèche gauche)" aria-label="Photo plus récente">‹</button>
+          <button type="button" id="shotPrev" class="btn ghost" title="Photo plus récente (flèche gauche)" aria-label="Photo plus récente" data-i18n-title="nav.prevTitle" data-i18n-aria-label="nav.prev">‹</button>
           <span id="shotPos" aria-live="polite"></span>
-          <button type="button" id="shotNext" class="btn ghost" title="Photo plus ancienne (flèche droite)" aria-label="Photo plus ancienne">›</button>
+          <button type="button" id="shotNext" class="btn ghost" title="Photo plus ancienne (flèche droite)" aria-label="Photo plus ancienne" data-i18n-title="nav.nextTitle" data-i18n-aria-label="nav.next">›</button>
         </div>
         <div class="notes-actions">
-          <button id="closeModal" class="btn">Ranger sur la planche</button>
-          <a id="dlPhoto" class="btn ghost" download="photo-simulee.jpg">Télécharger</a>
+          <button id="closeModal" class="btn" data-i18n="loupe.close">Ranger sur la planche</button>
+          <a id="dlPhoto" class="btn ghost" download="photo-simulee.jpg" data-i18n="loupe.download">Télécharger</a>
         </div>
       </div>
     </div>

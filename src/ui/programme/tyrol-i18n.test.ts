@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import i18n_js from '../../../public/tyrol/js/i18n.js?raw';
+import index_html from '../../../public/tyrol/index.html?raw';
 
 /* Dictionnaire du simulateur « Un pré au Tyrol » : script classique (IIFE sur window.SIM),
    rechargé avant chaque test pour repartir de son état initial. */
@@ -138,6 +139,45 @@ test('paramètres d’adresse inconnus : défauts', () => {
   history.replaceState(null, '', '/?lang=xx&units=furlongs');
   I = charger();
   expect([I.lang, I.units]).toEqual(['fr', 'metric']);
+});
+
+// Corps de index.html sans ses scripts, injecté dans le document de test
+function injecterPage(): void {
+  const corps = /<body>([\s\S]*)<\/body>/.exec(index_html)![1].replace(/<script[\s\S]*?<\/script>/g, '');
+  document.body.innerHTML = corps;
+}
+
+const MOTS_FR = /[àâçéèêëîïôûùœ]|\b(Scène|Lumière|Heure|Nuages|Viser|Matériel|Ouverture|Vitesse|Tenue|Déclencher|Planche|Ajusté|Télécharger|Programme|Manuel|Aucune|Appareil|Dézoomer|Zoomer|Photo plus|ISO mini|ISO maxi|vous|zone|champ|plan|mise au point|à)\b/;
+
+test('index.html en anglais : plus aucun texte français', () => {
+  injecterPage();
+  I.set({ lang: 'en' });
+  const textes: string[] = [];
+  const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) if (n.textContent!.trim()) textes.push(n.textContent!.trim());
+  document.body.querySelectorAll('[title],[aria-label],[alt]').forEach((el) => {
+    for (const a of ['title', 'aria-label', 'alt']) if (el.getAttribute(a)) textes.push(el.getAttribute(a)!);
+  });
+  expect(textes.filter((s) => MOTS_FR.test(s))).toEqual([]);
+  document.body.innerHTML = '';
+});
+
+test('index.html : la légende d’échelle suit les unités', () => {
+  injecterPage();
+  I.set({ lang: 'en', units: 'imperial' });
+  expect(document.getElementById('aerialScale')!.textContent).toBe(I.TABLES.en['aerial.scale.imperial']);
+  I.set({ units: 'metric' });
+  expect(document.getElementById('aerialScale')!.textContent).toBe(I.TABLES.en['aerial.scale.metric']);
+  document.body.innerHTML = '';
+});
+
+test('index.html : retour au français, texte d’origine restitué', () => {
+  injecterPage();
+  const avant = document.body.innerHTML;
+  I.set({ lang: 'en' });
+  I.set({ lang: 'fr' });
+  expect(document.body.innerHTML).toBe(avant);
+  document.body.innerHTML = '';
 });
 
 test('tables FR et EN : mêmes clés', () => {

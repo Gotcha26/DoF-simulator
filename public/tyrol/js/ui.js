@@ -674,7 +674,7 @@
   }
   function rewritePrints() {
     document.querySelectorAll('#prints .print').forEach(labelPrint);
-    if (currentShot && modal.classList.contains('on')) { showShotText(currentShot); applyZoom(); }
+    if (currentShot) { showShotText(currentShot); applyZoom(); }
   }
   function addPrint(shot) {
     const prints = $('prints');

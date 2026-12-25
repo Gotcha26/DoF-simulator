@@ -9,6 +9,7 @@ import type { DecorId, SubjectId } from '../state/store';
 import { DECORS } from './catalog';
 import { Galerie } from './decors/Galerie';
 import { PanoramaDecor } from './decors/PanoramaDecor';
+import { Parc } from './decors/Parc';
 import { PedestalMaterialContext } from './decors/pedestal';
 import { useReleasedGLTF, useTextures } from './loaders';
 import { SUBJECT_Z, cameraZ } from './rig';
@@ -312,7 +313,9 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   return (
     <group onPointerDown={pick}>
       {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraAt} />}
-      {decor === 'galerie' ? <Galerie cameraAt={cameraAt}>{statue}</Galerie> : statue}
+      {def.kind === 'panorama' && statue}
+      {decor === 'galerie' && <Galerie cameraAt={cameraAt}>{statue}</Galerie>}
+      {decor === 'parc' && <Parc cameraAt={cameraAt}>{statue}</Parc>}
     </group>
   );
 }

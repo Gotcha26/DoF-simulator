@@ -93,6 +93,12 @@ describe('décors 3D', () => {
     expect(en[DECORS.galerie.labelKey]).toBe('Sculpture gallery');
   });
 
+  test('parc : scène 3D, lumière et libellés', () => {
+    expect(DECORS.parc).toMatchObject({ kind: 'scene', ev: 9, kelvin: 4000 });
+    expect(fr[DECORS.parc.labelKey]).toBe('Parc en automne');
+    expect(en[DECORS.parc.labelKey]).toBe('Autumn park');
+  });
+
   test('la place pavée de nuit reste le décor par défaut', () => {
     expect(initialState.decor).toBe('place');
   });

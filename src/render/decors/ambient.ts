@@ -6,6 +6,8 @@ export interface PlaceShading {
   ambient: string;
   /** Instructions modifiant `diffuseColor`. */
   color?: string;
+  /** Textures lues par `color`, par nom d'uniforme. */
+  textures?: Record<string, THREE.Texture>;
   /** Instructions diminuant `direct`, part de la lumière du soleil reçue (1 au départ). */
   direct?: string;
 }
@@ -14,8 +16,10 @@ export interface PlaceShading {
  * Éclairage selon l'endroit. La lumière d'ambiance n'a pas d'ombre : une galerie ouverte d'un seul côté ou
  * le pied d'un piédestal seraient sinon aussi clairs que le parvis.
  */
-export function shadeByPlace(material: THREE.MeshStandardMaterial, { ambient, color = '', direct = '' }: PlaceShading): THREE.MeshStandardMaterial {
+export function shadeByPlace(material: THREE.MeshStandardMaterial, { ambient, color = '', direct = '', textures = {} }: PlaceShading): THREE.MeshStandardMaterial {
+  const declared = Object.keys(textures).map((name) => `uniform sampler2D ${name};\n`).join('');
   material.onBeforeCompile = (s) => {
+    for (const [name, value] of Object.entries(textures)) s.uniforms[name] = { value };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
       .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
@@ -25,7 +29,7 @@ export function shadeByPlace(material: THREE.MeshStandardMaterial, { ambient, co
         #endif
         vPlace = (modelMatrix * place).xyz;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${declared}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 p = vPlace; ${color} }`)
       .replace('#include <aomap_fragment>', /* glsl */ `#include <aomap_fragment>
         {

@@ -70,6 +70,7 @@ export const DECORS: Record<DecorId, Decor> = {
     labelKey: 'decor.jour',
   },
   galerie: { kind: 'scene', ev: 12, kelvin: 5200, labelKey: 'decor.galerie' },
+  parc: { kind: 'scene', ev: 9, kelvin: 4000, labelKey: 'decor.parc' },
 };
 
 // Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek

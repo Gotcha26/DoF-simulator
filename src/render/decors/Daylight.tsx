@@ -19,7 +19,7 @@ interface SkyAnalysis {
 }
 
 /** Lit le soleil dans le panorama et en tire l'ambiance ; le bas de l'image devient le sol du décor. */
-function analyse(texture: THREE.DataTexture, ground: THREE.Color): SkyAnalysis {
+function analyse(texture: THREE.DataTexture, ground: THREE.Color, tint: THREE.Color): SkyAnalysis {
   const { data, width, height } = texture.image as { data: Uint16Array; width: number; height: number };
   const full = new Float32Array(data.length);
   for (let p = 0; p < data.length; p++) full[p] = THREE.DataUtils.fromHalfFloat(data[p]);
@@ -27,14 +27,14 @@ function analyse(texture: THREE.DataTexture, ground: THREE.Color): SkyAnalysis {
   clampRadiance(full, SKY_MAX);
   const k = width / ENV_W, h = ENV_W / 2;
   const env = new Uint16Array(ENV_W * h * 4);
-  const soil = ground.toArray();
+  const soil = ground.toArray(), gain = [...tint.toArray(), 1];
   for (let j = 0; j < h; j++) {
     const below = THREE.MathUtils.smoothstep(j, h / 2 - 1, h / 2 + 6);
     for (let i = 0; i < ENV_W; i++) {
       for (let c = 0; c < 4; c++) {
         let sum = 0;
         for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) sum += full[4 * ((j * k + y) * width + i * k + x) + c];
-        const sky = sum / (k * k);
+        const sky = (gain[c] * sum) / (k * k);
         env[4 * (j * ENV_W + i) + c] = THREE.DataUtils.toHalfFloat(c < 3 ? sky + (soil[c] - sky) * below : 1);
       }
     }
@@ -49,6 +49,7 @@ export interface DaylightProps {
   sunColor: string;
   sunIntensity: number;
   skyIntensity: number; // ambiance
+  skyTint?: string; // teinte de l'ambiance (blanc : celle du panorama)
   domeIntensity?: number; // ciel visible
   ground: string; // couleur moyenne du sol, renvoyée par en dessous
   cameraAt: number; // position de l'appareil le long de l'allée : le ciel le suit
@@ -62,7 +63,7 @@ export function Daylight(p: DaylightProps) {
   const invalidate = useThree((s) => s.invalidate);
 
   const { dome, env, light } = useMemo(() => {
-    const { sun, env: data } = analyse(texture, new THREE.Color(p.ground));
+    const { sun, env: data } = analyse(texture, new THREE.Color(p.ground), new THREE.Color(p.skyTint ?? '#ffffff'));
     const rotation = skyRotation(sun, p.sunAzimuthDeg);
 
     const dome = createSkyDome(texture);
@@ -105,10 +106,10 @@ export function Daylight(p: DaylightProps) {
     light.castShadow = true;
     light.shadow.mapSize.set(...shadowMapSize(gl.capabilities.maxTextureSize));
     light.shadow.bias = -0.0002;
-    light.shadow.normalBias = 0.025;
+    light.shadow.normalBias = 0.04;
     light.shadow.radius = 3;
     return { dome, env, light };
-  }, [texture, gl, p.sunAzimuthDeg, p.sunElevationDeg, p.sunColor, p.sunIntensity, p.domeIntensity, p.ground, p.bounds]);
+  }, [texture, gl, p.sunAzimuthDeg, p.sunElevationDeg, p.sunColor, p.sunIntensity, p.skyTint, p.domeIntensity, p.ground, p.bounds]);
 
   // Créés ici et passés en <primitive> : libérés ici (le panorama, lui, appartient à useHDR)
   useEffect(

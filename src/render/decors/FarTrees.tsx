@@ -54,9 +54,3 @@ export function FarTrees({ trees }: { trees: FarTree[] }) {
   );
   return meshes.map((mesh, i) => <primitive key={i} object={mesh} />);
 }
-
-/** Hasard reproductible : le décor est le même à chaque visite, et dans les deux scènes. */
-export function random(seed: number): () => number {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}

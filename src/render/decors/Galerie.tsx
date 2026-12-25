@@ -7,12 +7,13 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Daylight } from './Daylight';
-import { FarTrees, random, type FarTree } from './FarTrees';
+import { FarTrees, type FarTree } from './FarTrees';
 import { PEDESTAL_CONTACT, shadeByPlace } from './ambient';
 import { SKIES, SURFACES } from './assets';
 import { archGeometry, BLIND, columnGeometry, END_Z, facadeGeometry, groundGeometry, shellGeometry } from './galerie-geometry';
 import { COLUMN_X, GALERIE, GROUND, STEP } from './layout';
 import { PedestalMaterialContext } from './pedestal';
+import { random } from './random';
 import { useSurface } from './surfaces';
 
 // Volume à ombrer : la galerie, le sujet et le bord du parvis

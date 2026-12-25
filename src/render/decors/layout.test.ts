@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { cameraZ } from '../rig';
-import { FACADE_HALF_WIDTH, GALERIE, GROUND } from './layout';
+import { FACADE_HALF_WIDTH, GALERIE, GROUND, PARC } from './layout';
 
-describe.each([['galerie', GALERIE]])('repères : %s', (_id, marks) => {
+describe.each([['galerie', GALERIE], ['parc', PARC]])('repères : %s', (_id, marks) => {
   test('rien devant ni à côté du sujet', () => {
     for (const m of marks) expect(m.z).toBeLessThanOrEqual(-3);
   });

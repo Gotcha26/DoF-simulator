@@ -30,6 +30,7 @@ import { useRootWidth } from '../shell/useRootWidth';
 import { Cards } from './Cards';
 import { ColumnControls, ModeBar } from './ColumnControls';
 import { GradSlider, type GradStep } from './GradSlider';
+import { ViewfinderIcon, ZoneIcon } from './icons';
 import { Loupe } from './Loupe';
 import { createLensChannel } from '../../render/lens-channel';
 import { QuickPresets } from './QuickPresets';
@@ -150,6 +151,7 @@ export function NettetePanel(): JSX.Element {
         aria-pressed={state.viewfinder}
         onClick={() => dispatch({ type: 'viewfinder', value: !state.viewfinder })}
       >
+        <ViewfinderIcon />
         {t('viewfinder.toggle')}
       </button>
       <button
@@ -158,6 +160,7 @@ export function NettetePanel(): JSX.Element {
         aria-pressed={state.zone}
         onClick={() => dispatch({ type: 'zone', value: !state.zone })}
       >
+        <ZoneIcon />
         {t('zone.toggle')}
       </button>
       {narrow && (

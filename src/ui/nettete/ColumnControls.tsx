@@ -12,6 +12,7 @@ import { NBSP } from '../../i18n/format';
 import type { StringKey } from '../../i18n/types';
 import { GearPicker } from './GearPicker';
 import { GradSlider, type GradStep } from './GradSlider';
+import { SwapIcon } from './icons';
 
 // Paliers d'équivalent gradués (sans objectif)
 const MAJOR_EQ = [24, 50, 85, 200];
@@ -135,6 +136,7 @@ export function ModeBar({ mode, onMode, onSwap }: { mode: Mode; onMode(m: Mode):
         </select>
       </span>
       <button type="button" className="nt-btn" onClick={onSwap}>
+        <SwapIcon />
         {t('nettete.swap')}
       </button>
     </div>

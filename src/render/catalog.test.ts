@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { strings as en } from '../i18n/en/strings';
 import { strings as fr } from '../i18n/fr/strings';
+import { initialState } from '../state/store';
 import { CREDITS, DECORS, MAX_SUBJECT_DIST, SUBJECTS, renderDistance } from './catalog';
 
 describe('sujets détaillés', () => {
@@ -82,6 +83,25 @@ describe('décors : lumière de référence', () => {
     expect(d.ev).toBeLessThanOrEqual(16);
     expect(d.kelvin).toBeGreaterThanOrEqual(2500);
     expect(d.kelvin).toBeLessThanOrEqual(10000);
+  });
+});
+
+describe('décors', () => {
+  test('galerie : lumière et libellés', () => {
+    expect(DECORS.galerie).toMatchObject({ ev: 12, kelvin: 5200 });
+    expect(fr[DECORS.galerie.labelKey]).toBe('Galerie de sculptures');
+    expect(en[DECORS.galerie.labelKey]).toBe('Sculpture gallery');
+  });
+
+  test('parc : lumière et libellés', () => {
+    expect(DECORS.parc).toMatchObject({ ev: 9, kelvin: 4000 });
+    expect(fr[DECORS.parc.labelKey]).toBe('Parc en automne');
+    expect(en[DECORS.parc.labelKey]).toBe('Autumn park');
+  });
+
+  test('galerie en premier et par défaut, puis parc', () => {
+    expect(Object.keys(DECORS)).toEqual(['galerie', 'parc']);
+    expect(initialState.decor).toBe('galerie');
   });
 });
 

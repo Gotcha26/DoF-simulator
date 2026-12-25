@@ -1,18 +1,16 @@
 /* =====================================================================
-   Contenu de la scène 3D, porté du prototype (prototype-rendu/src/Scene.tsx)
-   sans changement de rendu : décor HDR, allée de lampadaires, guirlandes,
-   sujets sur leur socle, caméra.
+   Contenu de la scène 3D : sujets sur leur socle, appareil, et décor
+   choisi (dossier decors/).
    ===================================================================== */
-import { useEffect, useLayoutEffect, useMemo, type JSX } from 'react';
-import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, useGLTF } from '@react-three/drei';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { DecorId, SubjectId } from '../state/store';
-import { DECORS, type Decor } from './catalog';
+import { Galerie } from './decors/Galerie';
+import { Parc } from './decors/Parc';
+import { PedestalMaterialContext } from './decors/pedestal';
+import { useReleasedGLTF, useTextures } from './loaders';
 import { SUBJECT_Z, cameraZ } from './rig';
-import { disposeGLTF, disposeTextures, forgetLoaded, loadedValue, trackLoads, useReleaseOnLeave, watchRequest } from './release';
 
 export const EYE = 1.5; // hauteur de l'appareil, en mètres
 const A = 'assets/models/';
@@ -39,56 +37,20 @@ function normalize(source: THREE.Object3D, targetHeight: number | null, anchorFr
   return { object: holder, size };
 }
 
-const stone = new THREE.MeshStandardMaterial({ color: '#8d8a84', roughness: 0.92 });
 const wood = new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.6 });
 
 function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
+  const material = useContext(PedestalMaterialContext);
   return (
     <group>
-      <mesh material={stone} position={[0, top / 2, 0]}>
+      <mesh material={material} position={[0, top / 2, 0]}>
         <cylinderGeometry args={[radius, radius * 1.1, top, 48]} />
       </mesh>
-      <mesh material={stone} position={[0, top - 0.02, 0]}>
+      <mesh material={material} position={[0, top - 0.02, 0]}>
         <cylinderGeometry args={[radius * 1.25, radius * 1.25, 0.04, 48]} />
       </mesh>
     </group>
   );
-}
-
-type LoadedGLTF = { scene: THREE.Object3D; scenes?: THREE.Object3D[] };
-
-/** Libère un fichier glTF (toutes ses scènes ; objet en main ou noté au chargement) et le retire du cache. */
-function releaseGLTF(url: string, gltf = loadedValue<LoadedGLTF>(url)) {
-  if (gltf) disposeGLTF(gltf);
-  forgetLoaded(url);
-  useGLTF.clear(url);
-}
-
-// Clés de libération préfixées par le chargeur : un même chemin lu par deux chargeurs donnerait deux
-// entrées de cache distinctes, à libérer chacune avec sa propre fonction.
-const gltfKey = (url: string) => `gltf:${url}`;
-const textureKey = (urls: string[]) => `texture:${urls.join('|')}`;
-const hdrKey = (url: string) => `hdr:${url}`;
-
-/** Libère des textures chargées par `Loader` (en main ou notées au chargement) et les retire du cache. */
-function releaseTextures(Loader: typeof THREE.TextureLoader | typeof HDRLoader, urls: string[], textures?: THREE.Texture[]) {
-  disposeTextures(textures ?? urls.flatMap((u) => loadedValue<THREE.Texture>(u) ?? []));
-  urls.forEach(forgetLoaded);
-  useLoader.clear(Loader, urls); // même entrée qu'au chargement : [Loader, ...urls]
-}
-
-const isLoaded = (urls: string[]) => () => urls.every((u) => loadedValue(u) !== undefined);
-
-/**
- * Charge le fichier glTF d'un sujet ; quitter le sujet libère tout : géométries, matériaux, textures
- * et images décodées, et le fichier est retiré du cache (y revenir le recharge). Un sujet abandonné
- * pendant son chargement, jamais affiché, est libéré par la surveillance (watchRequest).
- */
-function useSubjectGLTF(url: string) {
-  watchRequest(gltfKey(url), isLoaded([url]), () => releaseGLTF(url));
-  const gltf = useGLTF(url, true, true, trackLoads);
-  useReleaseOnLeave(gltfKey(url), () => releaseGLTF(url, gltf));
-  return gltf;
 }
 
 // La mise au point se fait sur l'œil le plus proche de l'appareil (à droite de l'image, la tête
@@ -97,7 +59,7 @@ function useSubjectGLTF(url: string) {
 const BUSTE_EYE_AHEAD = 0.056;
 
 function Buste() {
-  const { scene } = useSubjectGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
+  const { scene } = useReleasedGLTF(`${A}marble_bust_01/marble_bust_01.gltf`);
   const { object, size } = useMemo(() => normalize(scene, null, 0.3), [scene]);
   const top = EYE - size.y * 0.72;
   return (
@@ -111,14 +73,10 @@ function Buste() {
 }
 
 const TETE_TEXTURES = [`${A}lee_perry_smith/Map-COL.jpg`, `${A}lee_perry_smith/Infinite-Level_02_Tangent_SmoothUV.jpg`];
-const TETE_KEY = textureKey(TETE_TEXTURES);
 
 function Tete() {
-  const gltf = useSubjectGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
-  // textures chargées à part : même règle, retirées du cache avec la même entrée (le tableau)
-  watchRequest(TETE_KEY, isLoaded(TETE_TEXTURES), () => releaseTextures(THREE.TextureLoader, TETE_TEXTURES));
-  const [map, normalMap] = useLoader(THREE.TextureLoader, TETE_TEXTURES, trackLoads);
-  useReleaseOnLeave(TETE_KEY, () => releaseTextures(THREE.TextureLoader, TETE_TEXTURES, [map, normalMap]));
+  const gltf = useReleasedGLTF(`${A}lee_perry_smith/LeePerrySmith.glb`);
+  const [map, normalMap] = useTextures(TETE_TEXTURES);
   const { object, size } = useMemo(() => {
     map.colorSpace = THREE.SRGBColorSpace;
     const src = gltf.scene.getObjectByName('LeePerrySmith') as THREE.Mesh;
@@ -153,7 +111,7 @@ function Tete() {
 }
 
 function Echiquier() {
-  const { scene } = useSubjectGLTF(`${A}chess_set/chess_set.gltf`);
+  const { scene } = useReleasedGLTF(`${A}chess_set/chess_set.gltf`);
   const { object } = useMemo(() => normalize(scene, null, 0.16), [scene]);
   const top = EYE - 0.12;
   return (
@@ -178,7 +136,7 @@ const WASHINGTON_EYE_HEIGHT = 0.665;
 const WASHINGTON_EYE_AHEAD = -0.001;
 
 function Washington() {
-  const { scene } = useSubjectGLTF(`${A}washington/gw_bust-150k-4096.glb`);
+  const { scene } = useReleasedGLTF(`${A}washington/gw_bust-150k-4096.glb`);
   const { object, base } = useMemo(() => {
     // le visage regarde vers −z dans le fichier : demi-tour pour le mettre face à l'appareil
     const turned = new THREE.Group().add(scene.clone(true));
@@ -213,7 +171,7 @@ const HOUDON_EYE_AHEAD = 0.05;
 const HOUDON_FOOT = { x: 0.0177, z: 0.0033 };
 
 function Houdon() {
-  const { scene } = useSubjectGLTF(`${A}houdon/NPG_78_1-GeorgeWashington-150k-4096_std.glb`);
+  const { scene } = useReleasedGLTF(`${A}houdon/NPG_78_1-GeorgeWashington-150k-4096_std.glb`);
   const { object, foot } = useMemo(() => {
     const n = normalize(scene, null, 0.3);
     const shift = n.object.children[0].position;
@@ -241,7 +199,7 @@ const PORTRAIT_EYE_HEIGHT = 0.298;
 const PORTRAIT_EYE_AHEAD = 0.038;
 
 function Portrait() {
-  const { scene } = useSubjectGLTF(`${A}portrait/portrait.glb`);
+  const { scene } = useReleasedGLTF(`${A}portrait/portrait.glb`);
   const { object } = useMemo(() => normalize(scene, null, 0.3), [scene]);
   const top = EYE - PORTRAIT_EYE_HEIGHT;
   return (
@@ -268,7 +226,7 @@ const RHETEUR_EYE_AHEAD = 0.023;
 const RHETEUR_FOOT = { x: -0.005, z: -0.043 };
 
 function Rheteur() {
-  const { scene } = useSubjectGLTF(`${A}rheteur/rheteur.glb`);
+  const { scene } = useReleasedGLTF(`${A}rheteur/rheteur.glb`);
   const { object } = useMemo(() => normalize(scene, RHETEUR_HEIGHT, 0.3), [scene]);
   const top = EYE - RHETEUR_EYE_HEIGHT;
   return (
@@ -290,157 +248,6 @@ const SUBJECT_VIEWS: Record<SubjectId, () => JSX.Element> = {
   portrait: Portrait,
   rheteur: Rheteur,
 };
-
-const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];
-const LAMP_X = 1.5;
-const glowMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 9, 4) });
-
-/** Allée de lampadaires : c'est elle qui donne « quelque chose sur une distance ». */
-function Lamps({ light }: { light: number }) {
-  const { scene } = useGLTF(`${A}street_lamp_01/street_lamp_01.gltf`);
-  const { lamp, bulb } = useMemo(() => {
-    const lamp = scene.clone(true);
-    const bulb = new THREE.Vector3(0, 3.3, 0);
-    lamp.updateMatrixWorld(true);
-    lamp.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const mat = (mesh.material as THREE.MeshPhysicalMaterial).clone();
-      mesh.material = mat;
-      if (mat.name.endsWith('_glass')) {
-        mat.transmission = 0;
-        mat.transparent = true;
-        mat.opacity = 0.18;
-        mat.depthWrite = false;
-      }
-      if (mat.name.endsWith('_bulb')) {
-        new THREE.Box3().setFromObject(mesh).getCenter(bulb);
-        mat.emissive = new THREE.Color(1, 0.7, 0.35);
-        mat.emissiveIntensity = 12;
-      }
-    });
-    return { lamp, bulb };
-  }, [scene]);
-  // R3F ne libère pas les objets passés en <primitive> : les matériaux clonés ci-dessus (partagés par
-  // toutes les copies `lamp.clone(true)`) sont libérés au démontage. Les géométries, elles, restent
-  // celles du cache de useGLTF : les libérer forcerait un nouvel envoi au GPU à chaque remontage.
-  useEffect(
-    () => () =>
-      lamp.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) (mesh.material as THREE.Material).dispose();
-      }),
-    [lamp],
-  );
-  // Une copie par emplacement, créée une seule fois : recopier à chaque rendu React (un clic de mise
-  // au point, par exemple) remplaçait les objets avant que three.js ait recalculé leur position ; la
-  // copie neuve restait à l'origine, dans l'appareil, et le clic suivant touchait ce poteau à 4 cm.
-  const copies = useMemo(
-    () => new Map(LAMP_Z.flatMap((z) => [-LAMP_X, LAMP_X].map((x) => [`${x}:${z}`, lamp.clone(true)] as const))),
-    [lamp],
-  );
-
-  return (
-    <group>
-      {LAMP_Z.flatMap((z) =>
-        [-LAMP_X, LAMP_X].map((x) => (
-          <group key={`${x}:${z}`} position={[x, 0, z]}>
-            <primitive object={copies.get(`${x}:${z}`)!} />
-            <mesh position={bulb} material={glowMaterial}>
-              <sphereGeometry args={[0.11, 20, 14]} />
-            </mesh>
-            {light > 0 && z > -10 && <pointLight position={bulb} color="#ffc37a" intensity={light} decay={2} />}
-          </group>
-        )),
-      )}
-    </group>
-  );
-}
-
-/** Guirlandes tendues de lampadaire en lampadaire : de petites sources qui deviennent des disques de bokeh. */
-function Garlands() {
-  const mesh = useMemo(() => {
-    const perSpan = 9;
-    const spans = LAMP_Z.length - 1;
-    const geometry = new THREE.SphereGeometry(0.035, 10, 8);
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 2.6) });
-    const instanced = new THREE.InstancedMesh(geometry, material, spans * perSpan * 2);
-    const m = new THREE.Matrix4();
-    let n = 0;
-    for (const x of [-LAMP_X, LAMP_X]) {
-      for (let i = 0; i < spans; i++) {
-        for (let j = 1; j <= perSpan; j++) {
-          const t = j / (perSpan + 1);
-          const z = LAMP_Z[i] + (LAMP_Z[i + 1] - LAMP_Z[i]) * t;
-          const y = 3.05 - 0.55 * 4 * t * (1 - t); // flèche de la guirlande
-          instanced.setMatrixAt(n++, m.makeTranslation(x, y, z));
-        }
-      }
-    }
-    instanced.instanceMatrix.needsUpdate = true;
-    instanced.computeBoundingSphere();
-    return instanced;
-  }, []);
-  // <primitive> n'est pas libéré par R3F : géométrie, matériau et tampons d'instances le sont ici
-  useEffect(
-    () => () => {
-      mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
-      mesh.dispose();
-    },
-    [mesh],
-  );
-  return <primitive object={mesh} />;
-}
-
-/**
- * Photo panoramique HDR projetée sur un dôme avec sol : éclaire la scène et sert de décor.
- * Une photo panoramique est prise d'un seul point : le dôme reste centré (en x/z) sur l'appareil,
- * `cameraAt` étant la position de l'appareil le long de l'allée. Loin de son centre, le sol du dôme
- * montrait la partie du panorama proche de l'horizon, très étirée (traînées au-delà de ~20 m de recul).
- * L'éclairage d'ambiance (scene.environment, carte équirectangulaire) ne dépend pas de la position.
- */
-function Backdrop({ decor, cameraAt }: { decor: Decor; cameraAt: number }) {
-  watchRequest(hdrKey(decor.url), isLoaded([decor.url]), () => releaseTextures(HDRLoader, [decor.url]));
-  const texture = useLoader(HDRLoader, decor.url, trackLoads);
-  const scene = useThree((s) => s.scene);
-  const invalidate = useThree((s) => s.invalidate);
-  const sky = useMemo(() => {
-    texture.mapping = THREE.EquirectangularReflectionMapping;
-    const mesh = new GroundedSkybox(texture, decor.height, 160);
-    mesh.position.y = decor.height;
-    mesh.rotation.y = decor.rotation * Math.PI;
-    mesh.material.depthWrite = true; // le flou a besoin de la vraie distance du sol et du décor
-    return mesh;
-  }, [texture, decor]);
-  // <primitive> n'est pas libéré par R3F : le dôme (géométrie + matériau) l'est à chaque remplacement
-  useEffect(
-    () => () => {
-      sky.geometry.dispose();
-      sky.material.dispose();
-    },
-    [sky],
-  );
-  // Texture HDR : partagée par les deux canevas (cache de useLoader). Libérée, et retirée du cache,
-  // quand aucun des deux n'affiche plus ce décor ; la libérer dès qu'un seul le quittait la faisait
-  // renvoyer au GPU par l'autre, sans plus jamais la libérer.
-  // Un décor abandonné pendant son chargement est libéré par la surveillance (watchRequest).
-  useReleaseOnLeave(hdrKey(decor.url), () => releaseTextures(HDRLoader, [decor.url], [texture]));
-  useEffect(() => {
-    scene.environment = texture;
-    scene.environmentRotation.set(0, decor.rotation * Math.PI, 0);
-    scene.environmentIntensity = 1;
-    return () => {
-      scene.environment = null;
-    };
-  }, [scene, texture, decor]);
-  // hauteur et orientation inchangées ; seul le centre suit l'appareil le long de l'allée
-  useLayoutEffect(() => {
-    sky.position.z = cameraAt;
-    invalidate();
-  }, [sky, cameraAt, invalidate]);
-  return <primitive object={sky} />;
-}
 
 /**
  * Place l'appareil à `distance` (distance de rendu, en mètres) devant le sujet fixe, regard vers −z.
@@ -470,12 +277,11 @@ export interface WorldProps {
   onPickFocus?(distM: number): void;
 }
 
-/**
- * Lampadaires, guirlandes et sujet : fixes dans le monde (sujet en z = SUBJECT_Z). Le dôme panoramique,
- * lui, reste centré sur l'appareil.
- */
+/** Décor choisi et sujet, fixe dans le monde (en z = SUBJECT_Z). */
 export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const Subject = SUBJECT_VIEWS[subject];
   // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
   const pick = (e: ThreeEvent<PointerEvent>) => {
@@ -483,15 +289,27 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
     const p = e.point.clone().applyMatrix4(camera.matrixWorldInverse);
     onPickFocus?.(-p.z);
   };
+  // Ombres portées. Le sujet et le décor étant fixes, elles ne sont recalculées qu'à leur changement (cet
+  // effet repasse aussi quand un chargement se termine).
+  const placed = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    placed.current?.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+    });
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [gl, invalidate, subject, decor]);
+  const statue = (
+    <group ref={placed} position={[0, 0, SUBJECT_Z]}>
+      <Subject />
+    </group>
+  );
+  const cameraAt = cameraZ(distance);
   return (
     <group onPointerDown={pick}>
-      <Backdrop decor={DECORS[decor]} cameraAt={cameraZ(distance)} />
-      <Lamps light={DECORS[decor].lampLight} />
-      <Garlands />
-      <group position={[0, 0, SUBJECT_Z]}>
-        <Subject />
-        <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} />
-      </group>
+      {decor === 'galerie' && <Galerie cameraAt={cameraAt}>{statue}</Galerie>}
+      {decor === 'parc' && <Parc cameraAt={cameraAt}>{statue}</Parc>}
     </group>
   );
 }

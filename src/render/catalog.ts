@@ -16,7 +16,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'rheteur', labelKey: 'subject.rheteur', minDist: 0.5 },
 ];
 
-// Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
+// Au-delà, le sujet reste rendu à 40 m
 export const MAX_SUBJECT_DIST = 40;
 
 /** Distance de rendu du sujet : bornée entre sa distance minimale et 40 m (∞ → 40 m, NaN → minimum). */
@@ -26,35 +26,16 @@ export function renderDistance(subject: SubjectId, subjectDist: number): number 
   return Math.min(Math.max(subjectDist, minDist), MAX_SUBJECT_DIST);
 }
 
+/** Lumière et nom d'un décor ; sa scène 3D est un composant du dossier decors/. */
 export interface Decor {
-  url: string;
-  height: number; // hauteur de prise de vue du panorama, en mètres
-  rotation: number; // orientation, en fractions de π
-  lampLight: number; // intensité des lampadaires proches sur le sujet
   ev: number; // éclairement de référence, EV à 100 ISO
   kelvin: number; // température de couleur de la lumière
   labelKey: StringKey;
 }
 
 export const DECORS: Record<DecorId, Decor> = {
-  place: {
-    url: 'assets/hdri/st_peters_square_night.hdr',
-    height: 1.6,
-    rotation: 0,
-    lampLight: 30,
-    ev: 4,
-    kelvin: 3000,
-    labelKey: 'decor.place',
-  },
-  jour: {
-    url: 'assets/hdri/piazza_san_marco.hdr',
-    height: 1.6,
-    rotation: 0.6,
-    lampLight: 0,
-    ev: 11,
-    kelvin: 5200,
-    labelKey: 'decor.jour',
-  },
+  galerie: { ev: 12, kelvin: 5200, labelKey: 'decor.galerie' },
+  parc: { ev: 9, kelvin: 4000, labelKey: 'decor.parc' },
 };
 
 // Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek
@@ -138,20 +119,19 @@ export const CREDITS: {
     url: 'https://polyhaven.com/a/street_lamp_01',
     tab: 'nettete',
   },
-  {
-    name: 'St. Peters Square Night',
-    author: 'Andreas Mischok (Poly Haven)',
-    licence: 'CC0',
-    url: 'https://polyhaven.com/a/st_peters_square_night',
-    tab: 'nettete',
-  },
-  {
-    name: 'Piazza San Marco',
-    author: 'Greg Zaal (Poly Haven)',
-    licence: 'CC0',
-    url: 'https://polyhaven.com/a/piazza_san_marco',
-    tab: 'nettete',
-  },
+  // Décors : galerie et parc
+  { name: 'Kloofendal 48d Partly Cloudy (Pure Sky)', author: 'Greg Zaal, Jarod Guest (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky', tab: 'nettete' },
+  { name: 'Marble 01', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/marble_01', tab: 'nettete' },
+  { name: 'Concrete Pavement 02', author: 'Charlotte Baglioni (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/concrete_pavement_02', tab: 'nettete' },
+  { name: 'White Plaster 02', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/white_plaster_02', tab: 'nettete' },
+  { name: 'Qwantani Sunset (Pure Sky)', author: 'Greg Zaal, Jarod Guest (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/qwantani_sunset_puresky', tab: 'nettete' },
+  { name: 'Gravel Floor 02', author: 'Jenelle van Heerden, Dimitrios Savva (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/gravel_floor_02', tab: 'nettete' },
+  { name: 'Forest Leaves 02', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/forest_leaves_02', tab: 'nettete' },
+  { name: 'Bark Brown 02', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/bark_brown_02', tab: 'nettete' },
+  { name: 'Painted Wooden Bench', author: 'Kirill Sannikov (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/painted_wooden_bench', tab: 'nettete' },
+  { name: 'Jacaranda Tree', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/jacaranda_tree', tab: 'nettete' },
+  { name: 'Island Tree 02', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/island_tree_02', tab: 'nettete' },
+  { name: 'Tree Small 02', author: 'Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/tree_small_02', tab: 'nettete' },
   {
     name: '(src/data/gear.ts)',
     nameKey: 'credits.gearBase',

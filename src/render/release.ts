@@ -53,6 +53,10 @@ export function retain(key: string, release: () => void): () => void {
     held.timer = setTimeout(() => {
       if (entries.get(key) !== held || held.count > 0) return;
       entries.delete(key);
+      // déjà redemandé par la scène en cours de chargement : gardé, la surveillance prend le relais
+      const request = requests.get(key);
+      if (request && wanted(request)) return watch(key, request);
+      requests.delete(key);
       held.release();
     }, RELEASE_DELAY_MS);
   };
@@ -63,7 +67,17 @@ export const WATCH_POLL_MS = 2000;
 /** Au-delà, un fichier toujours pas chargé (erreur, réseau) n'est plus surveillé. */
 export const WATCH_LIMIT_MS = 120000;
 
+/** Dernière demande d'un fichier par une scène. */
+interface Request {
+  version: number; // version de la scène qui l'a demandé
+  isLoaded: () => boolean;
+  release: () => void;
+  urls: string[];
+}
+
+const requests = new Map<string, Request>();
 const watches = new Map<string, ReturnType<typeof setTimeout>>();
+const failed = new Set<string>(); // adresses dont le chargement a échoué
 
 function stopWatch(key: string) {
   const timer = watches.get(key);
@@ -72,25 +86,60 @@ function stopWatch(key: string) {
   watches.delete(key);
 }
 
+let scene = '';
+let sceneVersion = 0;
+
+/** Vrai si la scène choisie est celle qui a demandé ce fichier en dernier. */
+const wanted = (request: Request): boolean => scene !== '' && request.version === sceneVersion;
+
+/**
+ * Déclare la scène choisie (sujet et décor ; vide : aucune à l'écran). Tant qu'elle ne change pas, ses
+ * fichiers déjà chargés attendent les autres sans être libérés, aussi lent que soit le réseau. À son
+ * changement, les fichiers en échec sont retirés du cache : y revenir les redemande.
+ */
+export function markScene(key: string): void {
+  if (key === scene) return;
+  scene = key;
+  sceneVersion++;
+  for (const [k, request] of [...requests]) {
+    if (!request.urls.some((u) => failed.has(u))) continue;
+    stopWatch(k);
+    requests.delete(k);
+    request.urls.forEach((u) => failed.delete(u));
+    request.release();
+  }
+}
+
 /**
  * Surveille un fichier demandé (appelé au rendu, avant le chargeur qui suspend). Un sujet abandonné
  * pendant son chargement n'est jamais monté, donc jamais retenu : sans surveillance, son fichier
  * resterait dans le cache, images décodées comprises, jusqu'au rechargement de la page. Il est
  * libéré quand il est vu chargé et toujours pas affiché à deux relevés consécutifs (un sujet chargé
- * et encore voulu s'affiche entre-temps). Sans effet si le fichier est déjà affiché ou surveillé.
+ * et encore voulu s'affiche entre-temps), et jamais tant que la scène qui l'a demandé reste choisie
+ * (markScene). Sans effet si le fichier est déjà affiché. `urls` : ses adresses, pour reconnaître un échec.
  */
-export function watchRequest(key: string, isLoaded: () => boolean, release: () => void): void {
+export function watchRequest(key: string, isLoaded: () => boolean, release: () => void, urls: string[] = []): void {
+  const request: Request = { version: sceneVersion, isLoaded, release, urls };
+  requests.set(key, request);
   if (watches.has(key) || (entries.get(key)?.count ?? 0) > 0) return;
+  watch(key, request);
+}
+
+function watch(key: string, first: Request): void {
   const debut = Date.now();
   let vuCharge = false;
   const relever = () => {
+    const request = requests.get(key) ?? first; // la plus récente
     const entry = entries.get(key);
     // retenu, ou libération normale déjà programmée : elle s'en charge
     if (entry && (entry.count > 0 || entry.timer !== undefined)) return void watches.delete(key);
-    if (isLoaded()) {
+    if (wanted(request)) {
+      vuCharge = false;
+    } else if (request.isLoaded()) {
       if (vuCharge) {
         watches.delete(key);
-        release();
+        requests.delete(key);
+        request.release();
         return;
       }
       vuCharge = true;
@@ -103,7 +152,7 @@ export function watchRequest(key: string, isLoaded: () => boolean, release: () =
   watches.set(key, setTimeout(relever, WATCH_POLL_MS));
 }
 
-type Load = (url: string, onLoad: (value: unknown) => void, ...rest: unknown[]) => unknown;
+type Load = (url: string, onLoad: (value: unknown) => void, onProgress?: unknown, onError?: (e: unknown) => void) => unknown;
 
 const tracked = new WeakSet<object>();
 const loaded = new Map<string, unknown>();
@@ -118,14 +167,18 @@ export function trackLoads(loader: object): void {
   tracked.add(loader);
   const cible = loader as { load: Load };
   const load = cible.load.bind(loader);
-  cible.load = (url, onLoad, ...rest) =>
+  cible.load = (url, onLoad, onProgress, onError) =>
     load(
       url,
       (value: unknown) => {
         loaded.set(url, value);
         onLoad(value);
       },
-      ...rest,
+      onProgress,
+      (e: unknown) => {
+        failed.add(url);
+        onError?.(e);
+      },
     );
 }
 

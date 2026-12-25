@@ -10,6 +10,7 @@ import {
   disposeObject3D,
   forgetLoaded,
   loadedValue,
+  markScene,
   retain,
   trackLoads,
   useReleaseOnLeave,
@@ -124,6 +125,67 @@ describe('chargement abandonné avant d’être affiché', () => {
     vi.advanceTimersByTime(WATCH_LIMIT_MS + WATCH_POLL_MS);
     expect(r).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('chargement lent d\'une scène', () => {
+    afterEach(() => markScene(''));
+
+    test('un fichier chargé qui attend le reste de la scène choisie n\'est pas libéré', () => {
+      const r = vi.fn();
+      markScene('buste|parc');
+      watchRequest('s1', () => true, r);
+      vi.advanceTimersByTime(WATCH_POLL_MS * 20);
+      expect(r).not.toHaveBeenCalled();
+    });
+
+    test('scène quittée avant d\'être affichée : ses fichiers sont libérés', () => {
+      const r = vi.fn();
+      markScene('buste|parc');
+      watchRequest('s2', () => true, r);
+      vi.advanceTimersByTime(WATCH_POLL_MS * 3);
+      markScene('buste|galerie');
+      vi.advanceTimersByTime(WATCH_POLL_MS * 2);
+      expect(r).toHaveBeenCalledOnce();
+    });
+
+    test('fichier redemandé par la nouvelle scène : gardé', () => {
+      const r = vi.fn();
+      markScene('buste|parc');
+      watchRequest('s3', () => true, r);
+      markScene('tete|parc');
+      watchRequest('s3', () => true, r);
+      vi.advanceTimersByTime(WATCH_POLL_MS * 10);
+      expect(r).not.toHaveBeenCalled();
+    });
+
+    test('fichier commun à l\'ancien décor et au nouveau, encore en chargement : gardé, puis libéré s\'il est abandonné', () => {
+      const r = vi.fn();
+      markScene('buste|galerie');
+      const rendre = retain('s5', r);
+      markScene('buste|parc');
+      watchRequest('s5', () => true, r); // demandé par le parc avant que la galerie ne le rende
+      rendre();
+      vi.advanceTimersByTime(RELEASE_DELAY_MS + WATCH_POLL_MS * 10);
+      expect(r).not.toHaveBeenCalled();
+      markScene('');
+      vi.advanceTimersByTime(WATCH_POLL_MS * 2);
+      expect(r).toHaveBeenCalledOnce();
+    });
+
+    test('échec de chargement : oublié au changement de scène, le fichier pourra être redemandé', () => {
+      const loader = { load: (_u: string, _l: unknown, _p: unknown, onError: (e: unknown) => void) => onError(new Error('réseau')) };
+      trackLoads(loader);
+      const surErreur = vi.fn();
+      loader.load('panne.webp', vi.fn(), undefined, surErreur);
+      expect(surErreur).toHaveBeenCalledOnce();
+      const r = vi.fn();
+      markScene('buste|parc');
+      watchRequest('s4', () => false, r, ['ok.webp', 'panne.webp']);
+      vi.advanceTimersByTime(WATCH_LIMIT_MS * 2);
+      expect(r).not.toHaveBeenCalled();
+      markScene('buste|galerie');
+      expect(r).toHaveBeenCalledOnce();
+    });
   });
 
   test('trackLoads enregistre la valeur chargée sous son adresse, une seule fois par chargeur', () => {

@@ -379,13 +379,13 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : mêmes vitesse et ISO qu’A, B à
   try {
     const user = monter();
     await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.mode.label') }), 'equiv');
-    // place de nuit, IL 4 : A et B à 1/125 s et ISO 6400 ; B, 2 IL plus ouvert, reçoit 2 IL de plus
+    // galerie, IL 12 : A et B à 1/500 s et ISO 100 ; B, 2 IL plus ouvert, reçoit 2 IL de plus
     expect(valeur('b', 'nettete.card.exposureB')).toBe(`+2${NBSP}IL`);
     await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
     for (const id of ['A', 'B']) {
       const texte = norm(screen.getByRole('group', { name: `Viseur de ${id}` }).textContent ?? '');
-      expect(texte).toContain(norm(`1/125${NBSP}s`));
-      expect(texte).toContain(norm(`ISO${NBSP}6400`));
+      expect(texte).toContain(norm(`1/500${NBSP}s`));
+      expect(texte).toContain(norm(`ISO${NBSP}100`));
     }
     const viseurA = screen.getByRole('group', { name: 'Viseur de A' });
     const viseurB = screen.getByRole('group', { name: 'Viseur de B' });
@@ -399,14 +399,14 @@ test('mode équivalent, B Micro 4/3 (f/1,4) : mêmes vitesse et ISO qu’A, B à
   }
 });
 
-test('passer du décor « place » à « jour » change l’ISO du viseur de A', async () => {
+test('passer du décor « galerie » à « parc » change l’ISO du viseur de A', async () => {
   const user = monter();
   await user.click(screen.getByRole('button', { name: t('viewfinder.toggle') }));
   const iso = () => (screen.getByRole('group', { name: 'Viseur de A' }).textContent ?? '').match(/ISO\s*\d+/)?.[0];
-  const nuit = iso();
-  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'jour');
+  const avant = iso();
+  await user.selectOptions(screen.getByRole('combobox', { name: t('nettete.decor') }), 'parc');
   expect(iso()).toBeDefined();
-  expect(iso()).not.toBe(nuit);
+  expect(iso()).not.toBe(avant);
 });
 
 test('bouton Viseur : deux groupes « Viseur de A » et « Viseur de B » sur bureau', async () => {

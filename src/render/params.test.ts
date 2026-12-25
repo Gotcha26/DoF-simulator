@@ -59,8 +59,8 @@ describe('paramètres du flou', () => {
     expect(sceneParams(FF, 24, 8, 2).capped).toBe(false);
   });
 
-  test('capped tient compte du lampadaire le plus proche (3 m), pas seulement du fond', () => {
-    // MAP à l'infini : fond net, mais le premier lampadaire est très flou au 200 mm f/2,8
+  test('capped tient compte du repère le plus proche (3 m), pas seulement du fond', () => {
+    // MAP à l'infini : fond net, mais le premier repère est très flou au 200 mm f/2,8
     expect(sceneParams(FF, 200, 2.8, Infinity).capped).toBe(true);
     expect(sceneParams(FF, 24, 8, 2).capped).toBe(false);
   });

@@ -6,6 +6,7 @@
 import { Component, Suspense, lazy, useCallback, useLayoutEffect, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 import { useI18n } from '../i18n';
 import type { FrameSize, SceneViewProps } from './SceneView';
+import { markScene } from './release';
 import * as support from './support';
 
 const SceneView = lazy(() => import('./SceneView'));
@@ -29,6 +30,22 @@ function useFrameSize(ref: RefObject<HTMLDivElement | null>): FrameSize | null {
     return () => ro.disconnect();
   }, [ref]);
   return size;
+}
+
+let frames = 0; // cadres à l'écran
+
+/** Signale la scène choisie au suivi des chargements, hors du périmètre de Suspense : elle vaut aussi pendant l'attente. */
+function useSceneMark(key: string): void {
+  markScene(key);
+  const latest = useRef(key);
+  latest.current = key;
+  useLayoutEffect(() => {
+    frames++;
+    markScene(latest.current);
+    return () => {
+      if (--frames === 0) markScene('');
+    };
+  }, []);
 }
 
 function Message({ children }: { children: ReactNode }) {
@@ -91,6 +108,7 @@ export function SceneFrame({
   ...view
 }: SceneViewProps & { label: string; aspect: number }): JSX.Element {
   const { t } = useI18n();
+  useSceneMark(`${view.subject}|${view.decor}`);
   // détection une seule fois, au montage
   const [webgl] = useState(() => support.webglAvailable());
   // contexte WebGL retiré par le navigateur : définitif jusqu'au rechargement de la page

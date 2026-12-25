@@ -31,7 +31,7 @@ const fr = LOCALES.find((l) => l.id === 'fr')!;
 const params: SceneParams = { fovDeg: 27, invFocus: 0.5, blurK: 0.01, searchRadius: 0.02, capped: false };
 const props = {
   subject: 'buste' as const,
-  decor: 'place' as DecorId,
+  decor: 'galerie' as DecorId,
   aspect: 1.5,
   params,
   subjectDist: 2,
@@ -104,7 +104,7 @@ test("après un échec, changer de décor relance la scène", async () => {
   const { rerender } = rendre();
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(fr.strings['render.assetsError']));
   sim.mode = 'ok';
-  rerender(cadre({ decor: 'jour' }));
+  rerender(cadre({ decor: 'parc' }));
   expect(await screen.findByTestId('scene-view')).toBeInTheDocument();
   expect(screen.queryByText(fr.strings['render.assetsError'])).not.toBeInTheDocument();
 });

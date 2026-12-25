@@ -60,7 +60,7 @@
 }
 .vitesse-shoot:disabled { cursor: default; opacity: 0.7; }
 
-/* Canevas : taille interne fixe (960 × 640, 480 × 300), mis à l'échelle par le CSS dans leur cellule.
+/* Canevas : taille interne fixe (960 × 640, 480 × 300 ; viseur 3D : pixels de l'écran), mis à l'échelle par le CSS dans leur cellule.
    Fond blanc comme l'original ; liseré fin pour qu'ils se lisent comme des images, surtout sur fond sombre. */
 .vitesse canvas {
   display: block;
@@ -79,6 +79,9 @@
 .vitesse-viewfinder { position: relative; }
 .vitesse-blackout { position: absolute; inset: 0; background: #000; border-radius: 8px; }
 .vitesse-blackout[hidden] { display: none; }
+
+/* Dessin simplifié affiché pendant le chargement de la scène 3D */
+.vitesse-loading { position: absolute; top: 1.6rem; left: 1.6rem; margin: 0; padding: 0.25rem 0.7rem; border-radius: 6px; background: rgb(0 0 0 / 65%); color: #fff; font-size: 13px; }
 
 .vitesse-unavailable { margin: 0; color: var(--muted, #6b7280); }
 

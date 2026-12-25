@@ -386,18 +386,21 @@ test('crédits : chaque onglet ne cite que ses propres ressources', () => {
     return liste;
   };
   expect(noms('programme')).toEqual(['Caveat', 'Camera shutter', 'Red fox screeching']);
-  expect(noms('nettete')).toHaveLength(CREDITS.length - 3);
+  expect(noms('vitesse').slice(0, 2)).toEqual(['Cafe Racer', 'Biker']);
+  expect(noms('nettete')).toHaveLength(CREDITS.length - 3 - noms('vitesse').length);
   expect(noms('nettete')).not.toContain('Caveat');
 });
 
-test('crédits : sur l’onglet Vitesse, qui n’utilise aucune ressource extérieure, seul l’auteur est cité', () => {
+test('crédits : sur l’onglet Vitesse, moto et pilote avec auteur, modification et licence (CC BY 4.0)', () => {
   render(
     <I18nProvider>
       <Credits tab="vitesse" />
     </I18nProvider>,
   );
-  expect(screen.queryByRole('heading')).toBeNull();
-  expect(screen.queryByRole('list')).toBeNull();
+  const ligne = (nom: string) => screen.getByRole('link', { name: nom }).closest('li')!;
+  expect(ligne('Cafe Racer')).toHaveTextContent('Cafe Racer par Milin Andrei (milinam2002), roues séparées, textures converties en JPEG (CC BY 4.0)');
+  expect(ligne('Biker')).toHaveTextContent('Biker par Idris.Abass, mis en selle et ganté, textures converties en JPEG (CC BY 4.0)');
+  expect(screen.getAllByRole('link', { name: 'CC BY 4.0' })).toHaveLength(2);
   expect(screen.getByRole('contentinfo')).toHaveTextContent('Réalisé par Julien Moreau');
 });
 

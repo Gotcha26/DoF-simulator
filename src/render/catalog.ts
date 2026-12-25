@@ -58,7 +58,8 @@ export const DECORS: Record<DecorId, Decor> = {
 };
 
 // Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek
-// (CC BY 4.0) et le buste de rhéteur de Geoffrey Marchal (CC BY-NC-SA 4.0) exigent une attribution
+// (CC BY 4.0) et le buste de rhéteur de Geoffrey Marchal (CC BY-NC-SA 4.0) exigent une attribution,
+// comme la moto de Milin Andrei et le pilote d'Idris.Abass (CC BY 4.0, onglet Vitesse)
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
 // nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
 export const CREDITS: {
@@ -69,7 +70,7 @@ export const CREDITS: {
   licence: string;
   licenceUrl?: string;
   url: string;
-  tab: 'programme' | 'nettete'; // onglet qui utilise la ressource : seul à la créditer
+  tab: 'programme' | 'nettete' | 'vitesse'; // onglet qui utilise la ressource : seul à la créditer
 }[] = [
   {
     name: 'Marble Bust 01',
@@ -183,4 +184,32 @@ export const CREDITS: {
     url: 'https://pixabay.com/sound-effects/red-fox-screeching-64051/',
     tab: 'programme',
   },
+  // Onglet Vitesse : moto, pilote (modifiés : CC BY 4.0 demande de le dire) et décor
+  {
+    name: 'Cafe Racer',
+    author: 'Milin Andrei (milinam2002)',
+    authorNoteKey: 'credits.motoModified',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50',
+    tab: 'vitesse',
+  },
+  {
+    name: 'Biker',
+    author: 'Idris.Abass',
+    authorNoteKey: 'credits.bikerModified',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    url: 'https://sketchfab.com/3d-models/biker-1594447c9f2d4b618dd59fd3272b6db6',
+    tab: 'vitesse',
+  },
+  { name: 'Kloofendal 48d Partly Cloudy (Pure Sky)', author: 'Greg Zaal, Jarod Guest (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky', tab: 'vitesse' },
+  { name: 'Jacaranda Tree', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/jacaranda_tree', tab: 'vitesse' },
+  { name: 'Island Tree 02', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/island_tree_02', tab: 'vitesse' },
+  { name: 'Tree Small 02', author: 'Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/tree_small_02', tab: 'vitesse' },
+  { name: 'Fir Tree 01', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/fir_tree_01', tab: 'vitesse' },
+  { name: 'Grass Medium 01', author: 'Rob Tuytel, Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/grass_medium_01', tab: 'vitesse' },
+  { name: 'Grass Medium 02', author: 'Rico Cilliers (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/grass_medium_02', tab: 'vitesse' },
+  { name: 'Asphalt 02', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/asphalt_02', tab: 'vitesse' },
+  { name: 'Leafy Grass', author: 'Charlotte Baglioni (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/leafy_grass', tab: 'vitesse' },
 ];

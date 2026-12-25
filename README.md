@@ -135,6 +135,15 @@ et un tableau donne pour chaque moto le parcours, l’angle, le flou (en mm sur
 le capteur et en % de la largeur d’image), le temps de traversée du champ et
 un verdict (nette, légèrement filée, filée).
 
+Le viseur est une scène 3D : trois routes de campagne, une moto et son pilote
+sur chacune. Le flou n’est pas un effet ajouté : chaque moto est rendue
+jusqu’à 160 fois, là où elle se trouve à chaque instant de la pose, et la photo
+est la moyenne de ces images (les roues tournent, une pose longue efface la
+moto). La mise au point est ignorée : seul le mouvement floute. La scène
+(≈ 13 Mo) n’est chargée qu’à l’ouverture de l’onglet ; pendant ce temps, et
+sur un ordinateur sans 3D (WebGL2), un dessin simplifié la remplace, avec les
+mêmes positions et le même flou.
+
 ## Lancer le projet
 
 Prérequis : Node.js récent (développé avec Node 24 et npm 11).
@@ -145,7 +154,7 @@ npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
 Les ressources 3D (modèles, textures, panoramas et licences de leurs auteurs,
-≈ 129 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
+≈ 142 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
 seule source de vérité : un clone suffit. Git ne touche pas à leurs octets
 (`.gitattributes`). Les commandes ci-dessous ne servent qu’à les reconstruire
 ou à les mettre à jour, avant de committer le résultat.
@@ -194,6 +203,23 @@ regroupées dans une seule texture WebP sans perte. Il écrit
 `public/assets/models/rheteur/rheteur.glb` (≈ 25 Mo), avec la licence à
 côté. Ce fichier modifié reste sous licence CC BY-NC-SA 4.0 (voir
 « Crédits et licences »).
+
+La moto et le pilote de l’onglet Vitesse se préparent aussi à part, à partir
+des archives glTF des modèles
+[Cafe Racer](https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50)
+et [Biker](https://sketchfab.com/3d-models/biker-1594447c9f2d4b618dd59fd3272b6db6) :
+
+```sh
+npm run assets:moto -- <cafe_racer.zip> <biker.zip>
+```
+
+Le script sépare les roues du châssis, assied le pilote (modèle articulé,
+debout à l’origine) mains au guidon et pieds aux repose-pieds, et écrit
+`public/assets/models/moto/moto.glb` (≈ 8 Mo), avec les deux licences.
+
+Le décor de cet onglet (`public/assets/vitesse/`, ≈ 5 Mo) n’a pas de commande
+de reconstruction : arbres et herbe sont des images détourées, pré-rendues une
+fois pour toutes à partir de modèles Poly Haven sous le ciel de la scène.
 
 ### Autres commandes
 
@@ -323,7 +349,7 @@ démarche).
   50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
   lampadaires.
 - Les ressources 3D (modèles et panoramas), versionnées dans le dépôt, pèsent
-  environ 129 Mo : chaque visiteur ne télécharge que les sujets et les
+  environ 142 Mo : chaque visiteur ne télécharge que les sujets et les
   décors affichés (≈ 25 à 55 Mo pour un sujet et un décor de l’onglet
   Netteté).
 
@@ -334,6 +360,7 @@ src/core/     formules pures (optique, netteté, vitesse, capteurs, préréglage
               cas d’usage), sans DOM ni React
 src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-field)
 src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
+              scène de l’onglet Vitesse (speed-scene.ts, three.js seul),
               paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
 src/ui/       composants React : coque, Programme (iframe), Netteté (dont le viseur),
@@ -341,8 +368,8 @@ src/ui/       composants React : coque, Programme (iframe), Netteté (dont le v
 public/tyrol/ simulateur « Pré au Tyrol » (onglet Programme)
 public/annexes/ pages autonomes du cours du club (verre d’eau, ouverture, tableau d’exposition)
 src/i18n/     langues (fr/ et en/ : textes et phrases de lecture), formatage des nombres et des unités
-scripts/      téléchargement des ressources 3D, préparation du portrait scanné et du
-              buste de rhéteur (outils communs dans sketchfab.mjs)
+scripts/      téléchargement des ressources 3D, préparation du portrait scanné, du
+              buste de rhéteur et de la moto (outils communs dans sketchfab.mjs)
 ```
 
 Les formules optiques reprennent celles du simulateur précédent de l’auteur,
@@ -396,6 +423,24 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) (Josh Dean),
   [St. Peters Square Night](https://polyhaven.com/a/st_peters_square_night) (Andreas Mischok),
   [Piazza San Marco](https://polyhaven.com/a/piazza_san_marco) (Greg Zaal).
+- **Onglet Vitesse** : This work is based on "Cafe Racer"
+  (https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50)
+  by Milin Andrei (https://sketchfab.com/milinam2002) and "Biker"
+  (https://sketchfab.com/3d-models/biker-1594447c9f2d4b618dd59fd3272b6db6)
+  by Idris.Abass (https://sketchfab.com/Idris.Abass), both licensed under
+  CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) ; attribution
+  obligatoire. Modifiés par `scripts/prepare-moto.mjs` : roues séparées, pilote
+  mis en selle et ganté, textures converties en JPEG. Décor
+  [Poly Haven](https://polyhaven.com), licence CC0 :
+  [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (Greg Zaal, Jarod Guest),
+  [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) (Rob Tuytel, Rico Cilliers),
+  [Island Tree 02](https://polyhaven.com/a/island_tree_02) (Rob Tuytel, Rico Cilliers),
+  [Tree Small 02](https://polyhaven.com/a/tree_small_02) (Rico Cilliers),
+  [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) (Rob Tuytel, Rico Cilliers),
+  [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) (Rob Tuytel, Rico Cilliers),
+  [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) (Rico Cilliers),
+  [Asphalt 02](https://polyhaven.com/a/asphalt_02) (Rob Tuytel),
+  [Leafy Grass](https://polyhaven.com/a/leafy_grass) (Charlotte Baglioni).
 - **Onglet Programme** (`public/tyrol/`) : police
   [Caveat](https://fonts.google.com/specimen/Caveat) (Impallari Type), licence
   [SIL OFL 1.1](https://openfontlicense.org) ; sons sous

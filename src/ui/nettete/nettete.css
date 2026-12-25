@@ -16,22 +16,24 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     grid-template-areas:
       'left right'
-      'compare compare';
+      'compare compare'
+      'loupe loupe';
     align-items: start;
   }
   .nt-left { grid-area: left; }
   .nt-right { grid-area: right; }
   .nettete .nt-compare { grid-area: compare; }
+  .nt-loupe-settings { grid-area: loupe; }
 }
 
 /* Large : schéma en haut, colonnes A | B séparées (liseré de couleur) coiffées des outils de scène et du
-   mode de B, puis préréglages et comparaison. Placement explicite (rangées 1 à 8). Les deux colonnes partagent leurs rangées
+   mode de B, puis préréglages, comparaison et réglages de la loupe. Placement explicite (rangées 1 à 9). Les deux colonnes partagent leurs rangées
    (subgrid) : cadre, légende, cartes et réglages ont la même hauteur des deux côtés ; le cadre est centré
    dans sa rangée commune (la légende a sa propre rangée), donc A et B sont centrés face à face. */
 @container (min-width: 1352px) {
   .nettete.is-wide {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: repeat(8, auto);
+    grid-template-rows: repeat(9, auto);
     grid-template-areas: none; /* écrase les zones de la disposition bureau */
     align-items: stretch; /* écrase le « start » de la disposition bureau */
   }
@@ -63,6 +65,7 @@
   .is-wide .nt-mode-bar .nt-field { flex: 0 1 24rem; }
   .is-wide .nt-presets { grid-column: 1 / -1; grid-row: 7; }
   .is-wide .nt-compare { grid-column: 1 / -1; grid-row: 8; }
+  .is-wide .nt-loupe-settings { grid-column: 1 / -1; grid-row: 9; }
   /* Scène = rangée du cadre (centré) + rangée de la légende (en haut), partagées entre A et B */
   .is-wide .nt-scene { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: var(--nt-gap); }
   .is-wide .nt-scene-stage { align-self: center; }
@@ -172,6 +175,12 @@
 .nt-loupe[hidden] { display: none; }
 .nt-loupe-canvas { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--overlay-fg); box-shadow: 0 2px 10px var(--shadow); }
 .nt-loupe figcaption { position: absolute; left: 50%; bottom: -1.6em; transform: translateX(-50%); padding: 0 0.4em; font-size: 0.75em; white-space: nowrap; color: var(--overlay-fg); background: var(--overlay-bg); border-radius: 4px; }
+
+/* --- Réglages de la loupe, en bas de page --- */
+.nt-loupe-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.nettete .nt-loupe-settings h2 { margin: 0; }
+.nt-loupe-zooms { display: flex; gap: 0.35rem; }
+.nt-loupe-zone { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 
 /* --- Viseur : au-dessus du canevas et de la loupe, jamais cliquable --- */
 .nt-vf { position: absolute; inset: 0; z-index: 3; pointer-events: none; }

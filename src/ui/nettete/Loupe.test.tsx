@@ -7,7 +7,7 @@ import { Loupe } from './Loupe';
 function monter(channel: LensChannel) {
   const r = render(
     <I18nProvider>
-      <Loupe channel={channel}>
+      <Loupe channel={channel} zoom={5}>
         <canvas data-testid="scene" />
       </Loupe>
     </I18nProvider>,
@@ -45,6 +45,11 @@ describe('Loupe', () => {
     expect(channel.invalidate).toHaveBeenCalled();
     expect(figure.hasAttribute('hidden')).toBe(false);
     expect(channel.target).toBe(figure.querySelector('canvas'));
+  });
+
+  it('légende : grossissement choisi', () => {
+    const { figure } = monter(canalPret());
+    expect(figure.querySelector('figcaption')?.textContent).toBe('loupe ×\u00a05');
   });
 
   it('sortie de l’hôte : pointeur effacé, médaillon caché', () => {

@@ -114,7 +114,10 @@ export const strings = {
   'nettete.subject': 'Sujet',
   'nettete.decor': 'Décor',
   'nettete.presets': 'Préréglages rapides (appliqués à A)',
-  'nettete.loupe': 'loupe × 3',
+  'nettete.loupe': 'loupe × {n}',
+  'loupe.title': 'Loupe',
+  'loupe.zoom': 'Grossissement de la loupe',
+  'loupe.zone': 'Zone nette dans la loupe',
   'unit.mm': 'mm',
 
   // Préréglages rapides (core/quick-presets.ts)

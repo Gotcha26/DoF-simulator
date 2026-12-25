@@ -116,7 +116,10 @@ export const strings: Record<StringKey, string> = {
   'nettete.subject': 'Subject',
   'nettete.decor': 'Backdrop',
   'nettete.presets': 'Quick presets (applied to A)',
-  'nettete.loupe': 'magnifier × 3',
+  'nettete.loupe': 'magnifier × {n}',
+  'loupe.title': 'Magnifier',
+  'loupe.zoom': 'Magnification',
+  'loupe.zone': 'Sharp zone in the magnifier',
   'unit.mm': 'mm',
 
   // Quick presets (core/quick-presets.ts)

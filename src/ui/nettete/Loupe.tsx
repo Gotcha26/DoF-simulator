@@ -1,6 +1,6 @@
 /* =====================================================================
    Loupe : au survol d'une scène à la souris, médaillon rond de 150 px
-   montrant la zone sous le pointeur grossie × 3. Jamais affichée au doigt
+   montrant la zone sous le pointeur grossie (× 3, × 5 ou × 10). Jamais affichée au doigt
    ni au stylet.
    Loupe ne dessine rien : elle publie dans le canal la position du pointeur
    (px CSS dans le canevas de la scène) et son canevas 2D de médaillon. Un
@@ -12,13 +12,13 @@
    ===================================================================== */
 import { useEffect, useRef, useState, type JSX, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
-import { LENS_SIZE } from '../../render/lens';
+import { LENS_SIZE, type LensZoom } from '../../render/lens';
 import type { LensChannel } from '../../render/lens-channel';
 
 const GAP = 16; // écart entre le pointeur et le médaillon
 
-export function Loupe({ channel, children }: { channel: LensChannel; children: ReactNode }): JSX.Element {
-  const { t } = useI18n();
+export function Loupe({ channel, zoom, children }: { channel: LensChannel; zoom: LensZoom; children: ReactNode }): JSX.Element {
+  const { format } = useI18n();
   const medaillon = useRef<HTMLCanvasElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -73,7 +73,7 @@ export function Loupe({ channel, children }: { channel: LensChannel; children: R
         style={pos ? { left: pos.left, top: pos.top, width: LENS_SIZE, height: LENS_SIZE } : undefined}
       >
         <canvas ref={medaillon} className="nt-loupe-canvas" />
-        <figcaption>{t('nettete.loupe')}</figcaption>
+        <figcaption>{format('nettete.loupe', { n: String(zoom) })}</figcaption>
       </figure>
     </div>
   );

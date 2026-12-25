@@ -67,9 +67,12 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   les 4 m, de 2 à 74 m derrière le sujet, et servent de repères de distance. Le flou d’arrière-plan
   est **physique** : le rayon de flou de chaque pixel est calculé à partir de
   la formule du cercle de confusion, pas d’un réglage artistique. Un clic dans
-  l’image fait la mise au point à cet endroit ; à la souris, une loupe × 3
-  suit le pointeur : un second rendu × 3 avec le flou exact, et non un simple
-  agrandissement des pixels de l’image.
+  l’image fait la mise au point à cet endroit ; à la souris, une loupe
+  suit le pointeur : un second rendu agrandi avec le flou exact, et non un simple
+  agrandissement des pixels de l’image. En bas de page, on choisit son
+  grossissement (× 3, × 5 ou × 10) et on peut y masquer la zone nette. Pour que
+  la limite se voie, la loupe exagère la différence : elle raffermit ce qui est
+  dans la zone nette et ajoute du flou, progressivement, à ce qui en sort.
 - **Phrases de lecture** sous chaque scène et une phrase de comparaison A/B
   (par exemple : « À cadrage égal, A et B ont la même profondeur de
   champ… »).

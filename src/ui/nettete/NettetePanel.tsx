@@ -32,6 +32,8 @@ import { ColumnControls, ModeBar } from './ColumnControls';
 import { GradSlider, type GradStep } from './GradSlider';
 import { ViewfinderIcon, ZoneIcon } from './icons';
 import { Loupe } from './Loupe';
+import { LoupeSettings } from './LoupeSettings';
+import { useLoupeSettings } from './useLoupeSettings';
 import { createLensChannel } from '../../render/lens-channel';
 import { QuickPresets } from './QuickPresets';
 import { Viewfinder } from './Viewfinder';
@@ -67,6 +69,12 @@ export function NettetePanel(): JSX.Element {
   const [shown, setShown] = useState<'a' | 'b'>('a');
   const lensA = useMemo(createLensChannel, []);
   const lensB = useMemo(createLensChannel, []);
+  const loupe = useLoupeSettings();
+  // Les canaux sont lus hors de React, à chaque rendu de la loupe
+  for (const c of [lensA, lensB]) {
+    c.zoom = loupe.zoom;
+    c.showZone = loupe.showZone;
+  }
   const ids = { subject: useId(), decor: useId() };
 
   const distSteps = useMemo<GradStep[]>(
@@ -112,6 +120,7 @@ export function NettetePanel(): JSX.Element {
     exposure: ex[sc.id],
     look,
   }));
+  for (const sc of scenes) sc.lens.limits = { near: sc.col.near, far: sc.col.far };
   const visible = narrow ? scenes.filter((sc) => sc.id === shown) : scenes;
 
   // --- Blocs, assemblés plus bas selon la largeur ---
@@ -184,7 +193,7 @@ export function NettetePanel(): JSX.Element {
   const sceneFigure = (sc: (typeof scenes)[number]) => (
     <figure key={sc.id} className={`nt-scene nt-scene-${sc.id}`}>
       <div className="nt-scene-stage">
-        <Loupe channel={sc.lens}>
+        <Loupe channel={sc.lens} zoom={loupe.zoom}>
           <SceneFrame
             label={sc.label}
             subject={state.subject}
@@ -292,6 +301,7 @@ export function NettetePanel(): JSX.Element {
       {extra ? ' ' + extra : ''}
     </p>
   );
+  const loupeBlock = <LoupeSettings {...loupe} />;
   if (narrow) {
     return (
       <div className="nettete is-narrow">
@@ -301,6 +311,7 @@ export function NettetePanel(): JSX.Element {
         {cardsBlock}
         {profileBlock}
         {presets}
+        {loupeBlock}
       </div>
     );
   }
@@ -325,6 +336,7 @@ export function NettetePanel(): JSX.Element {
         </div>
         {presets}
         {compare}
+        {loupeBlock}
       </div>
     );
   }
@@ -339,6 +351,7 @@ export function NettetePanel(): JSX.Element {
       </div>
       <div className="nt-right">{sceneBlock}</div>
       {compare}
+      {loupeBlock}
     </div>
   );
 }

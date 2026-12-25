@@ -1,11 +1,12 @@
 /* =====================================================================
    Rendu de la loupe : second rendu de la scène, dans le même contexte
-   WebGL, d'une fenêtre de l'image virtuelle × 3 centrée sous le pointeur
+   WebGL, d'une fenêtre de l'image virtuelle agrandie centrée sous le pointeur
    (camera.setViewOffset), avec le même flou physique et la même tonalité
-   AgX que l'image principale, puis copié dans le canevas 2D du médaillon.
+   AgX que l'image principale, puis accentué (net raffermi, flou renforcé) et copié
+   dans le canevas 2D du médaillon.
    Chaîne propre, passes appelées à la main : rendu de la scène (couleur +
-   profondeur) → flou → lissage + tonalité → cible octets sRGB (→ marquage
-   de la zone nette, s'il est actif, vers une seconde cible). Le canevas
+   profondeur) → flou → lissage + tonalité → cible octets sRGB → accentuation
+   (→ marquage de la zone nette, s'il est actif), chacune vers sa cible. Le canevas
    principal n'est jamais redimensionné (ni renderer.setSize, ni
    EffectComposer.setSize), ni redessiné par la loupe : un mouvement de
    souris ne rend que la loupe (une fois par image d'écran) ; une image
@@ -26,24 +27,25 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { DofSmoothEffect, PhysicalDofEffect, type DofParams } from './DofEffect';
-import { lensDofParams, lensGeometry, visibleRect, type LensGeometry } from './lens';
+import { accentSettings, LensAccentEffect, type AccentSettings } from './LensAccentEffect';
+import { LENS_SIZE, lensDofParams, lensGeometry, lensSamples, visibleRect, type LensGeometry } from './lens';
 import type { LensChannel } from './lens-channel';
 import { SharpZoneEffect } from './SharpZoneEffect';
 import type { ZoneLimits } from './zone';
 
-// Échantillons du flou de la loupe. Le rayon de flou y est trois fois plus grand en pixels que
-// dans l'image principale (192 échantillons) : il en faut davantage pour que le bokeh ne soit pas
-// plus granuleux. Valeur retenue après comparaison à f/1,4, buste à 1 m, guirlandes au fond
-// (grain = écart moyen à la moyenne 3 × 3, guirlandes ; image principale 0,27) : 192 → 0,33,
-// 256 → 0,28, 320 → 0,25, 384 → 0,23. 320 est la plus basse qui ne dépasse pas l'image principale.
-const LENS_SAMPLES = 320;
+// Bord calculé autour du médaillon (px), en plus du rayon de l'accentuation : lissage et liseré lisent
+// les voisins immédiats
+const APRON = 2;
 
 /** Ressources GPU de la loupe, créées une fois au montage. */
 interface LensChain {
   camera: PerspectiveCamera;
   scene: WebGLRenderTarget; // couleur + profondeur de la scène (demi-flottants, MSAA comme l'image principale)
   blurred: WebGLRenderTarget; // sortie du flou (demi-flottants)
-  output: WebGLRenderTarget; // sortie finale, octets sRGB comme l'image affichée
+  output: WebGLRenderTarget; // sortie de la tonalité, octets sRGB comme l'image affichée
+  accented: WebGLRenderTarget; // sortie de l'accentuation (octets sRGB)
+  accentPass: EffectPass;
+  accent: LensAccentEffect;
   marked: WebGLRenderTarget; // sortie du marquage de la zone nette (octets sRGB), lue s'il est actif
   dofPass: EffectPass;
   finalPass: EffectPass;
@@ -54,11 +56,12 @@ interface LensChain {
   pixels: Uint8Array; // lecture du carré central
   image: ImageData | null;
   size: number; // côté actuel des cibles
+  samples: number; // échantillons de flou compilés dans dofPass
   near: number; // near/far déjà copiés dans les passes
   far: number;
 }
 
-function createChain(gl: WebGLRenderer): LensChain {
+function createChain(gl: WebGLRenderer, samples: number): LensChain {
   const camera = new PerspectiveCamera();
   const scene = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
@@ -71,38 +74,58 @@ function createChain(gl: WebGLRenderer): LensChain {
   const output = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
   output.texture.colorSpace = SRGBColorSpace;
   output.texture.generateMipmaps = false;
+  const accented = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
+  accented.texture.colorSpace = SRGBColorSpace;
+  accented.texture.generateMipmaps = false;
   const marked = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, depthBuffer: false });
   marked.texture.colorSpace = SRGBColorSpace;
   marked.texture.generateMipmaps = false;
 
-  const dof = new PhysicalDofEffect(LENS_SAMPLES);
+  const dof = new PhysicalDofEffect(samples);
   const smooth = new DofSmoothEffect();
   const zone = new SharpZoneEffect();
+  const accent = new LensAccentEffect();
   // Mêmes regroupements que @react-three/postprocessing : un effet de convolution par passe
   // (le marquage en est une : il ne peut pas partager la passe du lissage)
   const dofPass = new EffectPass(camera, dof);
   const finalPass = new EffectPass(camera, smooth, new ToneMappingEffect({ mode: ToneMappingMode.AGX }));
   const zonePass = new EffectPass(camera, zone);
+  const accentPass = new EffectPass(camera, accent);
   const alpha = gl.getContext().getContextAttributes()?.alpha ?? true;
-  for (const pass of [dofPass, finalPass, zonePass]) {
+  for (const pass of [dofPass, finalPass, accentPass, zonePass]) {
     pass.initialize(gl, alpha, HalfFloatType);
     pass.setDepthTexture(scene.depthTexture!);
   }
   return {
-    camera, scene, blurred, output, marked, dofPass, finalPass, zonePass, dof, smooth, zone,
-    pixels: new Uint8Array(0), image: null, size: 0, near: NaN, far: NaN,
+    camera, scene, blurred, output, accented, marked, dofPass, finalPass, accentPass, zonePass, dof, smooth, accent, zone,
+    pixels: new Uint8Array(0), image: null, size: 0, samples, near: NaN, far: NaN,
   };
 }
 
 function disposeChain(c: LensChain) {
   c.dofPass.dispose(); // libère aussi ses effets
   c.finalPass.dispose();
+  c.accentPass.dispose();
   c.zonePass.dispose();
   c.scene.depthTexture?.dispose();
   c.scene.dispose();
   c.blurred.dispose();
   c.output.dispose();
+  c.accented.dispose();
   c.marked.dispose();
+}
+
+/** Le nombre d'échantillons est figé à la compilation : on refait la passe de flou quand il change. */
+function setSamples(c: LensChain, gl: WebGLRenderer, samples: number) {
+  if (c.samples === samples) return;
+  c.dofPass.dispose();
+  c.dof = new PhysicalDofEffect(samples);
+  c.dofPass = new EffectPass(c.camera, c.dof);
+  c.dofPass.initialize(gl, gl.getContext().getContextAttributes()?.alpha ?? true, HalfFloatType);
+  c.dofPass.setDepthTexture(c.scene.depthTexture!);
+  c.samples = samples;
+  c.size = 0; // retaille la nouvelle passe
+  c.near = NaN; // et lui redonne la caméra
 }
 
 /** Retaille cibles et passes au côté de la fenêtre rendue (jamais le canevas principal). */
@@ -112,7 +135,9 @@ function resizeChain(c: LensChain, g: LensGeometry) {
     c.scene.setSize(n, n);
     c.blurred.setSize(n, n);
     c.output.setSize(n, n);
+    c.accented.setSize(n, n);
     c.marked.setSize(n, n);
+    c.accentPass.setSize(n, n);
     c.dofPass.setSize(n, n);
     c.finalPass.setSize(n, n);
     c.zonePass.setSize(n, n);
@@ -144,13 +169,13 @@ export function LensRenderer({
   zoneRef.current = zone;
 
   useEffect(() => {
-    const c = createChain(gl);
+    const c = createChain(gl, lensSamples(channel?.zoom ?? 3));
     chain.current = c;
     return () => {
       chain.current = null;
       disposeChain(c);
     };
-  }, [gl]);
+  }, [gl, channel]);
 
   // Enregistrement dans le canal : le médaillon ne s'affiche que si un rendu est disponible.
   // Effet de mise en page : il est aussi détruit quand un chargement (Suspense) masque la scène,
@@ -216,16 +241,25 @@ function drawLens(
   const r = gl.domElement.getBoundingClientRect();
   if (r.width <= 0 || r.height <= 0) return;
   // Densité du rendu principal (plafonnée à 2 par le Canvas) : l'image virtuelle fait 3 × le rendu
-  const raw = lensGeometry({ w: r.width, h: r.height }, pointer, gl.getPixelRatio());
+  const raw = lensGeometry({ w: r.width, h: r.height }, pointer, gl.getPixelRatio(), channel.zoom);
   // Densité fractionnaire : côté impair possible, d'où un demi-pixel de décalage ; on arrondit
   const g: LensGeometry = { ...raw, offsetX: Math.round(raw.offsetX), offsetY: Math.round(raw.offsetY) };
+  setSamples(c, gl, lensSamples(channel.zoom));
   resizeChain(c, g);
+  const radii = accentSettings(channel.zoom, g.lensPx / LENS_SIZE);
+  const apron = Math.min(g.margin, Math.ceil(Math.max(radii.sharpen, radii.soften)) + APRON);
+  // Flou, lissage, accentuation et marquage limités au médaillon : la marge ne sert qu'à la scène, dont le flou
+  // va lire les pixels. Leur coût ne dépend donc pas du grossissement.
+  for (const t of [c.blurred, c.output, c.accented, c.marked]) {
+    t.scissorTest = true;
+    t.scissor.set(g.margin - apron, g.margin - apron, g.lensPx + 2 * apron, g.lensPx + 2 * apron);
+  }
 
   // État du moteur rendu tel quel : cible (le canevas, en général) et effacement automatique
   const prevTarget = gl.getRenderTarget();
   const prevAutoClear = gl.autoClear;
   try {
-    const result = renderLens(c, g, scene, camera, dof, zone, gl);
+    const result = renderLens(c, g, scene, camera, dof, channel.showZone ? zone : null, gl, channel.limits, radii);
     gl.readRenderTargetPixels(result, g.margin, g.margin, g.lensPx, g.lensPx, c.pixels);
   } finally {
     gl.autoClear = prevAutoClear;
@@ -263,6 +297,8 @@ function renderLens(
   dof: DofParams,
   zone: ZoneLimits | null,
   gl: WebGLRenderer,
+  limits: ZoneLimits | null,
+  radii: AccentSettings,
 ): WebGLRenderTarget {
   // Copie de la caméra principale (position, orientation, champ, near/far, aspect), puis fenêtre
   const cam = c.camera;
@@ -275,6 +311,7 @@ function renderLens(
   if (cam.near !== c.near || cam.far !== c.far) {
     c.dofPass.mainCamera = cam;
     c.finalPass.mainCamera = cam;
+    c.accentPass.mainCamera = cam;
     c.zonePass.mainCamera = cam;
     c.near = cam.near;
     c.far = cam.far;
@@ -289,9 +326,15 @@ function renderLens(
   gl.render(scene, cam);
   c.dofPass.render(gl, c.scene, c.blurred, 0, false);
   c.finalPass.render(gl, c.blurred, c.output, 0, false);
-  if (!zone) return c.output;
+  let image = c.output;
+  if (limits) {
+    c.accent.setParams(dof.invFocus, limits, radii);
+    c.accentPass.render(gl, c.output, c.accented, 0, false);
+    image = c.accented;
+  }
+  if (!zone) return image;
   // Marquage après la tonalité, comme dans l'image principale ; même profondeur, même taille
   c.zone.setZone(zone);
-  c.zonePass.render(gl, c.output, c.marked, 0, false);
+  c.zonePass.render(gl, image, c.marked, 0, false);
   return c.marked;
 }

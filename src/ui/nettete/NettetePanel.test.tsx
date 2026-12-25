@@ -502,3 +502,21 @@ test('aucun panneau de réalisme ni curseur de vitesse ou d’ISO dans l’ongle
   // B n'a plus que ses curseurs de focale et d'ouverture
   expect(within(reglages('b')).getAllByRole('slider')).toHaveLength(2);
 });
+
+test('réglages de la loupe : grossissement × 3 et zone nette cochée par défaut, mémorisés', async () => {
+  localStorage.clear();
+  const user = monter();
+  const groupe = screen.getByRole('group', { name: t('loupe.zoom') });
+  const bouton = (nom: string) => within(groupe).getByRole('button', { name: nom });
+  expect(bouton('× 3')).toHaveAttribute('aria-pressed', 'true');
+  const zone = screen.getByRole('checkbox', { name: t('loupe.zone') });
+  expect(zone).toBeChecked();
+  await user.click(bouton('× 10'));
+  await user.click(zone);
+  expect(bouton('× 10')).toHaveAttribute('aria-pressed', 'true');
+  expect(bouton('× 3')).toHaveAttribute('aria-pressed', 'false');
+  expect(zone).not.toBeChecked();
+  expect(localStorage.getItem('dof-loupe-zoom')).toBe('10');
+  expect(localStorage.getItem('dof-loupe-zone')).toBe('off');
+  localStorage.clear();
+});

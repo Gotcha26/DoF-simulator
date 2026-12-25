@@ -4,7 +4,16 @@
    à chaque mouvement de souris, sans rendu React.
    ===================================================================== */
 
+import { DEFAULT_LENS_ZOOM, type LensZoom } from './lens';
+import type { ZoneLimits } from './zone';
+
 export interface LensChannel {
+  /** Réglages choisis en bas de page, lus à chaque rendu de la loupe. */
+  zoom: LensZoom;
+  /** Faux : la zone nette n'est pas marquée dans la loupe, même si elle l'est dans la scène. */
+  showZone: boolean;
+  /** Zone nette de la scène (toujours connue, marquée ou non) : la loupe y accentue la netteté. */
+  limits: ZoneLimits | null;
   /** Pointeur dans le canevas, px CSS ; null = loupe cachée (aucun rendu de loupe). */
   pointer: { x: number; y: number } | null;
   /** Canevas 2D du médaillon, posé par Loupe. */
@@ -16,5 +25,5 @@ export interface LensChannel {
 }
 
 export function createLensChannel(): LensChannel {
-  return { pointer: null, target: null, invalidate: null, hide: null };
+  return { zoom: DEFAULT_LENS_ZOOM, showZone: true, limits: null, pointer: null, target: null, invalidate: null, hide: null };
 }

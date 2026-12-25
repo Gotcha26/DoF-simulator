@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lensDofParams, lensGeometry, visibleRect } from './lens';
+import { LENS_MAX_TARGET, lensDofParams, lensGeometry, lensSamples, visibleRect } from './lens';
 
 describe('lensGeometry', () => {
   it('centre, dpr 1', () => {
@@ -13,6 +13,21 @@ describe('lensGeometry', () => {
   });
   it('dpr fractionnaire : médaillon arrondi', () => {
     expect(lensGeometry({ w: 900, h: 600 }, { x: 0, y: 0 }, 1.25).lensPx).toBe(188);
+  });
+  it('× 10 : image virtuelle dix fois plus grande que le canevas', () => {
+    const g = lensGeometry({ w: 900, h: 600 }, { x: 450, y: 300 }, 1, 10);
+    expect([g.fullW, g.fullH, g.lensPx, g.margin, g.targetPx]).toEqual([9000, 6000, 150, 480, 1110]);
+    expect(g.offsetX + g.targetPx / 2).toBe(4500);
+  });
+  it('cible trop grande : densité réduite, grossissement et cadrage inchangés', () => {
+    const g = lensGeometry({ w: 1500, h: 1000 }, { x: 750, y: 500 }, 2, 10);
+    expect(g.targetPx).toBeLessThanOrEqual(LENS_MAX_TARGET);
+    expect(g.lensPx).toBeLessThan(300);
+    // le médaillon couvre toujours 150 px CSS d'une image × 10
+    expect(g.fullH / g.lensPx).toBeCloseTo((1000 * 10) / 150, 0);
+  });
+  it('plus d’échantillons de flou quand le grossissement monte', () => {
+    expect([lensSamples(3), lensSamples(5), lensSamples(10)]).toEqual([320, 640, 1280]);
   });
 });
 

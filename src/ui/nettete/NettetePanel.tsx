@@ -3,10 +3,11 @@
    profil, cartes, scènes A et B, phrases, réglages et préréglages.
    Trois dispositions (hook useLayout, selon la largeur de #root, seuils dans
    shell/breakpoints.ts ; largeurs de fenêtre équivalentes ci-dessous) :
-   - Large (≥ 1 400 px) : en haut le schéma, la distance et les outils de
-     scène (sujet, décor, viseur) ; deux colonnes A | B bien séparées
-     (scène et phrase de lecture, cartes, réglages) ; dessous la barre des
-     modes, les préréglages et la phrase de comparaison.
+   - Large (≥ 1 400 px) : en haut le schéma et la distance ; deux colonnes
+     A | B bien séparées, coiffées des outils de scène (sujet, décor,
+     viseur) pour A et de la barre des modes pour B (scène et phrase de
+     lecture, cartes, réglages) ; dessous les préréglages et la phrase de
+     comparaison.
    - Bureau (800 à 1 399 px) : à gauche schéma, distance, cartes, réglages
      A/B et préréglages ; à droite les deux scènes ; la phrase de
      comparaison en pleine largeur dessous.
@@ -306,19 +307,19 @@ export function NettetePanel(): JSX.Element {
       <div className="nettete is-wide">
         <div className="nt-common-top">
           {profileBlock}
-          {sceneTools}
         </div>
+        {sceneTools}
         <div className="nt-col nt-col-a">
           {sceneFigure(scenes[0])}
           <Cards id="a" col={r.a} capped={scenes[0].params.capped} gapB={null} useCase={useCaseOf(r.a)} />
           {controlsA}
         </div>
+        {modeBar}
         <div className="nt-col nt-col-b">
           {sceneFigure(scenes[1])}
           <Cards id="b" col={r.b} capped={scenes[1].params.capped} gapB={ex.b.gap} useCase={useCaseOf(r.b)} />
           {controlsB}
         </div>
-        {modeBar}
         {presets}
         {compare}
       </div>

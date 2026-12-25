@@ -24,8 +24,8 @@
   .nettete .nt-compare { grid-area: compare; }
 }
 
-/* Large : schéma et outils en haut, colonnes A | B séparées (liseré de couleur), puis mode, préréglages,
-   comparaison. Placement explicite (rangées 1 à 8). Les deux colonnes partagent leurs rangées
+/* Large : schéma en haut, colonnes A | B séparées (liseré de couleur) coiffées des outils de scène et du
+   mode de B, puis préréglages et comparaison. Placement explicite (rangées 1 à 8). Les deux colonnes partagent leurs rangées
    (subgrid) : cadre, légende, cartes et réglages ont la même hauteur des deux côtés ; le cadre est centré
    dans sa rangée commune (la légende a sa propre rangée), donc A et B sont centrés face à face. */
 @container (min-width: 1352px) {
@@ -39,7 +39,7 @@
   .nt-col {
     display: grid;
     grid-template-rows: subgrid;
-    grid-row: 2 / span 4;
+    grid-row: 3 / span 4;
     row-gap: var(--nt-gap);
     min-width: 0;
     padding-left: 0.75rem;
@@ -47,7 +47,19 @@
   }
   .nt-col-a { grid-column: 1; border-left-color: var(--accent-a); }
   .nt-col-b { grid-column: 2; border-left-color: var(--accent-b); }
-  .is-wide .nt-mode-bar { grid-column: 1 / -1; grid-row: 6; }
+  /* Rangée commune en tête de colonne : outils de scène au-dessus de A, mode au-dessus de B (les scènes restent
+     alignées). Les liserés commencent ici : la marge négative comble l'écart de rangée */
+  .is-wide .nt-scene-tools,
+  .is-wide .nt-mode-bar {
+    grid-row: 2;
+    min-width: 0;
+    padding-left: 0.75rem;
+    border-left: 4px solid var(--muted);
+    margin-bottom: calc(-1 * var(--nt-gap));
+    padding-bottom: var(--nt-gap);
+  }
+  .is-wide .nt-scene-tools { grid-column: 1; border-left-color: var(--accent-a); }
+  .is-wide .nt-mode-bar { grid-column: 2; border-left-color: var(--accent-b); }
   .is-wide .nt-mode-bar .nt-field { flex: 0 1 24rem; }
   .is-wide .nt-presets { grid-column: 1 / -1; grid-row: 7; }
   .is-wide .nt-compare { grid-column: 1 / -1; grid-row: 8; }

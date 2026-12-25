@@ -391,7 +391,7 @@ test('crédits : chaque onglet ne cite que ses propres ressources', () => {
   expect(noms('nettete')).not.toContain('Caveat');
 });
 
-test('crédits : sur l’onglet Vitesse, moto et pilote avec auteur, modification et licence (CC BY 4.0)', () => {
+test('crédits : sur l’onglet Vitesse, moto (CC BY 4.0) et pilote (CC BY-NC 4.0) avec auteur, modification et licence', () => {
   render(
     <I18nProvider>
       <Credits tab="vitesse" />
@@ -399,8 +399,9 @@ test('crédits : sur l’onglet Vitesse, moto et pilote avec auteur, modificatio
   );
   const ligne = (nom: string) => screen.getByRole('link', { name: nom }).closest('li')!;
   expect(ligne('Cafe Racer')).toHaveTextContent('Cafe Racer par Milin Andrei (milinam2002), roues séparées, textures converties en JPEG (CC BY 4.0)');
-  expect(ligne('Biker')).toHaveTextContent('Biker par Idris.Abass, mis en selle et ganté, textures converties en JPEG (CC BY 4.0)');
-  expect(screen.getAllByRole('link', { name: 'CC BY 4.0' })).toHaveLength(2);
+  expect(ligne('Biker')).toHaveTextContent('Biker par Idris.Abass, avatar Ready Player Me probable, pas d’usage commercial ; mis en selle et ganté, textures converties en JPEG (CC BY-NC 4.0)');
+  expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  expect(screen.getByRole('link', { name: 'CC BY-NC 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/');
   expect(screen.getByRole('contentinfo')).toHaveTextContent('Réalisé par Julien Moreau');
 });
 

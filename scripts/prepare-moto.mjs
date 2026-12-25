@@ -2,7 +2,8 @@
 // la main sur Sketchfab :
 //   npm run assets:moto -- <cafe_racer.zip> <biker.zip>
 // - « Cafe Racer » de Milin Andrei (milinam2002), CC BY 4.0 ;
-// - « Biker » d'Idris.Abass, CC BY 4.0.
+// - « Biker » d'Idris.Abass, publié en CC BY 4.0, mais très probablement un avatar Ready Player Me
+//   (pièces nommées Wolf3D_*) : à traiter en CC BY-NC 4.0, pas d'usage commercial (voir le README).
 // Écrit public/assets/models/moto/moto.glb et les deux licences à côté. Relancer le script réécrit les
 // mêmes fichiers.
 //

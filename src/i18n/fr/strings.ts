@@ -21,7 +21,7 @@ export const strings = {
   'credits.portraitModified': 'textures converties en JPEG',
   'credits.rheteurModified': 'textures réduites de 8192 à 4096 px et réorganisées, version modifiée diffusée sous la même licence',
   'credits.motoModified': 'roues séparées, textures converties en JPEG',
-  'credits.bikerModified': 'mis en selle et ganté, textures converties en JPEG',
+  'credits.bikerModified': 'avatar Ready Player Me probable, pas d’usage commercial ; mis en selle et ganté, textures converties en JPEG',
   'credits.gearBase': "Base de boîtiers et d'objectifs",
 
   'app.title': 'Simulateurs photo',

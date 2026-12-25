@@ -425,11 +425,19 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [Piazza San Marco](https://polyhaven.com/a/piazza_san_marco) (Greg Zaal).
 - **Onglet Vitesse** : This work is based on "Cafe Racer"
   (https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50)
-  by Milin Andrei (https://sketchfab.com/milinam2002) and "Biker"
+  by Milin Andrei (https://sketchfab.com/milinam2002) licensed under CC-BY-4.0
+  (http://creativecommons.org/licenses/by/4.0/) ; attribution obligatoire.
+  Pilote : "Biker"
   (https://sketchfab.com/3d-models/biker-1594447c9f2d4b618dd59fd3272b6db6)
-  by Idris.Abass (https://sketchfab.com/Idris.Abass), both licensed under
-  CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) ; attribution
-  obligatoire. Modifiés par `scripts/prepare-moto.mjs` : roues séparées, pilote
+  by Idris.Abass (https://sketchfab.com/Idris.Abass), **à traiter comme
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) : pas
+  d’usage commercial**. Il est publié en CC BY 4.0 sur Sketchfab, mais ses
+  pièces portent les noms propres aux avatars Ready Player Me (`Wolf3D_*`), que
+  leur [documentation](http://web.archive.org/web/20240912032757/https://docs.readyplayer.me/ready-player-me/support/terms-of-use)
+  plaçait sous CC BY-NC 4.0 ; leurs
+  [conditions générales](http://web.archive.org/web/20240912220120/https://readyplayer.me/terms)
+  étaient plus strictes encore (usage personnel et non commercial). À remplacer
+  si le site devenait commercial. Moto et pilote modifiés par `scripts/prepare-moto.mjs` : roues séparées, pilote
   mis en selle et ganté, textures converties en JPEG. Décor
   [Poly Haven](https://polyhaven.com), licence CC0 :
   [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (Greg Zaal, Jarod Guest),

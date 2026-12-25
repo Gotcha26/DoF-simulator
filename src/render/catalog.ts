@@ -59,7 +59,9 @@ export const DECORS: Record<DecorId, Decor> = {
 
 // Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek
 // (CC BY 4.0) et le buste de rhéteur de Geoffrey Marchal (CC BY-NC-SA 4.0) exigent une attribution,
-// comme la moto de Milin Andrei et le pilote d'Idris.Abass (CC BY 4.0, onglet Vitesse)
+// comme la moto de Milin Andrei (CC BY 4.0, onglet Vitesse) et le pilote publié par Idris.Abass :
+// CC BY 4.0 sur Sketchfab, mais très probablement un avatar Ready Player Me, donc traité en
+// CC BY-NC 4.0 (pas d'usage commercial) ; voir le README
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
 // nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
 export const CREDITS: {
@@ -184,7 +186,7 @@ export const CREDITS: {
     url: 'https://pixabay.com/sound-effects/red-fox-screeching-64051/',
     tab: 'programme',
   },
-  // Onglet Vitesse : moto, pilote (modifiés : CC BY 4.0 demande de le dire) et décor
+  // Onglet Vitesse : moto, pilote (modifiés : leurs licences demandent de le dire) et décor
   {
     name: 'Cafe Racer',
     author: 'Milin Andrei (milinam2002)',
@@ -198,8 +200,8 @@ export const CREDITS: {
     name: 'Biker',
     author: 'Idris.Abass',
     authorNoteKey: 'credits.bikerModified',
-    licence: 'CC BY 4.0',
-    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    licence: 'CC BY-NC 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
     url: 'https://sketchfab.com/3d-models/biker-1594447c9f2d4b618dd59fd3272b6db6',
     tab: 'vitesse',
   },

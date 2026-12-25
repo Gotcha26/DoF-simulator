@@ -23,7 +23,7 @@ export const strings: Record<StringKey, string> = {
   'credits.portraitModified': 'textures converted to JPEG',
   'credits.rheteurModified': 'textures reduced from 8192 to 4096 px and repacked, modified version shared under the same licence',
   'credits.motoModified': 'wheels separated, textures converted to JPEG',
-  'credits.bikerModified': 'seated on the motorcycle and gloved, textures converted to JPEG',
+  'credits.bikerModified': 'probably a Ready Player Me avatar, no commercial use; seated on the motorcycle and gloved, textures converted to JPEG',
   'credits.gearBase': 'Camera and lens database',
 
   'app.title': 'Photo simulators',

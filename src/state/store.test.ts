@@ -121,8 +121,8 @@ describe('store', () => {
 
   test('mode et scene', () => {
     expect(reducer(initialState, { type: 'mode', value: 'libre' }).mode).toBe('libre');
-    const s = reducer(initialState, { type: 'scene', decor: 'jour' });
-    expect(s.decor).toBe('jour');
+    const s = reducer(initialState, { type: 'scene', decor: 'parc' });
+    expect(s.decor).toBe('parc');
     expect(s.subject).toBe('buste');
   });
 });

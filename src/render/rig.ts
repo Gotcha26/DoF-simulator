@@ -2,7 +2,7 @@
    Placement de l'appareil dans le monde. Données pures, sans three.js.
    Le sujet est posé à un endroit fixe de l'allée ; c'est l'appareil qui
    se place à la distance réglée, sur l'axe (x = 0), regard vers −z.
-   Ainsi l'éclairage (lampadaires) et l'arrière-plan du sujet ne
+   Ainsi l'éclairage (soleil, ombres) et l'arrière-plan du sujet ne
    dépendent plus de la distance : A et B le voient sous la même lumière.
    ===================================================================== */
 

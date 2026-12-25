@@ -6,7 +6,7 @@ import { derive, type Mode, type NetteteInput } from '../core/nettete';
 import { QUICK_PRESETS } from '../core/quick-presets';
 
 export type SubjectId = 'buste' | 'tete' | 'echiquier' | 'washington' | 'houdon' | 'portrait' | 'rheteur';
-export type DecorId = 'place' | 'jour' | 'galerie' | 'parc';
+export type DecorId = 'galerie' | 'parc';
 
 export interface AppState {
   dist: number;
@@ -41,7 +41,7 @@ export const initialState: AppState = {
   a: colA,
   b: { ...colA, custom: { ...colA.custom }, sensorId: 'm43' },
   subject: 'buste',
-  decor: 'place',
+  decor: 'galerie',
   viewfinder: false,
   zone: false,
 };

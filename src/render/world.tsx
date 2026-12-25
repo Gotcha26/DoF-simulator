@@ -4,12 +4,9 @@
    ===================================================================== */
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import type { DecorId, SubjectId } from '../state/store';
-import { DECORS } from './catalog';
 import { Galerie } from './decors/Galerie';
-import { PanoramaDecor } from './decors/PanoramaDecor';
 import { Parc } from './decors/Parc';
 import { PedestalMaterialContext } from './decors/pedestal';
 import { useReleasedGLTF, useTextures } from './loaders';
@@ -286,25 +283,23 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const Subject = SUBJECT_VIEWS[subject];
-  const def = DECORS[decor];
   // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
   const pick = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     const p = e.point.clone().applyMatrix4(camera.matrixWorldInverse);
     onPickFocus?.(-p.z);
   };
-  // Ombres portées : seulement dans les décors en 3D. Le sujet et le décor étant fixes, elles ne sont
-  // recalculées qu'à leur changement (cet effet repasse aussi quand un chargement se termine).
+  // Ombres portées. Le sujet et le décor étant fixes, elles ne sont recalculées qu'à leur changement (cet
+  // effet repasse aussi quand un chargement se termine).
   const placed = useRef<THREE.Group>(null);
-  const shadows = def.kind === 'scene';
   useLayoutEffect(() => {
     placed.current?.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = shadows;
+      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
     });
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [gl, invalidate, subject, decor, shadows]);
+  }, [gl, invalidate, subject, decor]);
   const statue = (
     <group ref={placed} position={[0, 0, SUBJECT_Z]}>
       <Subject />
@@ -313,13 +308,6 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   const cameraAt = cameraZ(distance);
   return (
     <group onPointerDown={pick}>
-      {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraAt} />}
-      {def.kind === 'panorama' && statue}
-      {/* Ombre de contact des décors panoramiques. Toujours montée : drei ne libère pas ses cibles de rendu au
-          démontage. Dans un décor 3D (vraies ombres), elle est masquée et ne calcule rien. */}
-      <group position={[0, 0, SUBJECT_Z]} visible={!shadows}>
-        <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} frames={shadows ? 0 : Infinity} />
-      </group>
       {decor === 'galerie' && <Galerie cameraAt={cameraAt}>{statue}</Galerie>}
       {decor === 'parc' && <Parc cameraAt={cameraAt}>{statue}</Parc>}
     </group>

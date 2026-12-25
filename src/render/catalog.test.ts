@@ -86,21 +86,22 @@ describe('décors : lumière de référence', () => {
   });
 });
 
-describe('décors 3D', () => {
-  test('galerie : scène 3D, lumière et libellés', () => {
-    expect(DECORS.galerie).toMatchObject({ kind: 'scene', ev: 12, kelvin: 5200 });
+describe('décors', () => {
+  test('galerie : lumière et libellés', () => {
+    expect(DECORS.galerie).toMatchObject({ ev: 12, kelvin: 5200 });
     expect(fr[DECORS.galerie.labelKey]).toBe('Galerie de sculptures');
     expect(en[DECORS.galerie.labelKey]).toBe('Sculpture gallery');
   });
 
-  test('parc : scène 3D, lumière et libellés', () => {
-    expect(DECORS.parc).toMatchObject({ kind: 'scene', ev: 9, kelvin: 4000 });
+  test('parc : lumière et libellés', () => {
+    expect(DECORS.parc).toMatchObject({ ev: 9, kelvin: 4000 });
     expect(fr[DECORS.parc.labelKey]).toBe('Parc en automne');
     expect(en[DECORS.parc.labelKey]).toBe('Autumn park');
   });
 
-  test('la place pavée de nuit reste le décor par défaut', () => {
-    expect(initialState.decor).toBe('place');
+  test('galerie en premier et par défaut, puis parc', () => {
+    expect(Object.keys(DECORS)).toEqual(['galerie', 'parc']);
+    expect(initialState.decor).toBe('galerie');
   });
 });
 

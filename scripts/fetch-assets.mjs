@@ -17,7 +17,6 @@ const MODELS = {
   street_lamp_01: '1k',
   painted_wooden_bench: '1k',
 };
-const HDRIS = { st_peters_square_night: '4k', piazza_san_marco: '4k' };
 const THREE_BASE = 'https://raw.githubusercontent.com/mrdoob/three.js/r187/examples/models/gltf/LeePerrySmith/';
 const THREE_FILES = [
   'LeePerrySmith.glb',
@@ -69,11 +68,6 @@ for (const [id, res] of Object.entries(MODELS)) {
   for (const [rel, inc] of Object.entries(gltf.include ?? {})) {
     await download(inc.url, join(dir, rel));
   }
-}
-
-for (const [id, res] of Object.entries(HDRIS)) {
-  const hdr = (await files(id)).hdri[res].hdr;
-  await download(hdr.url, join(ROOT, 'hdri', `${id}.hdr`));
 }
 
 for (const f of THREE_FILES) {

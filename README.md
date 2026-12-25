@@ -61,12 +61,10 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   l’appareil B qui recule (ou avance) sur le schéma ; les limites et
   l’hyperfocale de B se lisent sur les graduations d’A, recul déduit.
 - **Scène 3D en temps réel** pour A et pour B : un sujet (buste en marbre,
-  tête scannée, échiquier) sur son piédestal, dans l’un de quatre décors. Deux
-  sont une photo panoramique avec une allée de lampadaires en 3D (place pavée
-  de nuit, grande place au petit matin) ; deux sont entièrement en 3D (galerie
-  de sculptures de jour, parc en automne au couchant) : colonnes, arbres, bancs
-  et lampadaires s’y suivent par paires tous les 4 m, de 2 à 74 m derrière le
-  sujet, et servent de repères de distance. Le flou d’arrière-plan
+  tête scannée, échiquier) sur son piédestal, dans l’un de deux
+  décors entièrement en 3D : galerie de sculptures de jour, parc en automne au
+  couchant. Colonnes, arbres, bancs et lampadaires s’y suivent par paires tous
+  les 4 m, de 2 à 74 m derrière le sujet, et servent de repères de distance. Le flou d’arrière-plan
   est **physique** : le rayon de flou de chaque pixel est calculé à partir de
   la formule du cercle de confusion, pas d’un réglage artistique. Un clic dans
   l’image fait la mise au point à cet endroit ; à la souris, une loupe × 3
@@ -157,16 +155,16 @@ npm install
 npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
-Les ressources 3D (modèles, textures, panoramas et licences de leurs auteurs,
-≈ 160 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
+Les ressources 3D (modèles, textures, ciels et licences de leurs auteurs,
+≈ 109 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
 seule source de vérité : un clone suffit. Git ne touche pas à leurs octets
 (`.gitattributes`). Les commandes ci-dessous ne servent qu’à les reconstruire
 ou à les mettre à jour, avant de committer le résultat.
 
 ### Mettre à jour les ressources 3D
 
-`npm run assets` télécharge les modèles et panoramas publics (Poly Haven,
-three.js, Smithsonian, ≈ 107 Mo) dans `public/assets/` ; il ne retélécharge pas
+`npm run assets` télécharge les modèles et ciels publics (Poly Haven,
+three.js, Smithsonian, ≈ 56 Mo) dans `public/assets/` ; il ne retélécharge pas
 les fichiers déjà présents. Il convertit aussi en WebP les textures des décors
 3D de l’onglet Netteté et dessine leurs rameaux (`public/assets/decors/`,
 ≈ 17 Mo). Le poids de chacun de ces décors (galerie ≈ 11 Mo, parc ≈ 13 Mo,
@@ -268,7 +266,7 @@ l’application) sont publiées telles quelles depuis `public/annexes/` :
 
 Le site demande une connexion (pas d’usage hors ligne). GitHub Pages fixe une
 limite indicative de 100 Go de trafic par mois : une visite de l’onglet
-Netteté charge environ 15 à 55 Mo selon le sujet et le décor, davantage si
+Netteté charge environ 13 à 40 Mo selon le sujet et le décor, davantage si
 l’on en essaie plusieurs.
 
 ## Intégration dans une page (iframe)
@@ -355,9 +353,9 @@ démarche).
   montre moins de flou que la réalité, les chiffres restent exacts.
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
   50 cm selon le sujet) ni plus loin que 40 m.
-- Les ressources 3D (modèles et panoramas), versionnées dans le dépôt, pèsent
-  environ 160 Mo : chaque visiteur ne télécharge que les sujets et les
-  décors affichés (≈ 15 à 55 Mo pour un sujet et un décor de l’onglet
+- Les ressources 3D (modèles, textures et ciels), versionnées dans le dépôt, pèsent
+  environ 109 Mo : chaque visiteur ne télécharge que les sujets et les
+  décors affichés (≈ 13 à 40 Mo pour un sujet et un décor de l’onglet
   Netteté).
 
 ## Structure du projet
@@ -425,13 +423,11 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   8192 à 4096 px, rugosité et spéculaire regroupées) : il reste sous
   CC BY-NC-SA 4.0. Buste en marbre d’un rhéteur, Smyrne, vers 200-235,
   musée du Cinquantenaire (Bruxelles). Sujet « Buste de rhéteur ».
-- Modèles et panoramas [Poly Haven](https://polyhaven.com), licence CC0 :
+- Modèles, textures et ciels [Poly Haven](https://polyhaven.com), licence CC0 :
   [Marble Bust 01](https://polyhaven.com/a/marble_bust_01) (Rico Cilliers),
   [Chess Set](https://polyhaven.com/a/chess_set) (Riley Queen),
   [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) (Josh Dean),
-  [St. Peters Square Night](https://polyhaven.com/a/st_peters_square_night) (Andreas Mischok),
-  [Piazza San Marco](https://polyhaven.com/a/piazza_san_marco) (Greg Zaal).
-  Galerie de sculptures et parc en automne :
+  et, pour les décors :
   [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (Greg Zaal, Jarod Guest),
   [Qwantani Sunset (Pure Sky)](https://polyhaven.com/a/qwantani_sunset_puresky) (Greg Zaal, Jarod Guest),
   [Marble 01](https://polyhaven.com/a/marble_01) (Rob Tuytel),

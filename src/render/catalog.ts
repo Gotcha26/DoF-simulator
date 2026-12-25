@@ -16,7 +16,7 @@ export const SUBJECTS: { id: SubjectId; labelKey: StringKey; minDist: number }[]
   { id: 'rheteur', labelKey: 'subject.rheteur', minDist: 0.5 },
 ];
 
-// Au-delà, le sujet reste rendu à 40 m (fin de l'allée de lampadaires)
+// Au-delà, le sujet reste rendu à 40 m
 export const MAX_SUBJECT_DIST = 40;
 
 /** Distance de rendu du sujet : bornée entre sa distance minimale et 40 m (∞ → 40 m, NaN → minimum). */
@@ -26,51 +26,16 @@ export function renderDistance(subject: SubjectId, subjectDist: number): number 
   return Math.min(Math.max(subjectDist, minDist), MAX_SUBJECT_DIST);
 }
 
-interface DecorBase {
+/** Lumière et nom d'un décor ; sa scène 3D est un composant du dossier decors/. */
+export interface Decor {
   ev: number; // éclairement de référence, EV à 100 ISO
   kelvin: number; // température de couleur de la lumière
   labelKey: StringKey;
 }
 
-/** Photo panoramique sur un dôme, avec l'allée de lampadaires. */
-export interface PanoramaDecorDef extends DecorBase {
-  kind: 'panorama';
-  url: string;
-  height: number; // hauteur de prise de vue du panorama, en mètres
-  rotation: number; // orientation, en fractions de π
-  lampLight: number; // intensité des lampadaires proches sur le sujet
-}
-
-/** Décor entièrement en 3D (un composant par décor, dossier decors/). */
-export interface SceneDecorDef extends DecorBase {
-  kind: 'scene';
-}
-
-export type Decor = PanoramaDecorDef | SceneDecorDef;
-
 export const DECORS: Record<DecorId, Decor> = {
-  place: {
-    kind: 'panorama',
-    url: 'assets/hdri/st_peters_square_night.hdr',
-    height: 1.6,
-    rotation: 0,
-    lampLight: 30,
-    ev: 4,
-    kelvin: 3000,
-    labelKey: 'decor.place',
-  },
-  jour: {
-    kind: 'panorama',
-    url: 'assets/hdri/piazza_san_marco.hdr',
-    height: 1.6,
-    rotation: 0.6,
-    lampLight: 0,
-    ev: 11,
-    kelvin: 5200,
-    labelKey: 'decor.jour',
-  },
-  galerie: { kind: 'scene', ev: 12, kelvin: 5200, labelKey: 'decor.galerie' },
-  parc: { kind: 'scene', ev: 9, kelvin: 4000, labelKey: 'decor.parc' },
+  galerie: { ev: 12, kelvin: 5200, labelKey: 'decor.galerie' },
+  parc: { ev: 9, kelvin: 4000, labelKey: 'decor.parc' },
 };
 
 // Crédits des ressources ; la tête de Lee Perry-Smith (CC BY 3.0), le portrait de Jon Tojek
@@ -154,21 +119,7 @@ export const CREDITS: {
     url: 'https://polyhaven.com/a/street_lamp_01',
     tab: 'nettete',
   },
-  {
-    name: 'St. Peters Square Night',
-    author: 'Andreas Mischok (Poly Haven)',
-    licence: 'CC0',
-    url: 'https://polyhaven.com/a/st_peters_square_night',
-    tab: 'nettete',
-  },
-  {
-    name: 'Piazza San Marco',
-    author: 'Greg Zaal (Poly Haven)',
-    licence: 'CC0',
-    url: 'https://polyhaven.com/a/piazza_san_marco',
-    tab: 'nettete',
-  },
-  // Décors 3D : galerie et parc
+  // Décors : galerie et parc
   { name: 'Kloofendal 48d Partly Cloudy (Pure Sky)', author: 'Greg Zaal, Jarod Guest (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky', tab: 'nettete' },
   { name: 'Marble 01', author: 'Rob Tuytel (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/marble_01', tab: 'nettete' },
   { name: 'Concrete Pavement 02', author: 'Charlotte Baglioni (Poly Haven)', licence: 'CC0', url: 'https://polyhaven.com/a/concrete_pavement_02', tab: 'nettete' },

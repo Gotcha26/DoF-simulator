@@ -63,8 +63,6 @@ export const strings: Record<StringKey, string> = {
   'subject.houdon': 'Washington bust (Houdon)',
   'subject.portrait': 'Scanned portrait',
   'subject.rheteur': 'Rhetorician bust',
-  'decor.place': 'Cobbled square at night',
-  'decor.jour': 'Large square at dawn',
   'decor.galerie': 'Sculpture gallery',
   'decor.parc': 'Autumn park',
   'render.unavailable': '3D rendering is not available in this browser. The figures and the diagram remain accurate.',

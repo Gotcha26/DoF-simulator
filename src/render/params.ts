@@ -12,9 +12,9 @@ export const MAX_BLUR = 0.08;
 // Distance de rendu la plus proche considérée pour le rayon de recherche (m)
 const NEAR_M = 0.3;
 
-// Premier lampadaire de l'allée (m) : doit suivre le premier élément de LAMP_Z dans world.tsx.
+// Premier repère du décor (m), appareil à 1 m du sujet : doit suivre FIRST_Z dans decors/layout.ts.
 // Défini ici pour garder ce module autonome (nombres purs).
-const NEAR_LAMP_M = 3;
+const NEAR_MARK_M = 3;
 
 // Exposition fixe de l'étape 1 : par convention, l'exposition correcte
 export const BASE_EXPOSURE = 1.2;
@@ -63,8 +63,8 @@ export function sceneParams(sensor: Sensor, f: number, N: number, focusM: number
     invFocus,
     blurK,
     searchRadius: Math.min(MAX_BLUR, reach),
-    // Plafond atteint par le fond (∞) ou par le lampadaire le plus proche
-    capped: blurK * invFocus > MAX_BLUR || blurK * Math.abs(invFocus - 1 / NEAR_LAMP_M) > MAX_BLUR,
+    // Plafond atteint par le fond (∞) ou par le repère le plus proche
+    capped: blurK * invFocus > MAX_BLUR || blurK * Math.abs(invFocus - 1 / NEAR_MARK_M) > MAX_BLUR,
   };
 }
 

@@ -42,7 +42,7 @@ export const DECORS: Record<DecorId, Decor> = {
 // (CC BY 4.0) et le buste de rhéteur de Geoffrey Marchal (CC BY-NC-SA 4.0) exigent une attribution,
 // comme la moto de Milin Andrei (CC BY 4.0, onglet Vitesse) et le pilote publié par Idris.Abass :
 // CC BY 4.0 sur Sketchfab, mais très probablement un avatar Ready Player Me, donc traité en
-// CC BY-NC 4.0 (pas d'usage commercial) ; voir le README
+// CC BY-NC 4.0 (pas d'usage commercial) ; voir docs/credits.md
 // licenceUrl : texte de la licence, pour celles qui demandent un lien (CC BY)
 // nameKey : fragment de prose traduisible placé avant `name` ; authorNoteKey : précision traduisible après `author`
 export const CREDITS: {

@@ -26,18 +26,31 @@ export function renderDistance(subject: SubjectId, subjectDist: number): number 
   return Math.min(Math.max(subjectDist, minDist), MAX_SUBJECT_DIST);
 }
 
-export interface Decor {
-  url: string;
-  height: number; // hauteur de prise de vue du panorama, en mètres
-  rotation: number; // orientation, en fractions de π
-  lampLight: number; // intensité des lampadaires proches sur le sujet
+interface DecorBase {
   ev: number; // éclairement de référence, EV à 100 ISO
   kelvin: number; // température de couleur de la lumière
   labelKey: StringKey;
 }
 
+/** Photo panoramique sur un dôme, avec l'allée de lampadaires. */
+export interface PanoramaDecorDef extends DecorBase {
+  kind: 'panorama';
+  url: string;
+  height: number; // hauteur de prise de vue du panorama, en mètres
+  rotation: number; // orientation, en fractions de π
+  lampLight: number; // intensité des lampadaires proches sur le sujet
+}
+
+/** Décor entièrement en 3D (un composant par décor, dossier decors/). */
+export interface SceneDecorDef extends DecorBase {
+  kind: 'scene';
+}
+
+export type Decor = PanoramaDecorDef | SceneDecorDef;
+
 export const DECORS: Record<DecorId, Decor> = {
   place: {
+    kind: 'panorama',
     url: 'assets/hdri/st_peters_square_night.hdr',
     height: 1.6,
     rotation: 0,
@@ -47,6 +60,7 @@ export const DECORS: Record<DecorId, Decor> = {
     labelKey: 'decor.place',
   },
   jour: {
+    kind: 'panorama',
     url: 'assets/hdri/piazza_san_marco.hdr',
     height: 1.6,
     rotation: 0.6,

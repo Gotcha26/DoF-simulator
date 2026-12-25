@@ -182,6 +182,7 @@ export default function SceneView(p: SceneViewProps): JSX.Element {
         store.current = state;
       }}
       frameloop="demand"
+      shadows="percentage" // portées par le soleil des décors 3D ; aucune lumière n'en porte dans les autres
       dpr={[1, 2]} // densité plafonnée à 2 × l'écran (1,5 avant) : netteté de la loupe, coût GPU à juger (2026-12-07)
       // En absolu dans le cadre (.scene-frame, position: relative), à la taille mesurée par le cadre, en pixels :
       // react-three-fiber observe ce conteneur, et un changement de style est toujours notifié, alors qu'un

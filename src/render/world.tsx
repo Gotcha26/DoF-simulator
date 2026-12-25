@@ -2,12 +2,13 @@
    Contenu de la scène 3D : sujets sur leur socle, appareil, et décor
    choisi (dossier decors/).
    ===================================================================== */
-import { useEffect, useLayoutEffect, useMemo, type JSX } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS } from './catalog';
 import { PanoramaDecor } from './decors/PanoramaDecor';
+import { PedestalMaterialContext } from './decors/pedestal';
 import { useReleasedGLTF, useTextures } from './loaders';
 import { SUBJECT_Z, cameraZ } from './rig';
 
@@ -36,16 +37,16 @@ function normalize(source: THREE.Object3D, targetHeight: number | null, anchorFr
   return { object: holder, size };
 }
 
-const stone = new THREE.MeshStandardMaterial({ color: '#8d8a84', roughness: 0.92 });
 const wood = new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.6 });
 
 function Pedestal({ top, radius = 0.17 }: { top: number; radius?: number }) {
+  const material = useContext(PedestalMaterialContext);
   return (
     <group>
-      <mesh material={stone} position={[0, top / 2, 0]}>
+      <mesh material={material} position={[0, top / 2, 0]}>
         <cylinderGeometry args={[radius, radius * 1.1, top, 48]} />
       </mesh>
-      <mesh material={stone} position={[0, top - 0.02, 0]}>
+      <mesh material={material} position={[0, top - 0.02, 0]}>
         <cylinderGeometry args={[radius * 1.25, radius * 1.25, 0.04, 48]} />
       </mesh>
     </group>
@@ -279,6 +280,8 @@ export interface WorldProps {
 /** Décor choisi et sujet, fixe dans le monde (en z = SUBJECT_Z). */
 export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const Subject = SUBJECT_VIEWS[subject];
   const def = DECORS[decor];
   // clic dans l'image : distance du point touché, comptée le long de l'axe de visée
@@ -287,12 +290,27 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
     const p = e.point.clone().applyMatrix4(camera.matrixWorldInverse);
     onPickFocus?.(-p.z);
   };
+  // Ombres portées : seulement dans les décors en 3D. Le sujet et le décor étant fixes, elles ne sont
+  // recalculées qu'à leur changement (cet effet repasse aussi quand un chargement se termine).
+  const placed = useRef<THREE.Group>(null);
+  const shadows = def.kind === 'scene';
+  useLayoutEffect(() => {
+    placed.current?.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = shadows;
+    });
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [gl, invalidate, subject, decor, shadows]);
+  const statue = (
+    <group ref={placed} position={[0, 0, SUBJECT_Z]}>
+      <Subject />
+    </group>
+  );
   return (
     <group onPointerDown={pick}>
       {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraZ(distance)} />}
-      <group position={[0, 0, SUBJECT_Z]}>
-        <Subject />
-      </group>
+      {statue}
     </group>
   );
 }

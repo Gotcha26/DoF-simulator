@@ -1,0 +1,31 @@
+/* =====================================================================
+   Composition des décors 3D : positions des repères, étendue du sol.
+   Données pures, en mètres. Le sujet (z = −1), sur son piédestal, est le
+   premier plan : tout repère est derrière lui, à partir de z = −3, par
+   paires, de part et d'autre de l'axe de visée.
+   ===================================================================== */
+export interface Landmark {
+  x: number;
+  z: number;
+  radius: number; // encombrement au sol, en mètres
+  kind: 'colonne' | 'arbre' | 'banc' | 'lampadaire';
+}
+
+export const FIRST_Z = -3;
+export const STEP = 4; // d'une paire à la suivante
+const PAIRS = 19; // la dernière à z = −75
+
+/** Une paire tous les STEP mètres, `at(i)` décrivant la paire i. */
+const pairs = (at: (i: number) => Omit<Landmark, 'z'>): Landmark[] =>
+  Array.from({ length: PAIRS }, (_, i) => at(i)).flatMap((m, i) =>
+    [-1, 1].map((side) => ({ ...m, x: side * m.x, z: FIRST_Z - STEP * i })),
+  );
+
+export const COLUMN_X = 1.8;
+export const GALERIE: Landmark[] = pairs(() => ({ x: COLUMN_X, radius: 0.22, kind: 'colonne' }));
+
+/** Sol : de derrière l'appareil au plus loin (40 m de recul) jusqu'au-delà des derniers repères. */
+export const GROUND = { halfWidth: 70, zNear: 45, zFar: -110 };
+
+/** Demi-largeur de la façade de la galerie : au-delà du champ d'un 14 mm à 40 m du sujet. */
+export const FACADE_HALF_WIDTH = 60;

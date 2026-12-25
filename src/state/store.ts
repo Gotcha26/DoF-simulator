@@ -6,7 +6,7 @@ import { derive, type Mode, type NetteteInput } from '../core/nettete';
 import { QUICK_PRESETS } from '../core/quick-presets';
 
 export type SubjectId = 'buste' | 'tete' | 'echiquier' | 'washington' | 'houdon' | 'portrait' | 'rheteur';
-export type DecorId = 'place' | 'jour';
+export type DecorId = 'place' | 'jour' | 'galerie';
 
 export interface AppState {
   dist: number;

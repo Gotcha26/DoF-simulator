@@ -63,6 +63,7 @@ export const strings = {
   'subject.rheteur': 'Buste de rhéteur',
   'decor.place': 'Place pavée de nuit',
   'decor.jour': 'Grande place au petit matin',
+  'decor.galerie': 'Galerie de sculptures',
   'render.unavailable': 'Le rendu 3D n\'est pas disponible dans ce navigateur. Les chiffres et le schéma restent exacts.',
   'render.assetsError': 'La scène n\'a pas pu être chargée.',
   'render.loading': 'Chargement de la scène…',

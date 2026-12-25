@@ -7,6 +7,7 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS } from './catalog';
+import { Galerie } from './decors/Galerie';
 import { PanoramaDecor } from './decors/PanoramaDecor';
 import { PedestalMaterialContext } from './decors/pedestal';
 import { useReleasedGLTF, useTextures } from './loaders';
@@ -307,10 +308,11 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
       <Subject />
     </group>
   );
+  const cameraAt = cameraZ(distance);
   return (
     <group onPointerDown={pick}>
-      {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraZ(distance)} />}
-      {statue}
+      {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraAt} />}
+      {decor === 'galerie' ? <Galerie cameraAt={cameraAt}>{statue}</Galerie> : statue}
     </group>
   );
 }

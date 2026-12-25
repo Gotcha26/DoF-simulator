@@ -65,6 +65,7 @@ export const strings: Record<StringKey, string> = {
   'subject.rheteur': 'Rhetorician bust',
   'decor.place': 'Cobbled square at night',
   'decor.jour': 'Large square at dawn',
+  'decor.galerie': 'Sculpture gallery',
   'render.unavailable': '3D rendering is not available in this browser. The figures and the diagram remain accurate.',
   'render.assetsError': 'The scene could not be loaded.',
   'render.loading': 'Loading the scene…',

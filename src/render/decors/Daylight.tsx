@@ -105,8 +105,8 @@ export function Daylight(p: DaylightProps) {
     light.castShadow = true;
     light.shadow.mapSize.set(...shadowMapSize(gl.capabilities.maxTextureSize));
     light.shadow.bias = -0.0002;
-    light.shadow.normalBias = 0.012;
-    light.shadow.radius = 2;
+    light.shadow.normalBias = 0.025;
+    light.shadow.radius = 3;
     return { dome, env, light };
   }, [texture, gl, p.sunAzimuthDeg, p.sunElevationDeg, p.sunColor, p.sunIntensity, p.domeIntensity, p.ground, p.bounds]);
 

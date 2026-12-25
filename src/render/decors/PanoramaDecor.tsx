@@ -1,15 +1,13 @@
 /* =====================================================================
-   Décor panoramique : photo HDR sur un dôme, allée de lampadaires,
-   guirlandes et ombre de contact sous le sujet.
+   Décor panoramique : photo HDR sur un dôme, allée de lampadaires et
+   guirlandes.
    ===================================================================== */
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import type { PanoramaDecorDef } from '../catalog';
 import { useHDR } from '../loaders';
-import { SUBJECT_Z } from '../rig';
 import { useLampModel } from './lamp';
 
 const LAMP_Z = [-3, -8, -13, -18, -23, -28, -34, -40, -47, -55, -64, -74];
@@ -133,9 +131,6 @@ export function PanoramaDecor({ decor, cameraAt }: { decor: PanoramaDecorDef; ca
       <Backdrop decor={decor} cameraAt={cameraAt} />
       <Lamps light={decor.lampLight} />
       <Garlands />
-      <group position={[0, 0, SUBJECT_Z]}>
-        <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} />
-      </group>
     </>
   );
 }

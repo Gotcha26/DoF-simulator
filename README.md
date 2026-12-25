@@ -61,8 +61,12 @@ Deux colonnes, **A** et **B**, comparées côte à côte.
   l’appareil B qui recule (ou avance) sur le schéma ; les limites et
   l’hyperfocale de B se lisent sur les graduations d’A, recul déduit.
 - **Scène 3D en temps réel** pour A et pour B : un sujet (buste en marbre,
-  tête scannée, échiquier) dans une allée de lampadaires, sur deux décors
-  (place pavée de nuit, grande place au petit matin). Le flou d’arrière-plan
+  tête scannée, échiquier) sur son piédestal, dans l’un de quatre décors. Deux
+  sont une photo panoramique avec une allée de lampadaires en 3D (place pavée
+  de nuit, grande place au petit matin) ; deux sont entièrement en 3D (galerie
+  de sculptures de jour, parc en automne au couchant) : colonnes, arbres, bancs
+  et lampadaires s’y suivent par paires tous les 4 m, de 2 à 74 m derrière le
+  sujet, et servent de repères de distance. Le flou d’arrière-plan
   est **physique** : le rayon de flou de chaque pixel est calculé à partir de
   la formule du cercle de confusion, pas d’un réglage artistique. Un clic dans
   l’image fait la mise au point à cet endroit ; à la souris, une loupe × 3
@@ -154,7 +158,7 @@ npm run dev      # serveur de développement sur http://127.0.0.1:8911
 ```
 
 Les ressources 3D (modèles, textures, panoramas et licences de leurs auteurs,
-≈ 142 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
+≈ 160 Mo, portrait compris) sont **versionnées dans le dépôt**, qui en est la
 seule source de vérité : un clone suffit. Git ne touche pas à leurs octets
 (`.gitattributes`). Les commandes ci-dessous ne servent qu’à les reconstruire
 ou à les mettre à jour, avant de committer le résultat.
@@ -162,8 +166,11 @@ ou à les mettre à jour, avant de committer le résultat.
 ### Mettre à jour les ressources 3D
 
 `npm run assets` télécharge les modèles et panoramas publics (Poly Haven,
-three.js, Smithsonian, ≈ 89 Mo) dans `public/assets/` ; il ne retélécharge pas
-les fichiers déjà présents.
+three.js, Smithsonian, ≈ 107 Mo) dans `public/assets/` ; il ne retélécharge pas
+les fichiers déjà présents. Il convertit aussi en WebP les textures des décors
+3D de l’onglet Netteté et dessine leurs rameaux (`public/assets/decors/`,
+≈ 17 Mo). Le poids de chacun de ces décors (galerie ≈ 11 Mo, parc ≈ 13 Mo,
+ressources partagées comprises) est limité à 15 Mo par un test.
 
 Le sujet « Portrait scanné » se prépare à part, son modèle ne pouvant être
 téléchargé que depuis un compte Sketchfab :
@@ -220,6 +227,7 @@ debout à l’origine) mains au guidon et pieds aux repose-pieds, et écrit
 Le décor de cet onglet (`public/assets/vitesse/`, ≈ 5 Mo) n’a pas de commande
 de reconstruction : arbres et herbe sont des images détourées, pré-rendues une
 fois pour toutes à partir de modèles Poly Haven sous le ciel de la scène.
+Trois de ces arbres servent aussi de lointains aux décors 3D de l’onglet Netteté.
 
 ### Autres commandes
 
@@ -260,7 +268,7 @@ l’application) sont publiées telles quelles depuis `public/annexes/` :
 
 Le site demande une connexion (pas d’usage hors ligne). GitHub Pages fixe une
 limite indicative de 100 Go de trafic par mois : une visite de l’onglet
-Netteté charge environ 25 à 55 Mo selon le sujet et le décor, davantage si
+Netteté charge environ 15 à 55 Mo selon le sujet et le décor, davantage si
 l’on en essaie plusieurs.
 
 ## Intégration dans une page (iframe)
@@ -346,11 +354,10 @@ démarche).
   d’image. Au-delà, les cartes de chiffres affichent le badge « Flou plafonné » : l’image
   montre moins de flou que la réalité, les chiffres restent exacts.
 - Le sujet n’est jamais rendu plus près que sa distance minimale (40 à
-  50 cm selon le sujet) ni plus loin que 40 m, la fin de l’allée de
-  lampadaires.
+  50 cm selon le sujet) ni plus loin que 40 m.
 - Les ressources 3D (modèles et panoramas), versionnées dans le dépôt, pèsent
-  environ 142 Mo : chaque visiteur ne télécharge que les sujets et les
-  décors affichés (≈ 25 à 55 Mo pour un sujet et un décor de l’onglet
+  environ 160 Mo : chaque visiteur ne télécharge que les sujets et les
+  décors affichés (≈ 15 à 55 Mo pour un sujet et un décor de l’onglet
   Netteté).
 
 ## Structure du projet
@@ -360,6 +367,7 @@ src/core/     formules pures (optique, netteté, vitesse, capteurs, préréglage
               cas d’usage), sans DOM ni React
 src/data/     base de boîtiers et d’objectifs (gear.ts, de jherr/depth-of-field)
 src/render/   scène three.js (React Three Fiber), effet de flou de profondeur de champ,
+              décors de l’onglet Netteté (decors/ : un fichier par décor, repères dans layout.ts),
               scène de l’onglet Vitesse (speed-scene.ts, three.js seul),
               paramètres de rendu (params.ts : exposition et teinte), catalogue des décors et crédits
 src/state/    état de l’écran Netteté (reducer)
@@ -423,6 +431,18 @@ Code du simulateur : licence MIT, voir [LICENSE](LICENSE).
   [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) (Josh Dean),
   [St. Peters Square Night](https://polyhaven.com/a/st_peters_square_night) (Andreas Mischok),
   [Piazza San Marco](https://polyhaven.com/a/piazza_san_marco) (Greg Zaal).
+  Galerie de sculptures et parc en automne :
+  [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (Greg Zaal, Jarod Guest),
+  [Qwantani Sunset (Pure Sky)](https://polyhaven.com/a/qwantani_sunset_puresky) (Greg Zaal, Jarod Guest),
+  [Marble 01](https://polyhaven.com/a/marble_01) (Rob Tuytel),
+  [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) (Charlotte Baglioni),
+  [White Plaster 02](https://polyhaven.com/a/white_plaster_02) (Rob Tuytel),
+  [Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02) (Jenelle van Heerden, Dimitrios Savva),
+  [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) (Rob Tuytel),
+  [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) (Rob Tuytel),
+  [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) (Kirill Sannikov),
+  et trois arbres de l’onglet Vitesse, cités ci-dessous (Jacaranda Tree, Island
+  Tree 02, Tree Small 02).
 - **Onglet Vitesse** : This work is based on "Cafe Racer"
   (https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50)
   by Milin Andrei (https://sketchfab.com/milinam2002) licensed under CC-BY-4.0

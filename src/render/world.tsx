@@ -4,6 +4,7 @@
    ===================================================================== */
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type JSX } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import type { DecorId, SubjectId } from '../state/store';
 import { DECORS } from './catalog';
@@ -314,6 +315,11 @@ export function World({ subject, decor, distance, onPickFocus }: WorldProps) {
     <group onPointerDown={pick}>
       {def.kind === 'panorama' && <PanoramaDecor decor={def} cameraAt={cameraAt} />}
       {def.kind === 'panorama' && statue}
+      {/* Ombre de contact des décors panoramiques. Toujours montée : drei ne libère pas ses cibles de rendu au
+          démontage. Dans un décor 3D (vraies ombres), elle est masquée et ne calcule rien. */}
+      <group position={[0, 0, SUBJECT_Z]} visible={!shadows}>
+        <ContactShadows position={[0, 0.02, 0]} scale={4} blur={2.4} opacity={0.55} far={2.2} resolution={512} frames={shadows ? 0 : Infinity} />
+      </group>
       {decor === 'galerie' && <Galerie cameraAt={cameraAt}>{statue}</Galerie>}
       {decor === 'parc' && <Parc cameraAt={cameraAt}>{statue}</Parc>}
     </group>

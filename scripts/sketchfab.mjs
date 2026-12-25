@@ -33,7 +33,7 @@ function failure(tool, e) {
  * Décompresse le zip avec tar (bsdtar, livré avec Windows et macOS), sinon unzip.
  * Sous Windows, lancer depuis PowerShell ou cmd : le tar de Git Bash (GNU tar) ne lit pas les zip.
  */
-function extract(zip, dest) {
+export function extract(zip, dest) {
   try {
     execFileSync('tar', ['-xf', zip, '-C', dest], { stdio: 'pipe' });
   } catch (eTar) {

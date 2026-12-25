@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/fetch-assets.mjs",
+    "assets:moto": "node scripts/prepare-moto.mjs",
     "assets:portrait": "node scripts/prepare-portrait.mjs",
     "assets:rheteur": "node scripts/prepare-rheteur.mjs"
   },

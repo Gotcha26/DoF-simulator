@@ -2,7 +2,8 @@
    Volet Vitesse : possède l'état (focale, temps de pose, vitesse) et
    compose l'animation du viseur (useVitesseAnimation), le déclencheur
    (useShutter), la vue de dessus (useTopView), le tableau et la phrase.
-   Port de simulateur-nettete/js/vitesse.js ; le dessin est dans draw.ts.
+   Port de simulateur-nettete/js/vitesse.js. Image du viseur : rendu 3D
+   (render/speed-scene.ts), ou dessin 2D (draw.ts) sans 3D.
    ===================================================================== */
 import { useCallback, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type JSX } from 'react';
 import { FOCALS, SHUTTERS, derive } from '../../core/vitesse';
@@ -89,7 +90,7 @@ export function VitessePanel(): JSX.Element {
   // Animation et déclencheur : le volet masqué annule la prise de vue (renvoi par référence, l'un dépend de l'autre)
   const onHiddenRef = useRef<() => void>(() => {});
   const onHidden = useCallback(() => onHiddenRef.current(), []);
-  const anim = useVitesseAnimation({ enabled, viewRef, topRef, der, lp, onFrame: drawTopAt, onHidden });
+  const { scene, animation: anim } = useVitesseAnimation({ enabled, viewRef, topRef, der, lp, onFrame: drawTopAt, onHidden });
   const { shoot, trigger, cancel } = useShutter(anim);
   useLayoutEffect(() => { onHiddenRef.current = cancel; }, [cancel]);
 
@@ -150,6 +151,7 @@ export function VitessePanel(): JSX.Element {
             {/* Noir d'obturateur : recouvre tout le cadre du viseur, comme l'original */}
             <div className="vitesse-box vitesse-viewfinder">
               <canvas ref={viewRef} width={VW} height={VH} role="img" aria-label={t('vitesse.view')} />
+              {scene === 'loading' && <p className="vitesse-loading" role="status">{t('render.loading')}</p>}
               <p className="vitesse-note" hidden={!frameNote}>{frameNote}</p>
               <div className="vitesse-blackout" hidden={shoot.phase !== 'black'} />
             </div>

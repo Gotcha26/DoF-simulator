@@ -1,64 +1,68 @@
+[Read the FR version 🇫🇷](LISEZMOI.md)
+
 # DoF-simulator
 
-**Trois simulateurs photo, dans le navigateur, pour voir ce que change un réglage.**
-Ouverture, focale, capteur, temps de pose : bougez un curseur, l’image répond.
-Rien à installer.
+**Three photography simulators, in your browser, to see what a setting changes.**
+Aperture, focal length, sensor, shutter speed: move a slider and the picture
+responds. Nothing to install.
 
-## [Essayer en ligne](https://gotcha26.github.io/DoF-simulator/)
-
----
-
-## Netteté : comparer deux appareils
-
-Deux boîtiers côte à côte, une scène 3D pour chacun, et un flou d’arrière-plan
-calculé par l’optique, pas dessiné au jugé.
-
-[![Deux appareils comparés sur le même buste](docs/images/nettete.jpg)](https://gotcha26.github.io/DoF-simulator/#nettete)
-
-[Ouvrir](https://gotcha26.github.io/DoF-simulator/#nettete) · [En savoir plus](docs/nettete.md)
-
-## Programme : apprendre P, A, S et M
-
-Un appareil photo dans un pré au Tyrol : réglez, déclenchez, puis relisez vos
-tirages à la loupe.
-
-[![Viseur sur le pré au Tyrol à l’heure dorée](docs/images/programme.jpg)](https://gotcha26.github.io/DoF-simulator/#programme)
-
-[Ouvrir](https://gotcha26.github.io/DoF-simulator/#programme) · [En savoir plus](docs/programme.md)
-
-## Vitesse : figer ou filer
-
-Trois motos à la même vitesse, à trois distances. Laquelle sortira nette ?
-
-[![Trois motos photographiées au 1/500 s](docs/images/vitesse.jpg)](https://gotcha26.github.io/DoF-simulator/#vitesse)
-
-[Ouvrir](https://gotcha26.github.io/DoF-simulator/#vitesse) · [En savoir plus](docs/vitesse.md)
+## [Try it online](https://gotcha26.github.io/DoF-simulator/)
 
 ---
 
-## En plus
+## Sharpness: compare two cameras
 
-- Interface en français ou en anglais, unités métriques ou impériales.
-- Mode vidéoprojecteur, pour préparer un cours tel que la salle le verra.
-- Trois pages autonomes pour accompagner un cours :
-  [le verre d’eau en mouvement](https://gotcha26.github.io/DoF-simulator/annexes/animation-verre-d-eau.html),
-  [le simulateur d’ouverture](https://gotcha26.github.io/DoF-simulator/annexes/simulateur-diaphragme.html),
-  [le tableau d’exposition](https://gotcha26.github.io/DoF-simulator/annexes/tableau-exposition.html).
+Two cameras side by side, a 3D scene for each, and a background blur computed
+from optics, not painted by eye.
 
-## Lancer en local
+[![Two cameras compared on the same bust](docs/images/nettete.jpg)](https://gotcha26.github.io/DoF-simulator/#nettete)
 
-Avec un Node.js récent :
+[Open](https://gotcha26.github.io/DoF-simulator/#nettete) · [Learn more](docs/nettete.md) (in French)
+
+## Program: learn P, A, S and M
+
+A camera in a Tyrolean meadow: set it up, shoot, then examine your prints with
+the magnifier.
+
+[![Viewfinder on the Tyrolean meadow at golden hour](docs/images/programme.jpg)](https://gotcha26.github.io/DoF-simulator/#programme)
+
+[Open](https://gotcha26.github.io/DoF-simulator/#programme) · [Learn more](docs/programme.md) (in French)
+
+## Speed: freeze or streak
+
+Three motorcycles at the same speed, at three distances. Which one will come out
+sharp?
+
+[![Three motorcycles photographed at 1/500 s](docs/images/vitesse.jpg)](https://gotcha26.github.io/DoF-simulator/#vitesse)
+
+[Open](https://gotcha26.github.io/DoF-simulator/#vitesse) · [Learn more](docs/vitesse.md) (in French)
+
+---
+
+## Also included
+
+- Interface in English or French (pick it in the header), metric or imperial
+  units.
+- Projector mode, to prepare a class exactly as the room will see it.
+- Three standalone pages to support a course, in French:
+  [the moving glass of water](https://gotcha26.github.io/DoF-simulator/annexes/animation-verre-d-eau.html),
+  [the aperture simulator](https://gotcha26.github.io/DoF-simulator/annexes/simulateur-diaphragme.html),
+  [the exposure table](https://gotcha26.github.io/DoF-simulator/annexes/tableau-exposition.html).
+
+## Run it locally
+
+With a recent Node.js:
 
 ```sh
 npm install
 npm run dev      # http://127.0.0.1:8911
 ```
 
-Tests, ressources 3D, publication, intégration en iframe et ajout d’une langue :
-voir [Développement et publication](docs/developpement.md).
+Tests, 3D assets, publishing, iframe embedding and adding a language: see
+[Development and publishing](docs/developpement.md) (in French).
 
-## Crédits et licence
+## Credits and license
 
-Code sous [licence MIT](LICENSE). Les modèles, textures et sons gardent leur
-propre licence, dont certaines **interdisent l’usage commercial** :
-[détail des crédits](docs/credits.md).
+Code under the [MIT license](LICENSE). Models, textures and sounds keep their own
+licenses, some of which **forbid commercial use**:
+[full credits](docs/credits.md) (in French).

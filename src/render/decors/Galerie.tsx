@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { Daylight } from './Daylight';
 import { FarTrees, type FarTree } from './FarTrees';
 import { PEDESTAL_CONTACT, shadeByPlace } from './ambient';
-import { SKIES, SURFACES } from './assets';
+import { requestAll } from '../loaders';
+import { REQUESTS, SKIES, SURFACES } from './assets';
 import { archGeometry, BLIND, columnGeometry, END_Z, facadeGeometry, groundGeometry, shellGeometry } from './galerie-geometry';
 import { COLUMN_X, GALERIE, GROUND, STEP } from './layout';
 import { PedestalMaterialContext } from './pedestal';
@@ -66,6 +67,7 @@ function gardenTrees(): FarTree[] {
 }
 
 export function Galerie({ cameraAt, children }: { cameraAt: number; children: ReactNode }) {
+  requestAll(REQUESTS.galerie);
   const wall = useSurface(SURFACES.pierre, { color: new THREE.Color(1.5, 1.56, 1.7) });
   const facade = useSurface(SURFACES.pierre, { color: new THREE.Color(1.5, 1.56, 1.7) });
   const plaster = useSurface(SURFACES.enduit, { color: new THREE.Color(1.75, 1.7, 1.6) });

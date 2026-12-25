@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { cameraZ } from '../rig';
-import { FACADE_HALF_WIDTH, GALERIE, GROUND, PARC } from './layout';
+import { FACADE_HALF_WIDTH, GALERIE, GROUND, PARC, SKY_RADIUS } from './layout';
+import { CAMERAS, lensesForCamera } from '../../data/gear';
+import { GEAR_SENSOR, SENSORS } from '../../core/sensors';
 
 describe.each([['galerie', GALERIE], ['parc', PARC]])('repères : %s', (_id, marks) => {
   test('rien devant ni à côté du sujet', () => {
@@ -22,9 +24,19 @@ describe.each([['galerie', GALERIE], ['parc', PARC]])('repères : %s', (_id, mar
   });
 });
 
-test('étendue du décor : 14 mm plein format à 40 m du sujet', () => {
-  const camZ = cameraZ(40), tan = 18 / 14;
+// Demi-champ horizontal le plus large du catalogue (caméras 360 comprises)
+const widest = Math.max(
+  ...CAMERAS.flatMap((cam) =>
+    lensesForCamera(cam).map((l) => SENSORS[GEAR_SENSOR[l.sensor ?? cam.sensor]].w / 2 / l.minFocal),
+  ),
+);
+
+test('étendue du décor : objectif le plus large du catalogue à 40 m du sujet', () => {
+  const camZ = cameraZ(40), tan = widest;
+  expect(tan).toBeGreaterThan(18 / 10);
   expect(GROUND.zNear).toBeGreaterThan(camZ);
   expect(FACADE_HALF_WIDTH).toBeGreaterThan((camZ + 3) * tan);
   expect(GROUND.halfWidth).toBeGreaterThan(FACADE_HALF_WIDTH);
+  // le ciel, centré sur l'appareil, contient tout le sol
+  expect(SKY_RADIUS).toBeGreaterThan(Math.hypot(GROUND.halfWidth, camZ - GROUND.zFar));
 });

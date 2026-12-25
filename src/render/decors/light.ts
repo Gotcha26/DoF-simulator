@@ -6,6 +6,7 @@
    (cos φ, sin φ) en (x, z), avec φ = (u − 0,5) × 2π.
    ===================================================================== */
 import * as THREE from 'three';
+import { SKY_RADIUS } from './layout';
 
 const luminance = (d: Float32Array, p: number): number => 0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2];
 
@@ -57,6 +58,6 @@ export function shadowMapSize(maxTexture: number): [number, number] {
 
 /** Dôme du ciel, vu de l'intérieur. Il écrit sa profondeur : le flou et le clic de mise au point la lisent. */
 export function createSkyDome(texture: THREE.Texture): THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> {
-  const geometry = new THREE.SphereGeometry(200, 64, 32).scale(1, 1, -1);
+  const geometry = new THREE.SphereGeometry(SKY_RADIUS, 64, 32).scale(1, 1, -1);
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, fog: false }));
 }

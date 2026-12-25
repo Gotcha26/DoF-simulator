@@ -7,11 +7,11 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useReleasedGLTF, useTextures } from '../loaders';
+import { requestAll, useReleasedGLTF, useTextures } from '../loaders';
 import { Daylight } from './Daylight';
 import { FarTrees, type FarTree } from './FarTrees';
 import { PEDESTAL_CONTACT, shadeByPlace } from './ambient';
-import { BENCH, SKIES, SURFACES, TWIG } from './assets';
+import { BENCH, REQUESTS, SKIES, SURFACES, TWIG } from './assets';
 import { groundGeometry } from './galerie-geometry';
 import { useLampModel } from './lamp';
 import { GROUND, PARC } from './layout';
@@ -51,6 +51,8 @@ function farTrees(): FarTree[] {
     });
   };
   for (let i = 0; i < 210; i++) add((rnd() < 0.5 ? -1 : 1) * (25 + 42 * rnd()), -2 - 104 * rnd());
+  // en bordure, jusqu'à la hauteur de l'appareil reculé de 40 m : seuls les plus grands angles les voient
+  for (let i = 0; i < 260; i++) add((rnd() < 0.5 ? -1 : 1) * (66 + 90 * rnd()), 32 - 138 * rnd());
   // au bout de l'allée : un rideau, plus bas dans l'axe
   for (let i = 0; i < 14; i++) add(-9 + 1.4 * i, -107 - rnd(), 0.8);
   for (let i = 0; i < 46; i++) add((rnd() < 0.5 ? -1 : 1) * (6.5 + 26 * rnd()), -84 - 22 * rnd());
@@ -69,6 +71,7 @@ function disposeGeometries(group: THREE.Object3D): void {
 
 export function Parc({ cameraAt, children }: { cameraAt: number; children: ReactNode }) {
   const scene = useThree((s) => s.scene);
+  requestAll(REQUESTS.parc);
   const { lamp, bulb } = useLampModel();
   const { scene: bench } = useReleasedGLTF(BENCH);
   const bark = useSurface(SURFACES.ecorce, { color: new THREE.Color(1.1, 1, 0.9) });

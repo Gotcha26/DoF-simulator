@@ -6,7 +6,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useTextures } from '../loaders';
-import type { SurfaceMaps } from './assets';
+import { surfaceUrls, type SurfaceMaps } from './assets';
 
 /** Coordonnées de texture en mètres, projetées selon la face dominante ; `tile` : côté du motif, en mètres. */
 export function metricUV(geometry: THREE.BufferGeometry, tile: number): THREE.BufferGeometry {
@@ -25,7 +25,7 @@ export function metricUV(geometry: THREE.BufferGeometry, tile: number): THREE.Bu
 
 /** Matière tirée d'un jeu de cartes ; libérée au démontage (ses textures appartiennent à useTextures). */
 export function useSurface(maps: SurfaceMaps, params: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
-  const urls = useMemo(() => Object.values(maps) as string[], [maps]);
+  const urls = useMemo(() => surfaceUrls(maps), [maps]);
   const [map, normalMap, arm] = useTextures(urls);
   const material = useMemo(() => {
     map.colorSpace = THREE.SRGBColorSpace;

@@ -33,7 +33,10 @@ const PARC_ORDER: Omit<Landmark, 'z'>[] = [
 export const PARC: Landmark[] = pairs((i) => PARC_ORDER[i % PARC_ORDER.length]);
 
 /** Sol : de derrière l'appareil au plus loin (40 m de recul) jusqu'au-delà des derniers repères. */
-export const GROUND = { halfWidth: 70, zNear: 45, zFar: -110 };
+export const GROUND = { halfWidth: 180, zNear: 45, zFar: -110 };
 
-/** Demi-largeur de la façade de la galerie : au-delà du champ d'un 14 mm à 40 m du sujet. */
-export const FACADE_HALF_WIDTH = 60;
+/** Demi-largeur de la façade de la galerie : au-delà du champ des caméras 360 du catalogue à 40 m du sujet. */
+export const FACADE_HALF_WIDTH = 120;
+
+/** Rayon du ciel, centré sur l'appareil : au-delà du sol le plus lointain, en deçà de la portée de rendu (400 m). */
+export const SKY_RADIUS = 300;

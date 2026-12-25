@@ -32,7 +32,22 @@ export const TWIG = `${D}parc/feuilles.webp`;
 export const BENCH = `${M}painted_wooden_bench/painted_wooden_bench.gltf`;
 export const FAR_TREES = [1, 2, 3].map((n) => `assets/vitesse/arbre-${n}.webp`);
 
-const files = (...s: SurfaceMaps[]): string[] => s.flatMap((x) => Object.values(x) as string[]);
+export const LAMP = `${M}street_lamp_01/street_lamp_01.gltf`;
+
+/** Adresses d'une matière, dans l'ordre où useSurface les charge. */
+export const surfaceUrls = (s: SurfaceMaps): string[] => Object.values(s) as string[];
+
+/** Fichiers à demander d'un coup à l'ouverture de chaque décor (requestAll). */
+export const REQUESTS = {
+  galerie: { textures: [...[SURFACES.pierre, SURFACES.enduit, SURFACES.dalles].map(surfaceUrls), FAR_TREES], hdr: SKIES.galerie },
+  parc: {
+    gltf: [LAMP, BENCH],
+    textures: [...[SURFACES.ecorce, SURFACES.gravier, SURFACES.enduit, SURFACES.feuilles].map(surfaceUrls), [TWIG], FAR_TREES],
+    hdr: SKIES.parc,
+  },
+};
+
+const files = (...s: SurfaceMaps[]): string[] => s.flatMap(surfaceUrls);
 const gltf = (id: string): string[] => [
   `${M}${id}/${id}.gltf`,
   `${M}${id}/${id}.bin`,

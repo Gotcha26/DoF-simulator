@@ -1,13 +1,14 @@
 /* =====================================================================
-   Modèle de lampadaire, partagé par les décors : verre et ampoule réglés.
+   Modèle de lampadaire : verre et ampoule réglés.
    ===================================================================== */
 import { useEffect, useMemo } from 'react';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { useReleasedGLTF } from '../loaders';
+import { LAMP } from './assets';
 
 /** Lampadaire prêt à recopier, et position de son ampoule. */
 export function useLampModel(): { lamp: THREE.Object3D; bulb: THREE.Vector3 } {
-  const { scene } = useGLTF('assets/models/street_lamp_01/street_lamp_01.gltf');
+  const { scene } = useReleasedGLTF(LAMP);
   const { lamp, bulb } = useMemo(() => {
     const lamp = scene.clone(true);
     const bulb = new THREE.Vector3(0, 3.3, 0);
@@ -32,8 +33,8 @@ export function useLampModel(): { lamp: THREE.Object3D; bulb: THREE.Vector3 } {
     return { lamp, bulb };
   }, [scene]);
   // R3F ne libère pas les objets passés en <primitive> : les matériaux clonés ci-dessus (partagés par
-  // toutes les copies `lamp.clone(true)`) sont libérés au démontage. Les géométries, elles, restent
-  // celles du cache de useGLTF : les libérer forcerait un nouvel envoi au GPU à chaque remontage.
+  // toutes les copies `lamp.clone(true)`) sont libérés au démontage. Les géométries, elles,
+  // appartiennent au fichier, libéré par useReleasedGLTF.
   useEffect(
     () => () =>
       lamp.traverse((o) => {

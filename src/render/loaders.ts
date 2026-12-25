@@ -33,13 +33,35 @@ function releaseTextures(Loader: typeof THREE.TextureLoader | typeof HDRLoader, 
 
 const isLoaded = (urls: string[]) => () => urls.every((u) => loadedValue(u) !== undefined);
 
+const watchGLTF = (url: string) => watchRequest(gltfKey(url), isLoaded([url]), () => releaseGLTF(url), [url]);
+const watchTextures = (urls: string[]) =>
+  watchRequest(textureKey(urls), isLoaded(urls), () => releaseTextures(THREE.TextureLoader, urls), urls);
+const watchHDR = (url: string) => watchRequest(hdrKey(url), isLoaded([url]), () => releaseTextures(HDRLoader, [url]), [url]);
+
+/**
+ * Demande d'un coup tous les fichiers d'un décor, à appeler avant ses autres chargements : chacun de ceux-ci
+ * suspend le composant, et les fichiers arriveraient sinon l'un après l'autre. Mêmes entrées de cache.
+ */
+export function requestAll(files: { gltf?: string[]; textures: string[][]; hdr: string }): void {
+  for (const url of files.gltf ?? []) {
+    watchGLTF(url);
+    useGLTF.preload(url, true, true, trackLoads);
+  }
+  for (const urls of files.textures) {
+    watchTextures(urls);
+    useLoader.preload(THREE.TextureLoader, urls, trackLoads);
+  }
+  watchHDR(files.hdr);
+  useLoader.preload(HDRLoader, files.hdr, trackLoads);
+}
+
 /**
  * Charge un fichier glTF ; quitter le sujet ou le décor qui l'affiche libère tout : géométries, matériaux, textures
  * et images décodées, et le fichier est retiré du cache (y revenir le recharge). Un sujet abandonné
  * pendant son chargement, jamais affiché, est libéré par la surveillance (watchRequest).
  */
 export function useReleasedGLTF(url: string) {
-  watchRequest(gltfKey(url), isLoaded([url]), () => releaseGLTF(url));
+  watchGLTF(url);
   const gltf = useGLTF(url, true, true, trackLoads);
   useReleaseOnLeave(gltfKey(url), () => releaseGLTF(url, gltf));
   return gltf;
@@ -48,7 +70,7 @@ export function useReleasedGLTF(url: string) {
 /** Charge des textures ; même règle de libération, et même entrée de cache (le tableau) qu'au chargement. */
 export function useTextures(urls: string[]): THREE.Texture[] {
   const key = textureKey(urls);
-  watchRequest(key, isLoaded(urls), () => releaseTextures(THREE.TextureLoader, urls));
+  watchTextures(urls);
   const textures = useLoader(THREE.TextureLoader, urls, trackLoads);
   useReleaseOnLeave(key, () => releaseTextures(THREE.TextureLoader, urls, textures));
   return textures;
@@ -61,7 +83,7 @@ export function useTextures(urls: string[]): THREE.Texture[] {
  * Un décor abandonné pendant son chargement est libéré par la surveillance (watchRequest).
  */
 export function useHDR(url: string): THREE.DataTexture {
-  watchRequest(hdrKey(url), isLoaded([url]), () => releaseTextures(HDRLoader, [url]));
+  watchHDR(url);
   const texture = useLoader(HDRLoader, url, trackLoads);
   useReleaseOnLeave(hdrKey(url), () => releaseTextures(HDRLoader, [url], [texture]));
   return texture;
